@@ -1,0 +1,4 @@
+<resources>
+    <string name="save_failed_retry">Opslaan mislukt. Controleer de gegevens en probeer het opnieuw.</string>
+    <string name="form_retry">Opnieuw</string>
+</resources>

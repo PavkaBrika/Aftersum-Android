@@ -1,0 +1,25 @@
+<resources>
+    <string name="finance_comparison_title">지출 비교</string>
+    <string name="comparison_dates">날짜</string>
+    <string name="comparison_change_dates">날짜 변경</string>
+    <string name="comparison_two_periods">두 기간</string>
+    <string name="comparison_around_payday">월급날 전후</string>
+    <string name="comparison_first">첫 번째 기간</string>
+    <string name="comparison_second">두 번째 기간</string>
+    <string name="comparison_before">월급날 전</string>
+    <string name="comparison_after">월급날부터</string>
+    <string name="comparison_payday">월급날</string>
+    <string name="comparison_duration">기간별 일수</string>
+    <string name="comparison_payday_hint">두 번째 기간은 월급날부터 시작돼요.</string>
+    <string name="comparison_date_pair">%1$s – %2$s\n%3$s – %4$s</string>
+    <string name="comparison_identical">서로 다른 두 기간을 선택하세요.</string>
+    <string name="comparison_overlap">겹치는 날의 지출은 양쪽에 합산돼요.</string>
+    <string name="comparison_unequal">두 기간의 일수가 달라요. 총지출을 기준으로 비교해요.</string>
+    <string name="comparison_more">두 번째 기간에 지출 증가</string>
+    <string name="comparison_less">두 번째 기간에 지출 감소</string>
+    <string name="comparison_same">지출 변동 없음</string>
+    <string name="comparison_no_entries">기록 없음</string>
+    <string name="comparison_missing">이 통화로 지출한 내역이 있는 두 기간을 선택하세요.</string>
+    <string name="finance_comparison_shortened">두 기간 모두 같은 일자까지만 계산하고 이후 날짜는 제외해요.</string>
+    <string name="finance_comparison_amounts">%1$s → %2$s</string>
+</resources>

@@ -1,0 +1,22 @@
+<resources>
+    <string name="limits_title">Maandlimieten</string>
+    <string name="limits_start">Kies een categorie en stel een maandlimiet in. Elke categorie kan een eigen limiet krijgen.</string>
+    <string name="limit_over">%1$s te veel</string>
+    <string name="limit_left">Nog %1$s over</string>
+    <string name="limit_progress">%1$s van %2$s uitgegeven</string>
+    <string name="limit_remaining">Nog over deze maand</string>
+    <string name="limit_excess">Boven budget</string>
+    <string name="limit_plan">Maandlimiet</string>
+    <string name="limit_delete">Limiet verwijderen</string>
+    <string name="limit_delete_explanation">Alle uitgaven blijven in het dagboek staan.</string>
+    <string name="limit_no_purchases">Hier staan deze maand nog geen uitgaven.</string>
+    <string name="limit_no_categories">Geen actieve uitgavencategorieën meer voor deze valuta. Kies een andere valuta of voeg bij Uitgaven een categorie toe.</string>
+    <string name="limit_renewal">De limiet blijft elke maand gelijk. Op de eerste begint de teller weer op nul.</string>
+    <string name="finance_compare_expenses">Uitgaven vergelijken</string>
+    <string name="limits_short">Limieten</string>
+    <string name="limits_available">Limiet instellen</string>
+    <string name="limit_new">Limiet toevoegen</string>
+    <string name="limit_will_exceed">Hiermee ga je %1$s over de limiet</string>
+    <string name="limit_already_over">Al %1$s boven de limiet</string>
+    <string name="limit_after">Na opslaan zit je %1$s boven de limiet</string>
+</resources>

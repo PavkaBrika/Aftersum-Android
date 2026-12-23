@@ -51,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -110,6 +111,7 @@ internal fun DebtBookHost(
 ) {
     val navigator = remember { ScreenNavigator() }
     val nav = rememberNavController(navigator)
+    val forward = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     val animate = activity.screenAnimationsEnabled()
     val currentEntry by nav.currentBackStackEntryAsState()
     val firstRunMotion = remember { FirstRunNavigationMotion() }
@@ -208,7 +210,7 @@ internal fun DebtBookHost(
                             targetState.destination.isScreen<RemoveAdsPaywall>() ->
                                 slideInVertically(tween(300, easing = LinearOutSlowInEasing)) { it }
                             isTabTransition(initialState.destination, targetState.destination) -> fadeIn(tween(220, easing = LinearOutSlowInEasing))
-                            else -> slideInHorizontally(tween(280)) { it * 3 / 10 } + fadeIn(tween(280))
+                            else -> slideInHorizontally(tween(280)) { forward * it * 3 / 10 } + fadeIn(tween(280))
                         }
                     },
                     exitTransition = {
@@ -232,7 +234,7 @@ internal fun DebtBookHost(
                             initialState.destination.isScreen<RemoveAdsPaywall>() ->
                                 slideOutVertically(tween(220, easing = FastOutLinearInEasing)) { it }
                             isTabTransition(initialState.destination, targetState.destination) -> fadeOut(tween(220, easing = FastOutLinearInEasing))
-                            else -> slideOutHorizontally(tween(280)) { it } + fadeOut(tween(110, delayMillis = 170))
+                            else -> slideOutHorizontally(tween(280)) { forward * it } + fadeOut(tween(110, delayMillis = 170))
                         }
                     },
                 ) {
@@ -318,15 +320,16 @@ private fun DebtBookLayout(
 ) {
     val density = LocalDensity.current
     val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    val direction = LocalLayoutDirection.current
     val safePadding = safe.asPaddingValues()
     val ime = WindowInsets.ime
     val bottom = safe.only(WindowInsetsSides.Bottom).union(ime)
     var bannerPixels by remember { mutableIntStateOf(0) }
     val bannerHeight = with(density) { bannerPixels.toDp() }
     val contentPadding = PaddingValues.Absolute(
-        left = safePadding.calculateLeftPadding(LayoutDirection.Ltr),
+        left = safePadding.calculateLeftPadding(direction),
         top = safePadding.calculateTopPadding(),
-        right = safePadding.calculateRightPadding(LayoutDirection.Ltr),
+        right = safePadding.calculateRightPadding(direction),
         bottom = bannerHeight +
             if (ime.getBottom(density) > WindowInsets.navigationBars.getBottom(density)) 0.dp
             else safePadding.calculateBottomPadding(),

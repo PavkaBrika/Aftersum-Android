@@ -1,0 +1,22 @@
+<resources>
+    <string name="limits_title">Kuukausirajat</string>
+    <string name="limits_start">Valitse luokka ja aseta kuukausiraja. Voit asettaa kullekin luokalle oman rajan.</string>
+    <string name="limit_over">Ylitys %1$s</string>
+    <string name="limit_left">Jäljellä %1$s</string>
+    <string name="limit_progress">Käytetty %1$s / %2$s</string>
+    <string name="limit_remaining">Tässä kuussa jäljellä</string>
+    <string name="limit_excess">Budjetti ylitetty</string>
+    <string name="limit_plan">Kuukausiraja</string>
+    <string name="limit_delete">Poista raja</string>
+    <string name="limit_delete_explanation">Kaikki menot säilyvät päiväkirjassa.</string>
+    <string name="limit_no_purchases">Ei vielä menoja tässä kuussa.</string>
+    <string name="limit_no_categories">Tässä valuutassa ei ole muita aktiivisia menoluokkia. Vaihda valuuttaa tai lisää luokka Menot-osiossa.</string>
+    <string name="limit_renewal">Raja on sama joka kuukausi. Menojen laskenta alkaa nollasta kuun ensimmäisenä päivänä.</string>
+    <string name="finance_compare_expenses">Vertaa menoja</string>
+    <string name="limits_short">Rajat</string>
+    <string name="limits_available">Aseta raja</string>
+    <string name="limit_new">Lisää raja</string>
+    <string name="limit_will_exceed">Ylitys tämän menon jälkeen: %1$s</string>
+    <string name="limit_already_over">Nykyinen ylitys: %1$s</string>
+    <string name="limit_after">Ylitys tallennuksen jälkeen: %1$s</string>
+</resources>

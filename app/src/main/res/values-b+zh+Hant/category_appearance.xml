@@ -1,0 +1,9 @@
+<resources>
+    <string name="category_appearance">圖示與顏色</string>
+    <string name="emoji_tab_transport">交通</string>
+    <string name="category_appearance_done">完成</string>
+    <string name="emoji_tab_sport">運動</string>
+    <string name="emoji_tab_tech">科技</string>
+    <string name="emoji_tab_travel">旅遊</string>
+    <string name="emoji_tab_pets">寵物</string>
+</resources>

@@ -1,0 +1,6 @@
+<resources>
+    <string name="rating_review_title">어떤 점을 개선하면 좋을까요?</string>
+    <string name="rating_review_hint">의견</string>
+    <string name="rating_email_subject">Aftersum %1$s 의견</string>
+    <string name="rating_score">평점: %1$d/5</string>
+</resources>

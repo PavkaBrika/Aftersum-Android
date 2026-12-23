@@ -316,3 +316,65 @@ dependencies {
     implementation "org.orbit-mvi:orbit-compose:10.0.0"
     testImplementation "org.orbit-mvi:orbit-test:10.0.0"
 }
+
+// Keep one editable source per translation, including on Android 6.
+abstract class LegacyLocaleResources extends DefaultTask {
+    @InputFiles
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract ConfigurableFileCollection getBokmal()
+
+    @InputFiles
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract ConfigurableFileCollection getTraditionalChinese()
+
+    @InputFiles
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract ConfigurableFileCollection getDefaults()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+
+    @Inject
+    abstract FileSystemOperations getFileSystem()
+
+    @TaskAction
+    void generate() {
+        // API 23 matches zh-Hant for *every* zh locale. Override only CN and SG
+        // with the default strings. Do not advertise a zh-Hans translation on
+        // API 24+, where the system can select a user's next preferred language.
+        def xml = new groovy.xml.XmlParser()
+        def keys = traditionalChinese.files.collectMany { file ->
+            xml.parse(file).children().collect { [it.name(), it.attribute('name')] }
+        }.toSet()
+        def english = new Node(null, 'resources')
+        defaults.files.sort { it.name }.each { file ->
+            xml.parse(file).children().each { node ->
+                if ([node.name(), node.attribute('name')] in keys) english.append(node)
+            }
+        }
+        def fallback = new File(temporaryDir, 'fallback.xml')
+        fallback.setText(groovy.xml.XmlUtil.serialize(english), 'UTF-8')
+        fileSystem.sync {
+            into outputDir
+            // Some Android versions do not map legacy no-NO to nb.
+            from(bokmal) { into 'values-no-rNO' }
+            ['CN', 'SG'].each { region ->
+                def qualifier = "values-b+zh+Hant+${region}"
+                from(fallback) { into qualifier }
+                // On API 24+ an explicit zh-Hant-CN or zh-Hant-SG still wants Hant.
+                from(traditionalChinese) { into "${qualifier}-v24" }
+            }
+        }
+    }
+}
+
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    def legacy = tasks.register("generate${variant.name.capitalize()}LegacyLocales", LegacyLocaleResources) {
+        ['main', variant.buildType].each { source ->
+            bokmal.from(fileTree("src/${source}/res/values-nb"))
+            traditionalChinese.from(fileTree("src/${source}/res/values-b+zh+Hant"))
+            defaults.from(fileTree("src/${source}/res/values") { include '*.xml' })
+        }
+    }
+    variant.sources.res.addGeneratedSourceDirectory(legacy, { it.outputDir })
+}

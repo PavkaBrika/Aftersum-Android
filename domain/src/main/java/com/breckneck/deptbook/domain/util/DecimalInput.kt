@@ -5,17 +5,24 @@ import java.text.DecimalFormatSymbols
 import java.util.Locale
 
 object DecimalInput {
-    // Only user-entered amounts are normalized. MoneyPolicy keeps its strict storage/CSV syntax.
+    // Normalize only editable amounts. CSV, backup and database formats stay locale independent.
+    private val arabicGroups = Regex("[+-]?[0-9]{1,3}(?:٬[0-9]{3}){1,5}(?:[.][0-9]+)?")
+
     fun normalize(text: String): String {
-        if (text.none { it in '०'..'९' }) return text
-        return buildString(text.length) {
-            for (c in text) append(if (c in '०'..'९') c.digitToInt().digitToChar() else c)
+        if (text.none { it in '०'..'९' || it in '٠'..'٩' || it in '۰'..'۹' || it == '٫' || it == '٬' }) return text
+        val value = buildString(text.length) {
+            for (c in text) append(when (c) {
+                in '०'..'९', in '٠'..'٩', in '۰'..'۹' -> c.digitToInt().digitToChar()
+                '٫' -> '.'
+                else -> c
+            })
         }
+        return if (arabicGroups.matches(value)) value.replace("٬", "") else value
     }
 
     fun parse(text: String, currency: String? = "USD", previous: BigDecimal? = null): BigDecimal? {
-        val normalized = normalize(text)
         // Editing a note must not force rounding a legacy amount with extra precision.
+        val normalized = normalize(text)
         if (previous != null && normalized.trim().replace(',', '.') == previous.stripTrailingZeros().toPlainString()) return previous
         return MoneyPolicy.parse(normalized, currency)
     }

@@ -1,0 +1,15 @@
+<resources>
+    <string name="operation_search">Hae tapahtumia</string>
+    <string name="operation_keyword">Sana kommentissa</string>
+    <string name="operation_scope">Kaikki tapahtumat, myös arkistosta</string>
+    <string name="operation_recent">Viimeisimmät tapahtumat</string>
+    <string name="operation_empty">Lisää tapahtumaan kommentti, niin löydät sen täältä.</string>
+    <string name="operation_all_currencies">Kaikki valuutat</string>
+    <plurals name="operation_matches">
+        <item quantity="one">Löytyi %d tapahtuma</item>
+        <item quantity="other">Löytyi %d tapahtumaa</item>
+    </plurals>
+    <string name="operation_expense">Meno</string>
+    <string name="operation_income">Tulo</string>
+    <string name="operation_no_match">Ei tuloksia. Kokeile toista sanaa tai sen osaa.</string>
+</resources>

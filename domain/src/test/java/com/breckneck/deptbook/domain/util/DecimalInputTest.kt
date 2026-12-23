@@ -7,9 +7,9 @@ import org.junit.jupiter.api.Test
 import java.util.Locale
 
 class DecimalInputTest {
-    @Test fun waveOneFormattingPreservesExactAmountsAndStorage() {
+    @Test fun localizedFormattingPreservesExactAmountsAndStorage() {
         val exact = BigDecimal("123456789012345678.25")
-        for (tag in "es-MX es-ES pt-BR pt-PT tr-TR kk-KZ uk-UA pl-PL it-IT id-ID hi-IN vi-VN".split(" ")) {
+        for (tag in "es-MX es-ES pt-BR pt-PT tr-TR kk-KZ uk-UA pl-PL it-IT id-ID hi-IN vi-VN ja-JP ko-KR nl-NL sv-SE nb-NO no-NO da-DK fi-FI cs-CZ ar-EG zh-TW".split(" ")) {
             val locale = Locale.forLanguageTag(tag)
             val text = DecimalInput.format(exact, locale, "USD")
             assertEquals(exact, DecimalInput.parse(text), tag)

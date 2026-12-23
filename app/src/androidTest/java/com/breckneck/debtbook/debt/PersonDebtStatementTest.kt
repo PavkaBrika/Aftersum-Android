@@ -2,6 +2,7 @@ package com.breckneck.debtbook.debt
 
 import android.content.Context
 import android.content.res.Configuration
+import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.debt.statement.formatPersonDebtStatement
@@ -33,7 +34,9 @@ class PersonDebtStatementTest {
     }
 
     @Test fun bothLoanDirectionsAfterPartialRepayment() {
-        val expected = mapOf(
+        val english = "You owe me 70 RUB" to "I owe you 70 RUB"
+        val traditional = "你還欠我 70 RUB" to "我還欠你 70 RUB"
+        val expected = mutableMapOf(
             "es-MX" to ("Me debes 70 RUB" to "Te debo 70 RUB"),
             "es-ES" to ("Me debes 70 RUB" to "Te debo 70 RUB"),
             "pl-PL" to ("Twój dług wobec mnie: 70 RUB" to "Mój dług wobec Ciebie: 70 RUB"),
@@ -46,13 +49,36 @@ class PersonDebtStatementTest {
             "id-ID" to ("Anda berutang 70 RUB kepada saya" to "Saya berutang 70 RUB kepada Anda"),
             "hi-IN" to ("आपको मुझे 70 RUB लौटाने हैं" to "मुझे आपको 70 RUB लौटाने हैं"),
             "vi-VN" to ("Bạn còn nợ tôi 70 RUB" to "Tôi còn nợ bạn 70 RUB"),
-            "ja-JP" to ("You owe me 70 RUB" to "I owe you 70 RUB"),
+            "ja-JP" to ("あなたが私に返す金額：70 RUB" to "私があなたに返す金額：70 RUB"),
+            "ko-KR" to ("제가 받을 금액: 70 RUB" to "제가 갚을 금액: 70 RUB"),
+            "nl-NL" to ("Je bent me 70 RUB verschuldigd" to "Ik ben je 70 RUB verschuldigd"),
+            "sv-SE" to ("Du är skyldig mig 70 RUB" to "Jag är skyldig dig 70 RUB"),
+            "nb-NO" to ("Du skylder meg 70 RUB" to "Jeg skylder deg 70 RUB"),
+            "no-NO" to ("Du skylder meg 70 RUB" to "Jeg skylder deg 70 RUB"),
+            "da-DK" to ("Du skylder mig 70 RUB" to "Jeg skylder dig 70 RUB"),
+            "fi-FI" to ("Olet minulle velkaa 70 RUB" to "Olen sinulle velkaa 70 RUB"),
+            "cs-CZ" to ("Dlužíte mi 70 RUB" to "Dlužím vám 70 RUB"),
+            "ar-EG" to ("تبقّى لي عندك 70 RUB" to "تبقّى لك عندي 70 RUB"),
+            "zh-TW" to traditional,
+            "zh-Hant" to traditional,
+            "zh-Hant-TW" to traditional,
+            "zh-CN" to english,
+            "zh-Hans-CN" to english,
+            "zh-SG" to english,
+            "ro-RO" to english,
         )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            expected["zh-Hant-CN"] = traditional
+            expected["zh-Hant-SG"] = traditional
+        }
         for ((language, labels) in expected) {
             for (sign in listOf(1, -1)) {
                 val loan = old.copy(sum = (sign * 100).toBigDecimal(), recordedAsLoan = true)
                 val payment = old.copy(id = 2, sum = (-sign * 30).toBigDecimal(), repaymentOfId = loan.id)
-                val text = statement(listOf(loan, payment), language)
+                val raw = statement(listOf(loan, payment), language)
+                if (language == "ar-EG") assertTrue(raw, "\u2068Anna\u2069" in raw)
+                val text = raw.filterNot { it in '\u2066'..'\u2069' }
+                    .map { if (it.isDigit()) it.digitToInt().digitToChar() else it }.joinToString("")
                 val label = if (sign > 0) labels.first else labels.second
                 assertTrue("$language: $text", label in text.lines())
                 assertTrue("$language: $text", "100 RUB" in text && "30 RUB" in text)

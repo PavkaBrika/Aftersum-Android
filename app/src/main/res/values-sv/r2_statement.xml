@@ -1,0 +1,19 @@
+<resources>
+    <string name="statement_share_scope">Båda formaten visar vad du lånat ut och lånat.</string>
+    <string name="statement_preview">Förhandsgranska sammanställning</string>
+    <string name="statement_send">Skicka</string>
+    <string name="statement_title">Sammanställning av lån</string>
+    <string name="statement_you_owe">Du är skyldig mig %1$s</string>
+    <string name="statement_i_owe">Jag är skyldig dig %1$s</string>
+    <string name="statement_even">Saldo – %1$s</string>
+    <string name="statement_all">Transaktioner:</string>
+    <string name="statement_entry">Post · %1$s</string>
+    <string name="statement_lent">Jag lånade ut %1$s till dig</string>
+    <string name="statement_borrowed">Jag lånade %1$s av dig</string>
+    <string name="statement_repaid">Återbetalat – %1$s</string>
+    <string name="statement_remaining">Kvar – %1$s</string>
+    <string name="statement_include_settled">Ta med betalda skulder</string>
+    <string name="statement_include_journal">Ta med journalposter</string>
+    <string name="statement_empty">Inga matchande transaktioner</string>
+    <string name="statement_payment">Återbetalning – %1$s</string>
+</resources>

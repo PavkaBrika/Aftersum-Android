@@ -1,0 +1,15 @@
+<resources>
+    <string name="operation_search">Transacties zoeken</string>
+    <string name="operation_keyword">Woord in de opmerking</string>
+    <string name="operation_scope">Transacties van alle datums, ook uit het archief</string>
+    <string name="operation_recent">Recente transacties</string>
+    <string name="operation_empty">Voeg een opmerking toe om de transactie hier te vinden.</string>
+    <string name="operation_all_currencies">Alle valuta’s</string>
+    <plurals name="operation_matches">
+        <item quantity="one">%d transactie gevonden</item>
+        <item quantity="other">%d transacties gevonden</item>
+    </plurals>
+    <string name="operation_expense">Uitgave</string>
+    <string name="operation_income">Inkomsten</string>
+    <string name="operation_no_match">Geen resultaten. Probeer een ander woord of een deel ervan.</string>
+</resources>

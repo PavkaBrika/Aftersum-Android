@@ -1,0 +1,8 @@
+<resources>
+    <string name="pin_lock_delay_title">앱을 나간 후 잠금</string>
+    <string name="pin_lock_immediately">즉시</string>
+    <string name="pin_lock_30_seconds">30초 후</string>
+    <string name="pin_lock_1_minute">1분 후</string>
+    <string name="pin_lock_5_minutes">5분 후</string>
+    <string name="pin_lock_delay_explanation">Android가 백그라운드에서 앱을 종료하면 PIN을 다시 입력해야 해요.</string>
+</resources>

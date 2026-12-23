@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,6 +49,10 @@ internal fun ungroupAmount(input: CharSequence, locale: java.util.Locale): Strin
     if (groupedAmount.matches(text)) return text.filterNot(Char::isWhitespace)
     if (locale.language == "hi" && (locale.country.isEmpty() || locale.country == "IN")) {
         if (indianAmount.matches(text)) return text.filterNot(Char::isWhitespace)
+        // A Hindi locale can also select Arabic digits and the Arabic grouping separator.
+        if ('٬' in text && ',' !in text && indianCommaAmount.matches(text.replace('٬', ','))) {
+            return text.replace("٬", "")
+        }
         if (indianCommaAmount.matches(text)) return text.filterNot { it == ',' }
     }
     return text
@@ -75,7 +80,7 @@ internal fun BubbleAmountField(
         Text(currency, fontSize = 16.sp, color = contentColor, fontWeight = FontWeight.Bold)
     },
 ) {
-    val amountStyle = MaterialTheme.typography.displaySmall.copy(color = contentColor, fontWeight = FontWeight.SemiBold)
+    val amountStyle = MaterialTheme.typography.displaySmall.copy(textDirection = TextDirection.Ltr, color = contentColor, fontWeight = FontWeight.SemiBold)
     val shape = RoundedCornerShape(25.dp)
     BasicTextField(
         state = state,

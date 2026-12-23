@@ -1,0 +1,5 @@
+<resources>
+    <string name="reminder_every_day">每天</string>
+    <string name="reminder_month_selection">已選 %1$d 天，共 31 天</string>
+    <string name="reminder_settings_hint">稍後也能在設定中開啟提醒</string>
+</resources>

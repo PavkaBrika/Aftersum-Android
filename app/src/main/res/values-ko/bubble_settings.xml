@@ -1,0 +1,14 @@
+<resources>
+    <string name="settings_theme">테마</string>
+    <string name="settings_currency">통화</string>
+    <string name="settings_data_security">데이터 및 보안</string>
+    <string name="pin_on">PIN 사용 중</string>
+    <string name="pin_off">PIN 사용 안 함</string>
+    <string name="enable_pin">PIN 설정</string>
+    <string name="disable_pin">PIN 해제</string>
+    <string name="backup_local_title">파일 백업</string>
+    <string name="settings_rating">5점 만점에 %1$d점 주기</string>
+    <string name="settings_no_handler">이 작업을 처리할 앱이 없어요.</string>
+    <string name="backup_formats">드라이브 / 파일</string>
+    <string name="settings_reminders_detail">가계부, 대여·차용, 목표</string>
+</resources>

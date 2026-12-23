@@ -1,0 +1,124 @@
+<resources>
+    <string name="dev_menu">Ontwikkelaarsmenu</string>
+    <string name="dev_test_ads">Testadvertenties</string>
+    <string name="dev_demo_data">Demogegevens laden</string>
+    <string name="dev_demo_data_detail">Twee valuta’s, eerdere boekingen en een deels afgeloste lening</string>
+    <string name="dev_demo_data_replacing">Lokale gegevens vervangen…</string>
+    <string name="dev_demo_data_replaced">Demogegevens staan klaar bij Schulden.</string>
+    <string name="dev_demo_data_failed">Demogegevens laden mislukt. Probeer het opnieuw.</string>
+    <string name="dev_report_data">Rapportgegevens toevoegen</string>
+    <string name="dev_report_data_detail">12.000 transacties, 100 uitgaven- en 100 inkomstencategorieën, 132 personen en 40 doelen. Bestaande gegevens blijven behouden.</string>
+    <string name="dev_report_data_adding">Rapportgegevens toevoegen…</string>
+    <string name="dev_report_data_added">Rapportgegevens staan in Geldzaken, Schulden en Doelen.</string>
+    <string name="dev_report_data_already_added">Rapportgegevens zijn al toegevoegd.</string>
+    <string name="dev_report_data_debt">Lening</string>
+    <string name="dev_report_data_journal">Dagboek</string>
+    <string-array name="dev_report_expense_categories">
+        <item>Boodschappen</item>
+        <item>Taxi</item>
+        <item>Koffie</item>
+        <item>Kleding</item>
+        <item>Wonen</item>
+        <item>Gezondheid</item>
+        <item>Onderwijs</item>
+        <item>Cadeaus</item>
+        <item>Vervoer</item>
+        <item>Reizen</item>
+    </string-array>
+    <string-array name="dev_report_income_categories">
+        <item>Salaris</item>
+        <item>Bonus</item>
+        <item>Terugbetaling</item>
+        <item>Rente</item>
+        <item>Freelancewerk</item>
+        <item>Huur</item>
+        <item>Verkoop</item>
+        <item>Dividend</item>
+        <item>Cadeaus</item>
+        <item>Cashback</item>
+    </string-array>
+    <string name="dev_report_data_goal">Spaardoel</string>
+    <string name="dev_report_data_note">Testtransactie</string>
+    <string name="dev_replace_message">Alle lokale schulden, dagboekposten, financiële gegevens en doelen worden vervangen door demogegevens.</string>
+    <string name="dev_replace_confirm">Gegevens vervangen</string>
+    <string name="dev_replay_upgrade">Updatetips opnieuw tonen</string>
+    <string name="dev_replay_upgrade_detail">Opent Schulden en toont het bericht en tips voor de huidige gegevens.</string>
+    <string name="dev_demo_store">Demowinkel</string>
+    <string name="dev_demo_supplier">Demoleverancier</string>
+    <string name="dev_demo_sale">Verkoop</string>
+    <string name="dev_demo_supplies">Benodigdheden</string>
+    <string name="dev_demo_order">Betaling voor bestelling</string>
+    <string name="dev_test_ads_purchase_hint">Advertenties blijven verborgen omdat ‘Advertenties verwijderen’ actief is.</string>
+    <string name="dev_test_purchase">Nieuwe testaankoop starten</string>
+    <string name="dev_test_purchase_detail">Zet testadvertenties weer aan om het afrekenen opnieuw te testen.</string>
+    <string name="dev_test_purchase_message">Aftersum wist de testaankoop op dit apparaat en zet testadvertenties weer aan. Bewaar de oude herstelcode om de aankoop later te herstellen.</string>
+    <string name="dev_test_purchase_confirm">Resetten op dit apparaat</string>
+    <string name="dev_test_purchase_resetting">Testaankoop resetten…</string>
+    <string name="dev_test_purchase_reset">Testadvertenties staan aan. Je kunt ‘Advertenties verwijderen’ opnieuw kopen via Instellingen.</string>
+    <string name="dev_test_purchase_failed">Testaankoop resetten mislukt. Probeer het opnieuw.</string>
+    <string name="dev_ads_section">Advertenties</string>
+    <string name="dev_show_paywall">Koopaanbod tonen</string>
+    <string name="dev_interstitial_paywall">Koopaanbod in plaats van tussenadvertentie</string>
+    <string name="dev_interstitial_paywall_detail">Werkt als testadvertenties uitstaan.</string>
+    <string name="dev_ad_removal_banner">Aanbod voor advertentievrij gebruik in plaats van advertentiebanner</string>
+    <string name="dev_purchases_section">Aankopen</string>
+    <string name="dev_other_section">Overig</string>
+    <string name="dev_ads_interstitial_status">Status tussenadvertentie</string>
+    <string name="dev_ads_banner_status">Status aanbodbanner</string>
+    <string name="dev_ads_autopaywall_status">Status automatisch koopaanbod</string>
+    <string name="dev_ads_status_off">Testadvertenties staan uit.</string>
+    <string name="dev_ads_status_purchased">Advertentievrij gebruik is actief.</string>
+    <string name="dev_purchase_unavailable">Betalen is niet mogelijk.</string>
+    <string name="dev_ads_checking_checkout">Controleren of betalen mogelijk is.</string>
+    <string name="dev_ads_first_useful_visit">Wachten tot je je eerste schuld, transactie of doel opslaat.</string>
+    <string name="dev_ads_waiting_for_new_visit">Actie geregistreerd. Laat de app minstens %1$d minuten op de achtergrond en keer terug.</string>
+    <string name="dev_ads_banner_preview_status">Bannervoorbeeld staat aan.</string>
+    <string name="dev_ads_banner_this_visit">Gepland voor dit bezoek.</string>
+    <string name="dev_ads_banner_shown">Getoond tijdens dit bezoek.</string>
+    <string name="dev_ads_banner_slot_pending">Wachten op beschikbare advertentieruimte.</string>
+    <string name="dev_ads_autopaywall_preview_status">Automatische weergave pauzeert tijdens het bannervoorbeeld.</string>
+    <string name="dev_ads_autopaywall_banner_seen">De aanbodbanner is tijdens dit bezoek al getoond.</string>
+    <string name="dev_ads_autopaywall_action">Sla tijdens dit bezoek een schuld, transactie of doel op.</string>
+    <string name="dev_ads_autopaywall_cooldown">Wachttijd na laatste automatische weergave tot %1$s om %2$s.</string>
+    <string name="dev_ads_autopaywall_checkout_pending">Wachten op bevestiging van een lopende aankoop.</string>
+    <string name="dev_ads_interstitial_cooldown">Wacht 30 seconden nadat je de advertentie hebt gesloten. De volgende geschikte actie kan de weergave starten.</string>
+    <string name="dev_ads_interstitial_limit">Limiet voor schermvullende weergaven in dit proces bereikt.</string>
+    <string name="dev_ads_interstitial_showing">Een aanbod of advertentie vult het scherm.</string>
+    <string name="dev_ads_interstitial_ready">Klaar bij de volgende voltooide taak.</string>
+    <string name="dev_ads_interstitial_paywall_ready">De volgende geldige weergave opent het testaanbod.</string>
+    <string name="dev_ads_interstitial_pending">Wachten tot de tussenadvertentie is geladen.</string>
+    <string name="dev_ads_autopaywall_ready">Vervangt de volgende geschikte schermvullende advertentie.</string>
+    <string name="dev_ads_autopaywall_interstitial_preview">Testmodus slaat de normale planning voor het aanbod over.</string>
+    <string name="dev_ads_autopaywall_waiting_for_interstitial">Wachten tot de tussenadvertentie mag verschijnen.</string>
+    <string name="dev_ads_autopaywall_banner_scheduled">De aanbodbanner is gepland voor dit bezoek.</string>
+    <plurals name="dev_ads_interstitial_actions_remaining">
+        <item quantity="one">Nog %1$d actie voordat een tussenadvertentie kan verschijnen.</item>
+        <item quantity="other">Nog %1$d acties voordat een tussenadvertentie kan verschijnen.</item>
+    </plurals>
+    <plurals name="dev_ads_banner_visits_left">
+        <item quantity="one">Nog %1$d geldig bezoek.</item>
+        <item quantity="other">Nog %1$d geldige bezoeken.</item>
+    </plurals>
+    <string name="dev_replay_onboarding">Introductie tonen bij volgende start</string>
+    <string name="dev_replay_onboarding_scheduled">Gepland voor de volgende koude start</string>
+    <string name="dev_clear_records">Alle gegevens verwijderen</string>
+    <string name="dev_clear_records_message">Alle inkomsten, uitgaven, personen, schulden, dagboekposten, doelen en stortingen op dit apparaat verwijderen? De tips in de verschillende onderdelen verschijnen weer. Categorieën, appinstellingen en back-ups blijven behouden.</string>
+    <string name="dev_clear_records_clearing">Gegevens verwijderen…</string>
+    <string name="dev_clear_records_done">Alle gegevens verwijderd</string>
+    <string name="dev_clear_records_failed">Verwijderen mislukt</string>
+    <string name="dev_show_purchase_screen">Aankoopscherm openen</string>
+    <string name="dev_ads_interstitial_retry">Wachten op de volgende automatische laadpoging.</string>
+    <string name="dev_max_ad_stage">Hoogste advertentiefase</string>
+    <string name="dev_max_ad_stage_hint">Probeer alle advertentieformaten uit zonder tien dagen te wachten. Je werkelijke voortgang blijft gelijk.</string>
+    <string name="dev_ads_stage">Advertentiefase</string>
+    <string name="dev_ad_stage_quiet">Advertenties kunnen pas verschijnen als je na je eerste boeking op een latere dag terugkomt.</string>
+    <string name="dev_ad_stage_banner">Alleen onderste banner.</string>
+    <string name="dev_ad_stage_once">Banner en maximaal één schermvullende advertentie per 24 uur.</string>
+    <string name="dev_ad_stage_twice">Banner en maximaal twee schermvullende advertenties per 24 uur.</string>
+    <string name="dev_ad_stage_inline">Banners in de lijsten op de hoofdtabbladen en maximaal twee schermvullende advertenties per 24 uur.</string>
+    <string name="dev_ads_stage_block">Geen schermvullende advertenties in deze fase.</string>
+    <string name="dev_ads_frequency">Limiet per bezoek of 24 uur bereikt, of minder dan 4 uur sinds de laatste advertentie.</string>
+    <string name="dev_ads_quiet_time">Wacht minstens 30 seconden na het openen en 5 seconden na het opslaan.</string>
+    <string name="dev_ads_webview">Deze versie van Android System WebView kan geen banners tonen.</string>
+    <string name="dev_ads_low_memory">De geheugenlimiet is te laag voor schermvullende advertenties.</string>
+</resources>

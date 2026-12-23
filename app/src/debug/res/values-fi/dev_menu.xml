@@ -1,0 +1,124 @@
+<resources>
+    <string name="dev_menu">Kehittäjävalikko</string>
+    <string name="dev_test_ads">Testimainokset</string>
+    <string name="dev_demo_data">Lataa esimerkkitiedot</string>
+    <string name="dev_demo_data_detail">Kaksi valuuttaa, aiempia kirjauksia ja osittain maksettu laina</string>
+    <string name="dev_demo_data_replacing">Korvataan paikallisia tietoja…</string>
+    <string name="dev_demo_data_replaced">Esimerkkitiedot löytyvät Velat-osiosta.</string>
+    <string name="dev_demo_data_failed">Lataus epäonnistui. Yritä uudelleen.</string>
+    <string name="dev_report_data">Lisää raporttitiedot</string>
+    <string name="dev_report_data_detail">12 000 tapahtumaa, 100 meno- ja 100 tuloluokkaa, 132 henkilöä ja 40 tavoitetta. Vanhat kirjaukset säilyvät.</string>
+    <string name="dev_report_data_adding">Lisätään raporttitietoja…</string>
+    <string name="dev_report_data_added">Raporttitiedot ovat osioissa Talous, Velat ja Tavoitteet.</string>
+    <string name="dev_report_data_already_added">Raporttitiedot on jo lisätty.</string>
+    <string name="dev_report_data_debt">Laina</string>
+    <string name="dev_report_data_journal">Päiväkirja</string>
+    <string-array name="dev_report_expense_categories">
+        <item>Ruokaostokset</item>
+        <item>Taksi</item>
+        <item>Kahvi</item>
+        <item>Vaatteet</item>
+        <item>Asuminen</item>
+        <item>Terveys</item>
+        <item>Koulutus</item>
+        <item>Lahjat</item>
+        <item>Liikenne</item>
+        <item>Matkailu</item>
+    </string-array>
+    <string-array name="dev_report_income_categories">
+        <item>Palkka</item>
+        <item>Palkkio</item>
+        <item>Hyvitys</item>
+        <item>Korko</item>
+        <item>Freelancetyö</item>
+        <item>Vuokra</item>
+        <item>Myynti</item>
+        <item>Osingot</item>
+        <item>Lahjat</item>
+        <item>Ostohyvitys</item>
+    </string-array>
+    <string name="dev_report_data_goal">Säästötavoite</string>
+    <string name="dev_report_data_note">Testitapahtuma</string>
+    <string name="dev_replace_message">Esimerkkitiedot korvaavat kaikki laitteen velat, päiväkirjamerkinnät, taloustiedot ja tavoitteet.</string>
+    <string name="dev_replace_confirm">Korvaa tiedot</string>
+    <string name="dev_replay_upgrade">Näytä päivitysvinkit uudelleen</string>
+    <string name="dev_replay_upgrade_detail">Avaa Velat-osion ja näyttää tietoihin sopivan ilmoituksen ja vinkit.</string>
+    <string name="dev_demo_store">Mallikauppa</string>
+    <string name="dev_demo_supplier">Mallitoimittaja</string>
+    <string name="dev_demo_sale">Myynti</string>
+    <string name="dev_demo_supplies">Tarvikkeet</string>
+    <string name="dev_demo_order">Tilauksen maksu</string>
+    <string name="dev_test_ads_purchase_hint">Voimassa oleva mainosten poisto pitää mainokset piilossa.</string>
+    <string name="dev_test_purchase">Aloita uusi testiosto</string>
+    <string name="dev_test_purchase_detail">Ottaa testimainokset taas käyttöön, jotta voit kokeilla maksamista uudelleen.</string>
+    <string name="dev_test_purchase_message">Aftersum unohtaa laitteen testioston ja ottaa testimainokset käyttöön. Tallenna aiempi palautuskoodi, jos haluat palauttaa oston myöhemmin.</string>
+    <string name="dev_test_purchase_confirm">Nollaa tällä laitteella</string>
+    <string name="dev_test_purchase_resetting">Nollataan testiostoa…</string>
+    <string name="dev_test_purchase_reset">Testimainokset käytössä. Voit ostaa mainosten poiston uudelleen asetuksissa.</string>
+    <string name="dev_test_purchase_failed">Testioston nollaus epäonnistui. Yritä uudelleen.</string>
+    <string name="dev_ads_section">Mainokset</string>
+    <string name="dev_show_paywall">Näytä ostotarjous</string>
+    <string name="dev_interstitial_paywall">Näytä ostotarjous välimainoksen sijaan</string>
+    <string name="dev_interstitial_paywall_detail">Toimii testimainosten ollessa pois käytöstä.</string>
+    <string name="dev_ad_removal_banner">Näytä mainosten poistotarjous mainospalkin sijaan</string>
+    <string name="dev_purchases_section">Ostot</string>
+    <string name="dev_other_section">Muut</string>
+    <string name="dev_ads_interstitial_status">Välimainoksen tila</string>
+    <string name="dev_ads_banner_status">Mainosten poistotarjouksen tila</string>
+    <string name="dev_ads_autopaywall_status">Automaattisen ostotarjouksen tila</string>
+    <string name="dev_ads_status_off">Testimainokset eivät ole käytössä.</string>
+    <string name="dev_ads_status_purchased">Mainosten poisto on käytössä.</string>
+    <string name="dev_purchase_unavailable">Maksaminen ei ole käytettävissä.</string>
+    <string name="dev_ads_checking_checkout">Tarkistetaan maksamisen saatavuutta.</string>
+    <string name="dev_ads_first_useful_visit">Odotetaan ensimmäisen velan, tapahtuman tai tavoitteen tallennusta.</string>
+    <string name="dev_ads_waiting_for_new_visit">Toiminto kirjattu. Jätä sovellus taustalle vähintään %1$d minuutiksi ja palaa.</string>
+    <string name="dev_ads_banner_preview_status">Palkin esikatselu on käytössä.</string>
+    <string name="dev_ads_banner_this_visit">Ajastettu tälle käynnille.</string>
+    <string name="dev_ads_banner_shown">Näytetty tällä käynnillä.</string>
+    <string name="dev_ads_banner_slot_pending">Odotetaan mainospaikan valmistumista.</string>
+    <string name="dev_ads_autopaywall_preview_status">Automaattinen näyttö keskeytyy palkin esikatselun ajaksi.</string>
+    <string name="dev_ads_autopaywall_banner_seen">Tarjouspalkki näytettiin jo tällä käynnillä.</string>
+    <string name="dev_ads_autopaywall_action">Tallenna tällä käynnillä velka, tapahtuma tai tavoite.</string>
+    <string name="dev_ads_autopaywall_cooldown">Edellisen automaattisen näyttökerran jälkeinen tauko päättyy %1$s klo %2$s.</string>
+    <string name="dev_ads_autopaywall_checkout_pending">Odotetaan keskeneräisen oston vahvistusta.</string>
+    <string name="dev_ads_interstitial_cooldown">Odota 30 sekuntia mainoksen sulkemisen jälkeen. Seuraava sopiva toiminto voi käynnistää uuden näyttökerran.</string>
+    <string name="dev_ads_interstitial_limit">Tässä sovellusprosessissa on saavutettu koko näytön mainosten ja tarjousten näyttöraja.</string>
+    <string name="dev_ads_interstitial_showing">Tarjous tai mainos on auki koko näytöllä.</string>
+    <string name="dev_ads_interstitial_ready">Valmis seuraavan tehtävän päättyessä.</string>
+    <string name="dev_ads_interstitial_paywall_ready">Seuraava sopiva näyttökerta avaa testitarjouksen.</string>
+    <string name="dev_ads_interstitial_pending">Odotetaan välimainoksen latausta.</string>
+    <string name="dev_ads_autopaywall_ready">Korvaa seuraavan sopivan koko näytön mainoksen.</string>
+    <string name="dev_ads_autopaywall_interstitial_preview">Testitila ohittaa tavallisen tarjousaikataulun.</string>
+    <string name="dev_ads_autopaywall_waiting_for_interstitial">Odotetaan välimainoksen näyttöehtojen täyttymistä.</string>
+    <string name="dev_ads_autopaywall_banner_scheduled">Tarjouspalkki on ajastettu tälle käynnille.</string>
+    <plurals name="dev_ads_interstitial_actions_remaining">
+        <item quantity="one">Vielä %1$d toiminto ennen kuin välimainos voidaan näyttää.</item>
+        <item quantity="other">Vielä %1$d toimintoa ennen kuin välimainos voidaan näyttää.</item>
+    </plurals>
+    <plurals name="dev_ads_banner_visits_left">
+        <item quantity="one">Vielä %1$d ehdot täyttävä käynti.</item>
+        <item quantity="other">Vielä %1$d ehdot täyttävää käyntiä.</item>
+    </plurals>
+    <string name="dev_replay_onboarding">Näytä opastus seuraavalla käynnistyksellä</string>
+    <string name="dev_replay_onboarding_scheduled">Ajastettu seuraavaan kylmäkäynnistykseen</string>
+    <string name="dev_clear_records">Poista kaikki kirjaukset</string>
+    <string name="dev_clear_records_message">Poistetaanko kaikki tulot, menot, henkilöt, velat, päiväkirjamerkinnät, tavoitteet ja talletukset tältä laitteelta? Osioiden vinkit näkyvät taas. Luokat, sovelluksen asetukset ja varmuuskopiot säilyvät.</string>
+    <string name="dev_clear_records_clearing">Poistetaan kirjauksia…</string>
+    <string name="dev_clear_records_done">Kaikki kirjaukset poistettu</string>
+    <string name="dev_clear_records_failed">Kirjausten poisto epäonnistui</string>
+    <string name="dev_show_purchase_screen">Avaa ostonäkymä</string>
+    <string name="dev_ads_interstitial_retry">Odotetaan seuraavaa automaattista latausyritystä.</string>
+    <string name="dev_max_ad_stage">Korkein mainostaso</string>
+    <string name="dev_max_ad_stage_hint">Kokeile kaikkia mainosmuotoja odottamatta kymmentä päivää. Todellinen eteneminen ei muutu.</string>
+    <string name="dev_ads_stage">Mainostaso</string>
+    <string name="dev_ad_stage_quiet">Mainoksia voidaan näyttää vasta, kun palaat sovellukseen ensimmäistä kirjausta seuraavana päivänä tai myöhemmin.</string>
+    <string name="dev_ad_stage_banner">Vain alapalkki.</string>
+    <string name="dev_ad_stage_once">Palkki ja enintään yksi koko näytön mainos 24 tunnissa.</string>
+    <string name="dev_ad_stage_twice">Palkki ja enintään kaksi koko näytön mainosta 24 tunnissa.</string>
+    <string name="dev_ad_stage_inline">Päävälilehtien luetteloiden mainospalkit ja enintään kaksi koko näytön mainosta 24 tunnissa.</string>
+    <string name="dev_ads_stage_block">Koko näytön mainokset eivät ole käytössä tällä tasolla.</string>
+    <string name="dev_ads_frequency">Käynti- tai vuorokausiraja täyttyi tai edellisestä mainoksesta on alle 4 tuntia.</string>
+    <string name="dev_ads_quiet_time">Odota vähintään 30 sekuntia avauksesta ja 5 sekuntia tallennuksesta.</string>
+    <string name="dev_ads_webview">Tämä Android System WebView ‑versio ei voi näyttää mainospalkkeja.</string>
+    <string name="dev_ads_low_memory">Sovelluksen muistiraja on liian pieni koko näytön mainoksille.</string>
+</resources>

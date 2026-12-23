@@ -1,0 +1,14 @@
+<resources>
+    <string name="settings_theme">Motiv</string>
+    <string name="settings_currency">Měna</string>
+    <string name="settings_data_security">Data a zabezpečení</string>
+    <string name="pin_on">PIN zapnutý</string>
+    <string name="pin_off">PIN vypnutý</string>
+    <string name="enable_pin">Nastavit PIN</string>
+    <string name="disable_pin">Vypnout PIN</string>
+    <string name="backup_local_title">Záloha do souboru</string>
+    <string name="settings_rating">Ohodnotit %1$d/5</string>
+    <string name="settings_no_handler">Pro tuto akci není dostupná žádná aplikace.</string>
+    <string name="backup_formats">Disk / Soubor</string>
+    <string name="settings_reminders_detail">Finance, dluhy a cíle</string>
+</resources>

@@ -1,0 +1,21 @@
+<resources>
+    <string name="finance_duplicate_last_expense">Senaste utgift: %1$s · %2$s</string>
+    <string name="finance_duplicate_last_income">Senaste inkomst: %1$s · %2$s</string>
+    <string name="finance_duplicate_no_entries">Inga transaktioner</string>
+    <string name="finance_duplicate_category_actions">Åtgärder: %1$s, %2$s</string>
+    <string name="finance_duplicate_view_entries">Visa transaktioner</string>
+    <string name="finance_duplicate_history_title">Transaktioner i ”%1$s”</string>
+    <string name="finance_duplicate_close">Stäng</string>
+    <string name="finance_duplicate_merge_action">Slå ihop med en annan kategori</string>
+    <string name="finance_duplicate_merge_title">Slå ihop kategorier</string>
+    <string name="finance_duplicate_choose_target">Välj vilken kategori du vill behålla.</string>
+    <string name="finance_duplicate_keep">Kategori att behålla</string>
+    <string name="finance_duplicate_target_archived">Förblir arkiverad</string>
+    <string name="finance_duplicate_merge_retry">Kategorier eller transaktioner har ändrats. Kontrollera dem och försök igen.</string>
+    <string name="finance_duplicate_merge_confirm">Slå ihop</string>
+    <string name="finance_removed_category_limits">Även den borttagna kategorins månadsgränser tas bort.</string>
+    <plurals name="finance_duplicate_merge_count">
+        <item quantity="one">%d transaktion flyttas hit. Den andra kategorin tas bort.</item>
+        <item quantity="other">%d transaktioner flyttas hit. Den andra kategorin tas bort.</item>
+    </plurals>
+</resources>

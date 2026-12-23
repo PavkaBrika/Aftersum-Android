@@ -17,11 +17,11 @@ internal fun formatPersonDebtStatement(
 ): String = buildString {
     val locale = resources.statementLocale()
     fun appendEntry(day: String, label: String) {
-        append(LedgerDate.display(day, dateLocale)).append(" · ").append(label)
+        append(LedgerDate.display(day, dateLocale).statementPart(locale)).append(" · ").append(label)
     }
 
     appendLine(resources.getString(R.string.statement_title))
-    appendLine(name)
+    appendLine(name.statementPart(locale))
     appendLine(statement.balanceLabel(resources, currency))
     appendLine()
     appendLine(resources.getString(R.string.statement_all))

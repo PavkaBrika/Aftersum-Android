@@ -1,0 +1,7 @@
+<resources>
+    <string name="journal_new_card">新增流水帳</string>
+    <string name="journal_operation_entry">紀錄</string>
+    <string name="journal_operation_debt">借貸</string>
+    <string name="journal_create_failed">無法儲存紀錄</string>
+    <string name="debt_due_before_entry">還款日不得早於交易日。</string>
+</resources>

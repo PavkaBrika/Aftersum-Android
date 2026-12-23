@@ -14,9 +14,9 @@ import java.util.TimeZone
 
 class ExportDebtDataInExcelUseCaseTest {
     @Test fun localizedWorkbookPreservesNumbersDatesAndNotesForExcelFormulas() {
-        val note = "İpek · Әлия · Ґанок · ख़र्च · Cà phê"
+        val note = "İpek · Әлия · Ґанок · ख़र्च · Cà phê · علي · 台北 · 민지 · Dvořák · Åsa"
         val day = "2026-02-28"
-        for (tag in "es-MX es-ES pt-BR pt-PT tr-TR kk-KZ uk-UA pl-PL it-IT id-ID hi-IN vi-VN".split(" ")) {
+        for (tag in "es-MX es-ES pt-BR pt-PT tr-TR kk-KZ uk-UA pl-PL it-IT id-ID hi-IN vi-VN ja-JP ko-KR nl-NL sv-SE nb-NO no-NO da-DK fi-FI cs-CZ ar-EG zh-TW".split(" ")) {
             val date = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, Locale.forLanguageTag(tag))
             val out = ByteArrayOutputStream()
             val rows = listOf("100", "-30", "999999999999999999.99").map {

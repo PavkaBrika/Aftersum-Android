@@ -1,0 +1,3 @@
+<resources>
+    <string name="invalid_decimal_amount">小数点にはピリオドかカンマを使い、通貨に応じた小数桁数で金額を入力してください。</string>
+</resources>

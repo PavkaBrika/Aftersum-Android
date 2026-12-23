@@ -1,0 +1,7 @@
+<resources>
+    <string name="expense_shortcut">مصروف</string>
+    <string name="expense_shortcut_pin">اختصار المصروفات</string>
+    <string name="expense_shortcut_pin_hint">إضافة إلى\nالشاشة الرئيسية</string>
+    <string name="expense_shortcut_unavailable">تعذّرت إضافة الاختصار إلى الشاشة الرئيسية.</string>
+    <string name="expense_shortcut_continue">تابع من حيث توقفت.</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="journal_new_card">سجل جديد</string>
+    <string name="journal_operation_entry">قيد</string>
+    <string name="journal_operation_debt">قرض</string>
+    <string name="journal_create_failed">تعذّر حفظ القيد</string>
+    <string name="debt_due_before_entry">اختر موعدًا للسداد في تاريخ القيد أو بعده.</string>
+</resources>

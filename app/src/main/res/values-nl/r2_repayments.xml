@@ -1,0 +1,26 @@
+<resources>
+    <string name="repayment_received">Terugbetaling ontvangen</string>
+    <string name="repayment_paid">Terugbetaald</string>
+    <string name="debt_lent">Uitgeleend</string>
+    <string name="debt_borrowed">Geleend</string>
+    <string name="debt_remaining_to_receive">Nog te ontvangen</string>
+    <string name="debt_remaining_to_repay">Nog terug te betalen</string>
+    <string name="debt_remaining">Openstaand: %1$s %2$s</string>
+    <string name="debt_repaid">Terugbetaald: %1$s %2$s</string>
+    <string name="repayment_context">Oorspronkelijk bedrag: %1$s %2$s (%3$s)</string>
+    <string name="repayment_full">Restbedrag invullen</string>
+    <string name="repayment_invalid">Vul een bedrag boven nul in met het toegestane aantal decimalen voor deze valuta.</string>
+    <string name="repayment_over">De aflossing is hoger dan het openstaande bedrag van %1$s %2$s. Vul een lager bedrag in.</string>
+    <string name="repayment_save_failed">Aflossing opslaan mislukt. Probeer het opnieuw.</string>
+    <string name="repayment_settled_confirmation">Schuld afgelost</string>
+    <string name="repayment_reveal">Geschiedenis openen</string>
+    <string name="repayment_closed">Volledig afgelost</string>
+    <string name="repayment_amount">Aflossingsbedrag</string>
+    <string name="repayment_delete">Aflossing verwijderen</string>
+    <string name="repayment_deleted">Aflossing verwijderd</string>
+    <string name="repayment_undo">Herstellen</string>
+    <string name="repayment_delete_confirm">Het openstaande bedrag stijgt weer met deze aflossing.</string>
+    <string name="repayment_edit_amount">Bedrag wijzigen</string>
+    <string name="repayment_edit_limit">Maximumbedrag</string>
+    <string name="repayment_edit_over">Vul maximaal %1$s %2$s in.</string>
+</resources>

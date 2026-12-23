@@ -1,0 +1,14 @@
+<resources>
+    <string name="settings_theme">テーマ</string>
+    <string name="settings_currency">通貨</string>
+    <string name="settings_data_security">データとセキュリティ</string>
+    <string name="pin_on">PIN 設定済み</string>
+    <string name="pin_off">PIN 未設定</string>
+    <string name="enable_pin">PIN を設定</string>
+    <string name="disable_pin">PIN を解除</string>
+    <string name="backup_local_title">ファイルにバックアップ</string>
+    <string name="settings_rating">5点中%1$d点を付ける</string>
+    <string name="settings_no_handler">この操作に対応するアプリがありません。</string>
+    <string name="backup_formats">ドライブ / ファイル</string>
+    <string name="settings_reminders_detail">家計・貸し借り・目標</string>
+</resources>

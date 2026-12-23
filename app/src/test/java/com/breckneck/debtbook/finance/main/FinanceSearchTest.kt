@@ -29,6 +29,20 @@ class FinanceSearchTest {
         ),
     ))
 
+    @Test fun namesInLocalizedCommentsAreSearchableWithoutChangingTheOriginal() = runTest {
+        val names = listOf("Dvořák", "Åsa", "Søren", "Aino", "علي", "小林", "陳美玲", "민지", "Anna")
+        val ledger = FinanceEntries(listOf(FinanceCategoryWithFinances(
+            entries.categories.last().financeCategory,
+            financeList = names.mapIndexed { i, name ->
+                Finance(i + 1, 10.toBigDecimal(), date, name, 2, "CZK")
+            }.toMutableList(),
+        )))
+        for (name in names) {
+            val matches = ledger.search(name.uppercase()).byCurrency.getValue("CZK")
+            assertEquals(name, matches.values.single().single().entry.info)
+        }
+    }
+
     @Test fun combiningVowelsStayInHindiSuggestions() = runTest {
         val word = "किराना"
         val ledger = FinanceEntries(listOf(FinanceCategoryWithFinances(

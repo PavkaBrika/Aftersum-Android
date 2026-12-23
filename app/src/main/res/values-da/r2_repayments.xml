@@ -1,0 +1,26 @@
+<resources>
+    <string name="repayment_received">Fået tilbage</string>
+    <string name="repayment_paid">Betalt tilbage</string>
+    <string name="debt_lent">Lånt ud</string>
+    <string name="debt_borrowed">Lånt</string>
+    <string name="debt_remaining_to_receive">Til gode</string>
+    <string name="debt_remaining_to_repay">Mangler at betale</string>
+    <string name="debt_remaining">Restbeløb: %1$s %2$s</string>
+    <string name="debt_repaid">Tilbagebetalt: %1$s %2$s</string>
+    <string name="repayment_context">Oprindeligt lån: %1$s %2$s (%3$s)</string>
+    <string name="repayment_full">Brug restbeløbet</string>
+    <string name="repayment_invalid">Angiv et beløb over nul med det tilladte antal decimaler for valutaen.</string>
+    <string name="repayment_over">Betalingen overstiger restbeløbet på %1$s %2$s. Angiv et mindre beløb.</string>
+    <string name="repayment_save_failed">Kunne ikke gemme betalingen. Prøv igen.</string>
+    <string name="repayment_settled_confirmation">Gælden er betalt</string>
+    <string name="repayment_reveal">Vis historik</string>
+    <string name="repayment_closed">Fuldt tilbagebetalt</string>
+    <string name="repayment_amount">Afdragsbeløb</string>
+    <string name="repayment_delete">Slet registreret betaling</string>
+    <string name="repayment_deleted">Betalingen er slettet</string>
+    <string name="repayment_undo">Gendan</string>
+    <string name="repayment_delete_confirm">Beløbet lægges tilbage til restgælden.</string>
+    <string name="repayment_edit_amount">Ret beløb</string>
+    <string name="repayment_edit_limit">Maksimumbeløb</string>
+    <string name="repayment_edit_over">Angiv højst %1$s %2$s.</string>
+</resources>

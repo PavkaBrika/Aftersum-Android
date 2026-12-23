@@ -8,7 +8,15 @@ import java.util.Locale
 object MoneyDisplay {
     // DecimalFormat is mutable. Keep at most one locale per worker and reset both scale limits.
     private class Formatter(val locale: Locale) {
-        val number = DecimalFormat("#,##0", DecimalFormatSymbols(locale).apply { groupingSeparator = ' ' })
+        private val symbols = DecimalFormatSymbols(locale).apply {
+            // A space splits Arabic digits into separate bidi runs, reversing the groups in RTL.
+            groupingSeparator = when (zeroDigit) {
+                '\u0660', '\u06F0' -> '\u066C'
+                else -> ' '
+            }
+        }
+        val groupingSeparator = symbols.groupingSeparator
+        val number = DecimalFormat("#,##0", symbols)
     }
 
     private val formatters = ThreadLocal<Formatter>()
@@ -37,10 +45,10 @@ object MoneyDisplay {
         // java.text.DecimalFormat on the JVM lacks a secondary grouping size.
         if (locale.language != "hi" || locale.country !in listOf("", "IN")) return formatted
         val first = formatted.indexOfFirst(Char::isDigit)
-        val end = formatted.indexOfLast(Char::isWhitespace)
+        val end = formatted.lastIndexOf(formatter.groupingSeparator)
         if (end <= first + 2) return formatted
         val prefix = formatted.substring(first, end).filter(Char::isDigit)
-        val grouped = prefix.reversed().chunked(2).joinToString(" ").reversed()
+        val grouped = prefix.reversed().chunked(2).joinToString(formatter.groupingSeparator.toString()).reversed()
         return formatted.take(first) + grouped + formatted.substring(end)
     }
 }

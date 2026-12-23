@@ -1,0 +1,9 @@
+<resources>
+    <string name="category_appearance">Pictogram en kleur</string>
+    <string name="emoji_tab_transport">Vervoer</string>
+    <string name="category_appearance_done">Klaar</string>
+    <string name="emoji_tab_sport">Sport</string>
+    <string name="emoji_tab_tech">Technologie</string>
+    <string name="emoji_tab_travel">Reizen</string>
+    <string name="emoji_tab_pets">Huisdieren</string>
+</resources>

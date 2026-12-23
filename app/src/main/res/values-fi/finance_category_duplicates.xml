@@ -1,0 +1,9 @@
+<resources>
+    <string name="finance_expense_name_taken">Tämänniminen menoluokka on jo olemassa</string>
+    <string name="finance_income_name_taken">Tämänniminen tuloluokka on jo olemassa</string>
+    <string name="finance_name_match_archived">”%1$s” on arkistoitu</string>
+    <string name="finance_name_matches_archived">Arkistossa on samannimisiä luokkia</string>
+    <string name="finance_use_matching_category">Valitse %1$s</string>
+    <string name="finance_restore_and_use_category">Palauta ja valitse</string>
+    <string name="finance_restore_matching_category_named">Palauta ja valitse %1$s</string>
+</resources>

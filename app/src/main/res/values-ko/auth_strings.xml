@@ -1,0 +1,12 @@
+<resources>
+    <string name="pin_recovery_title">PIN을 잊으셨나요?</string>
+    <string name="pin_recovery_message">Android에서 본인 인증을 마친 후 앱의 새 PIN을 설정하세요.</string>
+    <string name="pin_unavailable">저장된 PIN을 읽지 못했어요. 지문 잠금 해제를 설정했다면 지문을 사용하세요. 아니면 ‘PIN을 잊으셨나요?’를 누르세요.</string>
+    <string name="pin_save_failed_title">PIN을 저장하지 못했어요</string>
+    <string name="pin_save_failed_message">이전 PIN 설정은 그대로예요. PIN을 다시 입력하세요.</string>
+    <string name="pin_recovery_verify">본인 인증</string>
+    <string name="pin_recovery_system_description">Aftersum PIN을 새로 설정하려면 본인 인증을 하세요.</string>
+    <string name="pin_recovery_unavailable">Android에서 본인을 확인하지 못했어요. 화면 잠금을 설정하고 다시 시도하세요. PIN은 그대로예요.</string>
+    <string name="pin_recovery_cancelled">인증을 취소했어요. PIN은 그대로예요.</string>
+    <string name="pin_recovery_mismatch">PIN이 일치하지 않아요. 새 PIN을 다시 입력하세요.</string>
+</resources>

@@ -43,7 +43,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -204,7 +204,7 @@ fun CreateFinanceCategoryContent(
                                 choosingAppearance = true
                             }.padding(12.dp),
                             leading = { CategoryPreview(state.selectedImage, state.selectedColor) },
-                            trailing = { Icon(Icons.Outlined.ChevronRight, null, tint = bubbleColors().muted) },
+                            trailing = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = bubbleColors().muted) },
                         ) {
                             Text(stringResource(R.string.category_appearance), color = bubbleColors().ink)
                         }

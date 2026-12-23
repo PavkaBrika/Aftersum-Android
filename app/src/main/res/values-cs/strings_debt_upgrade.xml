@@ -1,0 +1,18 @@
+<resources>
+    <string name="debt_upgrade_title">Dluhy po aktualizaci</string>
+    <string name="debt_upgrade_intro">Vaše záznamy zůstaly zachované. Tady je najdete.</string>
+    <string name="debt_upgrade_got_it">Rozumím</string>
+    <string name="debt_upgrade_currency_topic">Dluhy podle měny</string>
+    <string name="debt_upgrade_currency_notice">Další dluhy zobrazíte změnou měny na kartě zůstatku.</string>
+    <string name="debt_upgrade_history_topic">Deník</string>
+    <string name="debt_upgrade_history_notice">Starší záznamy najdete v detailu každé osoby na kartě Deník.</string>
+    <string name="debt_upgrade_currency_hint">Dluhy v jiných měnách</string>
+    <string name="debt_upgrade_currency_description">Změnou měny zobrazíte další dluhy.</string>
+    <string name="debt_upgrade_open_currencies">Otevřít seznam měn</string>
+    <string name="debt_upgrade_history_hint">Záznamy jsou v deníku</string>
+    <string name="debt_upgrade_history_description">Záznamy ze starších verzí uvidíte na kartě Deník.</string>
+    <string name="debt_upgrade_open_journal">Otevřít deník</string>
+    <string name="debt_upgrade_close_notice">Zavřít zprávu o aktualizaci</string>
+    <string name="debt_upgrade_close_currency_hint">Skrýt tip k měně</string>
+    <string name="debt_upgrade_close_history_hint">Skrýt tip k deníku</string>
+</resources>

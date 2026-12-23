@@ -26,6 +26,12 @@ class WaveOneInputTest {
         assertEquals("12 34", ungroupAmount("१२ ३४", india))
     }
 
+    @Test fun indianGroupingAlsoSupportsArabicDigitsWithoutMixingSeparators() {
+        val india = Locale.forLanguageTag("hi-IN-u-nu-arab")
+        assertEquals("1234567.50", ungroupAmount("١٢٬٣٤٬٥٦٧٫٥٠", india))
+        assertEquals("12٬34,567.50", ungroupAmount("١٢٬٣٤,٥٦٧٫٥٠", india))
+    }
+
     @Test fun currencySearchHandlesDottedAndDotlessI() {
         for (letter in "Iİıi") assertEquals("i", letter.toString().normalizeCurrencySearch())
     }

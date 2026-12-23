@@ -1,0 +1,22 @@
+<resources>
+    <string name="limits_title">Månadsgränser</string>
+    <string name="limits_start">Välj en kategori och ange en månadsgräns. Varje kategori kan ha en egen gräns.</string>
+    <string name="limit_over">%1$s över</string>
+    <string name="limit_left">%1$s kvar</string>
+    <string name="limit_progress">Använt %1$s av %2$s</string>
+    <string name="limit_remaining">Kvar den här månaden</string>
+    <string name="limit_excess">Över budget</string>
+    <string name="limit_plan">Månadsgräns</string>
+    <string name="limit_delete">Ta bort gräns</string>
+    <string name="limit_delete_explanation">Alla utgifter finns kvar i journalen.</string>
+    <string name="limit_no_purchases">Inga utgifter har registrerats här den här månaden.</string>
+    <string name="limit_no_categories">Inga fler aktiva utgiftskategorier i valutan. Byt valuta eller lägg till en kategori under Utgifter.</string>
+    <string name="limit_renewal">Samma gräns gäller varje månad. Utgifterna räknas från noll den första.</string>
+    <string name="finance_compare_expenses">Jämför utgifter</string>
+    <string name="limits_short">Gränser</string>
+    <string name="limits_available">Ange gräns</string>
+    <string name="limit_new">Lägg till gräns</string>
+    <string name="limit_will_exceed">Utgiften tar dig %1$s över gränsen</string>
+    <string name="limit_already_over">Redan %1$s över gränsen</string>
+    <string name="limit_after">När du sparat ligger du %1$s över gränsen</string>
+</resources>

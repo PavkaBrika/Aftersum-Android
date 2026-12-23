@@ -1,0 +1,9 @@
+<resources>
+    <string name="finance_expense_name_taken">En utgiftskategori med det namnet finns redan</string>
+    <string name="finance_income_name_taken">En inkomstkategori med det namnet finns redan</string>
+    <string name="finance_name_match_archived">”%1$s” är arkiverad</string>
+    <string name="finance_name_matches_archived">Kategorier med det namnet finns i arkivet</string>
+    <string name="finance_use_matching_category">Välj %1$s</string>
+    <string name="finance_restore_and_use_category">Återställ och välj</string>
+    <string name="finance_restore_matching_category_named">Återställ och välj %1$s</string>
+</resources>

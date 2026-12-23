@@ -1,0 +1,9 @@
+<resources>
+    <string name="category_appearance">Kuvake ja väri</string>
+    <string name="emoji_tab_transport">Liikenne</string>
+    <string name="category_appearance_done">Valmis</string>
+    <string name="emoji_tab_sport">Urheilu</string>
+    <string name="emoji_tab_tech">Tekniikka</string>
+    <string name="emoji_tab_travel">Matkailu</string>
+    <string name="emoji_tab_pets">Lemmikit</string>
+</resources>

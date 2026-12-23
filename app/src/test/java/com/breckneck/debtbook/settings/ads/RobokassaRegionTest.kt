@@ -8,7 +8,7 @@ class RobokassaRegionTest {
     @Test fun deviceLanguageNeverChangesPlayCountryEligibility() {
         val original = java.util.Locale.getDefault()
         try {
-            for (tag in listOf("es-MX", "ru-RU", "hi-IN", "id-ID", "tr-TR")) {
+            for (tag in listOf("ar-EG", "es-MX", "ru-RU", "hi-IN", "id-ID", "tr-TR")) {
                 java.util.Locale.setDefault(java.util.Locale.forLanguageTag(tag))
                 assertTrue(supportsRobokassa(true, "RU"))
                 assertFalse(supportsRobokassa(true, "MX"))

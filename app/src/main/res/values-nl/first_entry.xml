@@ -1,0 +1,23 @@
+<resources>
+    <string name="first_entry_welcome">Welkom bij\nAftersum</string>
+    <string name="first_entry_welcome_description">Houd inkomsten, uitgaven en schulden bij en spaar voor je doelen.</string>
+    <string name="first_entry_start">Aan de slag</string>
+    <string name="first_entry_restore">Back-up terugzetten</string>
+    <string name="first_entry_file">Bestand</string>
+    <string name="first_entry_title">Waar wil je mee beginnen?</string>
+    <string name="first_entry_expense_description">Bekijk waar je geld naartoe gaat</string>
+    <string name="first_entry_income_description">Houd je salaris en andere inkomsten bij</string>
+    <string name="first_entry_debt_description">Zie per persoon hoeveel je nog krijgt of moet betalen</string>
+    <string name="first_entry_goal_description">Bekijk hoeveel je nog moet sparen</string>
+    <string name="first_entry_skip">Overslaan</string>
+    <string name="first_entry_add_debt">Schuld boeken</string>
+    <string name="first_entry_expense_title">Noteer je eerste aankoop.</string>
+    <string name="first_entry_expense_hint">Hier zie je je dagelijkse uitgaven per categorie.</string>
+    <string name="first_entry_income_title">Noteer je eerste inkomsten.</string>
+    <string name="first_entry_income_hint">Bekijk hoeveel je ontving en waar het vandaan kwam.</string>
+    <string name="first_entry_debt_title">Geld uitgeleend of geleend?</string>
+    <string name="first_entry_debt_hint">Bekijk wat er nog openstaat.</string>
+    <string name="first_entry_goal_title">Waar spaar je voor?</string>
+    <string name="first_entry_goal_hint">Kies een streefbedrag en houd je stortingen bij.</string>
+    <string name="first_entry_add_tip">Tik hier om toe te voegen.</string>
+</resources>

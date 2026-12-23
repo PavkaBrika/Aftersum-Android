@@ -1,0 +1,25 @@
+<resources>
+    <string name="finance_comparison_title">مقارنة المصروفات</string>
+    <string name="comparison_dates">التواريخ</string>
+    <string name="comparison_change_dates">تغيير التواريخ</string>
+    <string name="comparison_two_periods">فترتان</string>
+    <string name="comparison_around_payday">قبل الراتب وبعده</string>
+    <string name="comparison_first">الفترة الأولى</string>
+    <string name="comparison_second">الفترة الثانية</string>
+    <string name="comparison_before">قبل الراتب</string>
+    <string name="comparison_after">من يوم الراتب</string>
+    <string name="comparison_payday">يوم الراتب</string>
+    <string name="comparison_duration">عدد أيام كل فترة</string>
+    <string name="comparison_payday_hint">تبدأ الفترة الثانية يوم صرف الراتب.</string>
+    <string name="comparison_date_pair">\u2068%1$s\u2069 – \u2068%2$s\u2069\n\u2068%3$s\u2069 – \u2068%4$s\u2069</string>
+    <string name="comparison_identical">اختر فترتين مختلفتين.</string>
+    <string name="comparison_overlap">تُحتسب مصروفات الأيام المشتركة في كلتا الفترتين.</string>
+    <string name="comparison_unequal">تختلف الفترتان في عدد الأيام. تستند المقارنة إلى مجموع مصروفات كل فترة.</string>
+    <string name="comparison_more">زاد الإنفاق في الفترة الثانية</string>
+    <string name="comparison_less">انخفض الإنفاق في الفترة الثانية</string>
+    <string name="comparison_same">لم يتغيّر الإنفاق</string>
+    <string name="comparison_no_entries">لا قيود</string>
+    <string name="comparison_missing">للمقارنة، اختر فترتين سُجّلت فيهما مصروفات بهذه العملة.</string>
+    <string name="finance_comparison_shortened">تنتهي الفترتان في اليوم نفسه من الشهر. لا تُحتسب الأيام اللاحقة.</string>
+    <string name="finance_comparison_amounts">\u2068%1$s\u2069 ← \u2068%2$s\u2069</string>
+</resources>

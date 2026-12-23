@@ -36,7 +36,13 @@ object DeviceCurrency {
         // Android 6 lacks the public ICU API. System locale choices usually include the country.
         val country = when (locale.language) {
             "ar" -> "EG"
+            "cs" -> "CZ"
+            "da" -> "DK"
             "de" -> "DE"
+            "fi" -> "FI"
+            "ja" -> "JP"
+            "ko" -> "KR"
+            "nb", "no" -> "NO"
             "en" -> "US"
             "es" -> "ES"
             "fr" -> "FR"

@@ -1,0 +1,7 @@
+<resources>
+    <string name="expense_shortcut">Uitgave</string>
+    <string name="expense_shortcut_pin">Snelkoppeling voor uitgaven</string>
+    <string name="expense_shortcut_pin_hint">Op startscherm\nzetten</string>
+    <string name="expense_shortcut_unavailable">Toevoegen aan het startscherm mislukt.</string>
+    <string name="expense_shortcut_continue">Ga verder waar je was gebleven.</string>
+</resources>

@@ -1,0 +1,30 @@
+<resources>
+    <string name="dev_preview">テスト通知</string>
+    <string name="dev_delay">15秒後に送信</string>
+    <string name="dev_preview_hint">メッセージをタップして送信します。タイマーはアプリのプロセスが動作中のときだけ有効です。リンクを開くと、最初に表示できる記録か該当する画面に移動します。</string>
+    <string name="dev_clear_previews">テスト通知とタイマーを消去</string>
+    <string name="dev_pending">保留中 — %1$d</string>
+    <string name="dev_blocked">Android がこの種類の通知をブロックしています</string>
+    <string name="dev_queued">15秒後にテスト通知</string>
+    <string name="dev_snooze">15秒後に再通知</string>
+    <string name="dev_preview_failed">テスト通知を送信できませんでした</string>
+    <string name="dev_real_schedule">アプリの次回アラーム</string>
+    <string name="dev_no_schedule">アラームは設定されていません</string>
+    <string name="dev_empty_day">家計 · 今日の記録なし</string>
+    <string name="dev_recorded_day">家計 · 今日の記録あり</string>
+    <string name="dev_goal_week">目標 · 期限の1週間前</string>
+    <string name="dev_goal_due">目標 · 期限当日</string>
+    <string name="dev_group">2つの目標をまとめる</string>
+    <string name="dev_pause_expense">お休み後 · 支出</string>
+    <string name="dev_pause_income">お休み後 · 収入</string>
+    <string name="dev_pause_debts">お休み後 · 貸し借り</string>
+    <string name="dev_pause_goal">お休み後 · 目標</string>
+    <string name="dev_day7">7日目 · 初回通知</string>
+    <string name="dev_day10">10日目 · 再通知</string>
+    <string name="dev_repeat_debt">返済の再通知</string>
+    <string name="dev_rules_off">定期通知と期限通知はオフです。再訪通知の予定はありません。</string>
+    <string name="dev_no_eligible">対象の期限や有効な通知はありません。</string>
+    <string name="dev_disabled_debts">個別に通知をオフにした貸し借り — %1$d</string>
+    <string name="dev_goal_cancel">目標を達成または削除したため、再通知を取り消しました。</string>
+    <string name="dev_debt_cancel">完済または削除したため、再通知を取り消しました。</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <string name="pin_recovery_title">Zapomněli jste PIN?</string>
+    <string name="pin_recovery_message">Android vás vyzve k ověření totožnosti. Pak nastavte nový PIN aplikace.</string>
+    <string name="pin_unavailable">Uložený PIN nelze přečíst. Pokud máte zapnuté odemykání otiskem prstu, použijte ho. Jinak klepněte na „Zapomněli jste PIN?“.</string>
+    <string name="pin_save_failed_title">PIN se neuložil</string>
+    <string name="pin_save_failed_message">Původní nastavení zůstalo beze změny. Zadejte PIN znovu.</string>
+    <string name="pin_recovery_verify">Ověřit totožnost</string>
+    <string name="pin_recovery_system_description">Pro nastavení nového PINu v aplikaci Aftersum ověřte svou totožnost.</string>
+    <string name="pin_recovery_unavailable">Android neověřil vaši totožnost. Nastavte zámek obrazovky a zkuste to znovu. PIN se nezměnil.</string>
+    <string name="pin_recovery_cancelled">Ověření bylo zrušeno. PIN se nezměnil.</string>
+    <string name="pin_recovery_mismatch">Kódy se neshodují. Zadejte nový PIN znovu.</string>
+</resources>

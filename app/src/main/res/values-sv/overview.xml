@@ -1,0 +1,80 @@
+<resources>
+    <string name="overview_title">Översikt</string>
+    <string name="overview_urgent_debts">Skulder som förfaller</string>
+    <string name="overview_urgent_goals">Mål med tidsgräns</string>
+    <string name="overview_expense_invite">Här visas ett diagram över dina utgifter. Börja med ditt senaste köp.</string>
+    <string name="overview_debt_invite">Lånat ut eller lånat? Ange belopp och förfallodatum.</string>
+    <string name="overview_goal_invite">Välj vad du sparar till. Efter varje insättning ser du hur mycket som saknas.</string>
+    <string-array name="overview_morning">
+        <item>God morgon!</item>
+        <item>Har du haft en bra morgon?</item>
+        <item>Vad börjar vi med i dag?</item>
+        <item>Vad händer i dag?</item>
+    </string-array>
+    <string-array name="overview_day">
+        <item>God eftermiddag!</item>
+        <item>Hur har dagen varit hittills?</item>
+        <item>Har du en minut?</item>
+        <item>Vad är nytt i dag?</item>
+    </string-array>
+    <string-array name="overview_evening">
+        <item>God kväll!</item>
+        <item>Hur var din dag?</item>
+        <item>Dags att summera dagen?</item>
+        <item>Har du en bra kväll?</item>
+    </string-array>
+    <string-array name="overview_night">
+        <item>God kväll!</item>
+        <item>Vad ska vi registrera?</item>
+        <item>Vad börjar vi med?</item>
+        <item>Har du ett par minuter?</item>
+    </string-array>
+    <string name="overview_both">Se över dina skulder och ditt sparande.</string>
+    <string name="overview_late_goal">Se hur det går med sparandet.</string>
+    <string name="overview_soon_goal">Ta en snabb titt på sparandet.</string>
+    <string name="overview_late_loan">Redan betalt? Markera det här.</string>
+    <string name="overview_soon_loan">Se vem som är skyldig vad.</string>
+    <string name="overview_first">Börja med ett köp, en skuld eller ett mål.</string>
+    <string name="overview_evening_hint">Räkna ihop dagens utgifter.</string>
+    <string name="overview_night_hint">Börja med dagens sista köp.</string>
+    <string name="overview_open_both">Se över skulder och insättningar.</string>
+    <string name="overview_open_loans">Betalat en del? Registrera det här.</string>
+    <string name="overview_open_goals">Se över sparandet.</string>
+    <string name="overview_purchases">Skriv upp köpen medan du minns dem.</string>
+    <string name="overview_done">Ta en paus!</string>
+    <string name="overview_repay">Betala tillbaka</string>
+    <string name="overview_collect">Få tillbaka</string>
+    <string name="overview_tomorrow">I morgon</string>
+    <string name="overview_remaining">%1$s kvar</string>
+    <string name="overview_saved">%1$s av %2$s</string>
+    <string name="overview_collapse">Fäll ihop listan</string>
+    <string name="overview_expanded">Utfälld</string>
+    <string name="overview_collapsed">Hopfälld</string>
+    <string name="overview_currencies">Valutor</string>
+    <string name="overview_debt_currencies">Skulder per valuta</string>
+    <string name="overview_finance_currencies">Ekonomi per valuta</string>
+    <string name="overview_load_error">Kunde inte läsa in översikten.</string>
+    <string name="overview_month">Denna månad</string>
+    <string name="overview_week">7 dagar</string>
+    <string name="overview_thirty">30 dagar</string>
+    <string name="overview_invalid">Välj minst två dagar med slutdatum senast i dag.</string>
+    <string name="overview_daily">Den %1$s</string>
+    <string name="overview_cumulative">Sedan start</string>
+    <string name="overview_chart">Dagliga utgifter</string>
+    <plurals name="overview_late">
+        <item quantity="one">Försening: %1$d dag</item>
+        <item quantity="other">Försening: %1$d dagar</item>
+    </plurals>
+    <plurals name="overview_soon">
+        <item quantity="one">Om %1$d dag</item>
+        <item quantity="other">Om %1$d dagar</item>
+    </plurals>
+    <plurals name="overview_more_debts">
+        <item quantity="one">Visa %1$d lån till</item>
+        <item quantity="other">Visa %1$d lån till</item>
+    </plurals>
+    <plurals name="overview_more_goals">
+        <item quantity="one">Visa %1$d mål till</item>
+        <item quantity="other">Visa %1$d mål till</item>
+    </plurals>
+</resources>

@@ -1,0 +1,23 @@
+<resources>
+    <string name="finance_duplicate_last_expense">Poslední výdaj: %1$s · %2$s</string>
+    <string name="finance_duplicate_last_income">Poslední příjem: %1$s · %2$s</string>
+    <string name="finance_duplicate_no_entries">Žádné transakce</string>
+    <string name="finance_duplicate_category_actions">Akce: %1$s, %2$s</string>
+    <string name="finance_duplicate_view_entries">Zobrazit transakce</string>
+    <string name="finance_duplicate_history_title">Transakce v kategorii „%1$s“</string>
+    <string name="finance_duplicate_close">Zavřít</string>
+    <string name="finance_duplicate_merge_action">Sloučit s jinou kategorií</string>
+    <string name="finance_duplicate_merge_title">Sloučit kategorie</string>
+    <string name="finance_duplicate_choose_target">Vyberte kategorii, kterou chcete zachovat.</string>
+    <string name="finance_duplicate_keep">Zachovaná kategorie</string>
+    <string name="finance_duplicate_target_archived">Zůstane v archivu</string>
+    <string name="finance_duplicate_merge_retry">Kategorie nebo transakce se změnily. Zkontrolujte je a zkuste to znovu.</string>
+    <string name="finance_duplicate_merge_confirm">Sloučit</string>
+    <string name="finance_removed_category_limits">S kategorií se smažou i její měsíční limity.</string>
+    <plurals name="finance_duplicate_merge_count">
+        <item quantity="one">Do této kategorie se přesune %d transakce. Druhá kategorie se smaže.</item>
+        <item quantity="few">Do této kategorie se přesunou %d transakce. Druhá kategorie se smaže.</item>
+        <item quantity="many">Do této kategorie se přesune %d transakce. Druhá kategorie se smaže.</item>
+        <item quantity="other">Do této kategorie se přesune %d transakcí. Druhá kategorie se smaže.</item>
+    </plurals>
+</resources>
