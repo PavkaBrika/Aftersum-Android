@@ -76,7 +76,32 @@ class BubbleActionsMenuTest {
         }
     }
 
-    @Test fun longLabelLeavesRoomForBackAtLargeFontScale() {
+    @Test fun shortMenuKeepsTheTitleBesideItAndReturnsItToCentre() {
+        compose.setContent {
+            DebtBookTheme {
+                Box(Modifier.fillMaxSize()) {
+                    BubbleTopBar("Долг", {}, PaddingValues(0.dp), Modifier.width(320.dp)) { diameter ->
+                        BubbleActionsMenu("More", diameter) { dismiss ->
+                            BubbleActionItem("Журнал", Icons.Outlined.Edit, dismiss)
+                        }
+                    }
+                }
+            }
+        }
+
+        val title = compose.onNodeWithText("Долг")
+        val original = title.fetchSemanticsNode().positionOnScreen
+        compose.onNodeWithContentDescription("More").performClick()
+        val item = compose.onNodeWithText("Журнал").assertIsDisplayed().fetchSemanticsNode()
+        val heading = title.assertIsDisplayed().fetchSemanticsNode()
+        val gap = with(compose.density) { 8.dp.roundToPx() }
+        assertTrue(heading.positionOnScreen.x + heading.size.width + gap <= item.positionOnScreen.x + 1)
+        assertTrue(item.positionOnScreen.y < heading.positionOnScreen.y + heading.size.height)
+        pressBack()
+        assertEquals(original, title.assertIsDisplayed().fetchSemanticsNode().positionOnScreen)
+    }
+
+    @Test fun longLabelLeavesRoomForBackAndTitleAtLargeFontScale() {
         val label = "Удалить карточку человека"
         var backLabel = ""
         compose.setContent {
@@ -100,9 +125,14 @@ class BubbleActionsMenuTest {
         val back = compose.onNodeWithContentDescription(backLabel).fetchSemanticsNode()
         val gap = with(compose.density) { 8.dp.roundToPx() }
         val leftLimit = back.positionOnScreen.x + back.size.width + gap
+        val title = compose.onNodeWithText("Мастерская")
+        val original = title.fetchSemanticsNode().positionOnScreen
         compose.onNodeWithContentDescription("More").performClick()
         val item = compose.onNodeWithText(label).assertIsDisplayed().fetchSemanticsNode()
         assertTrue("Menu must clear Back by 8 dp", item.positionOnScreen.x >= leftLimit - 1)
+        val heading = title.assertIsDisplayed().fetchSemanticsNode()
+        assertEquals(original, heading.positionOnScreen)
+        assertTrue(item.positionOnScreen.y >= original.y + heading.size.height + gap - 1)
     }
 
     @Test fun secondDownOnTheOldTriggerCannotChooseTheRevealingRow() {

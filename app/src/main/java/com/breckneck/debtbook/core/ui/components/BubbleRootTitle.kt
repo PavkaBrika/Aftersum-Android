@@ -13,7 +13,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
@@ -51,10 +50,7 @@ internal fun BubbleRootTitleWithMenu(title: String, actions: @Composable () -> U
     ) {
         BubbleRootTitle(
             title,
-            Modifier.weight(1f, fill = false).graphicsLayer {
-                val available = menu.maxWidthPx - size.width.toInt() - 8.dp.roundToPx()
-                alpha = menu.motion?.headingAlpha(available) ?: 1f
-            },
+            Modifier.weight(1f, fill = false).onSizeChanged { menu.titleSize = it },
             fitWidth = true,
         )
         CompositionLocalProvider(LocalBubbleBarMenu provides menu) { actions() }

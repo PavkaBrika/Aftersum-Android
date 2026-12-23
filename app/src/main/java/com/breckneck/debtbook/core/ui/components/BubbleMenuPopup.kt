@@ -56,6 +56,7 @@ import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
 // On hand-off both layers have the exact same silhouette. Grow only after the icons are covered.
 private const val CoverFraction = .10f
+private val MenuGap = 8.dp
 private val MenuVerticalPadding = 2.dp
 
 // A bar only follows the menu in its own action slot. Row menus have no effect on the bar.
@@ -64,6 +65,15 @@ internal val LocalBubbleBarMenu = staticCompositionLocalOf<BubbleBarMenu?> { nul
 internal class BubbleBarMenu {
     var motion by mutableStateOf<BubbleMenuMotion?>(null)
     var maxWidthPx by mutableIntStateOf(0)
+    var titleSize by mutableStateOf(IntSize.Zero)
+
+    fun sharesRow(width: Int, gap: Int) = titleSize.width + gap + width <= maxWidthPx
+
+    fun titleShift(space: Int, gap: Int): Float {
+        val menu = motion ?: return 0f
+        if (!sharesRow(menu.width, gap)) return 0f
+        return (menu.width - space).coerceAtLeast(0) * menu.growth
+    }
 }
 
 internal class BubbleMenuMotion {
@@ -72,18 +82,23 @@ internal class BubbleMenuMotion {
     var origin by mutableStateOf(Rect.Zero)
     var width by mutableIntStateOf(0)
 
+    var heightLimit by mutableIntStateOf(0)
+
+    val cover: Float
+        get() = (progress.value / CoverFraction).coerceAtMost(1f)
+
     val growth: Float
         get() = ((progress.value - CoverFraction) / (1f - CoverFraction)).coerceIn(0f, 1f)
 
-    fun bounds(size: Size): Rect = lerp(origin, Rect(0f, 0f, size.width, size.height), growth)
+    fun bounds(size: Size, inset: Float): Rect {
+        val target = Rect(0f, inset, size.width, size.height)
+        if (inset == 0f) return lerp(origin, target, growth)
 
-    fun headingAlpha(space: Int): Float {
-        if (width <= space) return 1f
-        // Finish fading before the first moving edge touches a long title.
-        val gap = (space - origin.width).coerceAtLeast(0f)
-        val travel = (width - origin.width).coerceAtLeast(1f)
-        val fadeEnd = minOf(.36f, lerp(CoverFraction, 1f, gap / travel))
-        return (1f - progress.value / fadeEnd).coerceAtLeast(0f)
+        // Clear the title at the original width before expanding across its column.
+        val belowTitle = origin.translate(0f, inset - origin.top)
+        val turn = .35f
+        return if (growth < turn) lerp(origin, belowTitle, growth / turn)
+        else lerp(belowTitle, target, (growth - turn) / (1f - turn))
     }
 }
 
@@ -113,6 +128,7 @@ internal class BubbleMenuPosition(
         )
         motion.origin = source.translate(-offset).toRect()
         motion.width = width
+        motion.heightLimit = (windowSize.height - source.top - gutter).coerceAtLeast(diameter)
         return offset
     }
 
@@ -127,8 +143,8 @@ private class BubbleMenuShape(val bounds: Rect, val radius: CornerRadius) : Shap
         Outline.Rounded(RoundRect(bounds, radius))
 }
 
-private fun BubbleMenuMotion.shape(size: Size, radius: Float): BubbleMenuShape {
-    return BubbleMenuShape(bounds(size), CornerRadius(lerp(origin.height / 2f, radius, growth)))
+private fun BubbleMenuMotion.shape(size: Size, inset: Float, radius: Float): BubbleMenuShape {
+    return BubbleMenuShape(bounds(size, inset), CornerRadius(lerp(origin.height / 2f, radius, growth)))
 }
 
 @Composable
@@ -145,7 +161,7 @@ internal fun BubbleMenuPopup(
     }
     val density = LocalDensity.current
     val position = remember(motion, diameter, density) {
-        with(density) { BubbleMenuPosition(diameter.roundToPx(), 8.dp.roundToPx(), motion) }
+        with(density) { BubbleMenuPosition(diameter.roundToPx(), MenuGap.roundToPx(), motion) }
     }
     val dismiss = { motion.expanded = false }
     val ready = motion.width > 0
@@ -164,42 +180,55 @@ internal fun BubbleMenuPopup(
         val widthLimit = with(density) {
             barMenu?.maxWidthPx?.takeIf { it > 0 }?.toDp() ?: Dp.Unspecified
         }
+        val heightLimit = with(density) {
+            motion.heightLimit.takeIf { barMenu != null && it > 0 }?.toDp() ?: Dp.Unspecified
+        }
+        val inset = with(density) {
+            if (barMenu == null || !ready || barMenu.sharesRow(motion.width, MenuGap.roundToPx())) 0.dp
+            else maxOf(diameter, barMenu.titleSize.height.toDp()) + MenuGap
+        }
         // Measure the rows once at full width. Only the outline, shadow and ink move.
         Column(
             Modifier.widthIn(max = widthLimit).width(IntrinsicSize.Max)
-                .heightIn(min = diameter + MenuVerticalPadding * 2)
-                .graphicsLayer {
-                    val fraction = motion.progress.value
-                    shape = motion.shape(size, 18.dp.toPx())
-                    clip = true
-                    shadowElevation = BubbleElevation.Menu.toPx() * fraction
-                    alpha = (fraction / CoverFraction).coerceAtMost(1f)
-                }
-                .background(colors.paper)
-                .drawWithContent {
-                    drawContent()
-                    val outline = motion.shape(size, 18.dp.toPx())
-                    val stroke = 1.dp.toPx()
-                    val bounds = outline.bounds.deflate(stroke / 2)
-                    drawRoundRect(colors.border, bounds.topLeft, bounds.size, outline.radius, style = Stroke(stroke))
-                }
-                .graphicsLayer {
-                    // Keep complete glyphs inside the moving outline without reflow or stretching.
-                    val bounds = motion.bounds(size)
-                    val fit = if (size.isEmpty()) 1f else minOf(bounds.width / size.width, bounds.height / size.height)
-                    scaleX = fit
-                    scaleY = fit
-                    translationX = bounds.center.x - size.width / 2f
-                    translationY = bounds.center.y - size.height / 2f
-                    alpha = motion.growth
-                }
-                .pointerInput(motion) {
+                .heightIn(max = heightLimit)
+                .pointerInput(motion, inset) {
                     // The first row may occupy the old button. Do not accept a second tap
                     // that started while the menu was still revealing its actions.
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                        if (!motion.expanded || motion.progress.value < .75f) down.consume()
+                        if (!motion.expanded || motion.progress.value < .75f) {
+                            down.consume()
+                        } else if (down.position.y < inset.toPx()) {
+                            down.consume()
+                            dismiss()
+                        }
                     }
+                }
+                .graphicsLayer {
+                    shape = motion.shape(size, inset.toPx(), bubbleRaisedCornerRadius.toPx())
+                    clip = true
+                    shadowElevation = BubbleElevation.Menu.toPx() * motion.progress.value
+                    alpha = motion.cover
+                }
+                .background(colors.headerBubble)
+                .drawWithContent {
+                    drawContent()
+                    val outline = motion.shape(size, inset.toPx(), bubbleRaisedCornerRadius.toPx())
+                    val stroke = 1.dp.toPx()
+                    val bounds = outline.bounds.deflate(stroke / 2)
+                    drawRoundRect(colors.border, bounds.topLeft, bounds.size, outline.radius, style = Stroke(stroke))
+                }
+                .padding(top = inset)
+                .heightIn(min = diameter + MenuVerticalPadding * 2)
+                .graphicsLayer {
+                    // Keep complete glyphs inside the moving outline without reflow or stretching.
+                    val bounds = motion.bounds(Size(size.width, size.height + inset.toPx()), inset.toPx())
+                    val fit = if (size.isEmpty()) 1f else minOf(bounds.width / size.width, bounds.height / size.height)
+                    scaleX = fit
+                    scaleY = fit
+                    translationX = bounds.center.x - size.width / 2f
+                    translationY = bounds.center.y - size.height / 2f - inset.toPx()
+                    alpha = motion.growth
                 }
                 .then(if (motion.expanded) Modifier else Modifier.clearAndSetSemantics {})
                 .verticalScroll(rememberScrollState())

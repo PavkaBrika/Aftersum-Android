@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.core.ui.components
 
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -33,15 +34,33 @@ class BubbleMenuPositionTest {
         assertEquals(Rect(0f, 0f, 96f, 48f), motion.origin)
     }
 
-    @Test fun onlyOverlappingTitlesFadeAndLongerTitlesClearEarlier() = runTest {
-        place(IntRect(248, 32, 344, 80), IntSize(232, 244))
-        motion.progress.snapTo(.2f)
-        assertEquals(0f, motion.headingAlpha(space = 108), .001f)
-        assertTrue(motion.headingAlpha(space = 166) in .1f..0.9f)
+    @Test fun inlineMenuMovesTheTitleOnlyByTheMissingSpace() = runTest {
+        val bar = BubbleBarMenu().also {
+            it.motion = motion
+            it.maxWidthPx = 272
+            it.titleSize = IntSize(112, 48)
+        }
+        place(IntRect(296, 32, 344, 80), IntSize(152, 52))
+        assertEquals(0f, bar.titleShift(96, 8), .001f)
         motion.progress.snapTo(1f)
-        assertEquals(1f, motion.headingAlpha(space = 232), .001f)
-        motion.progress.snapTo(0f)
-        assertEquals(1f, motion.headingAlpha(space = 108), .001f)
+        assertEquals(56f, bar.titleShift(96, 8), .001f)
+        assertEquals(0f, bar.titleShift(156, 8), .001f)
+        bar.maxWidthPx--
+        assertTrue(!bar.sharesRow(152, 8))
+        assertEquals(0f, bar.titleShift(96, 8), .001f)
+    }
+
+    @Test fun wideMenuClearsTheTitleBeforeGrowingAndRetracesItsPath() = runTest {
+        place(IntRect(248, 32, 344, 80), IntSize(232, 300))
+        val size = Size(232f, 300f)
+        for (step in (0..20) + (19 downTo 0)) {
+            motion.progress.snapTo(step / 20f)
+            val bounds = motion.bounds(size, 56f)
+            assertEquals(232f, bounds.right, .001f)
+            assertTrue(bounds.left >= motion.origin.left || bounds.top >= 56f)
+            if (step == 20) assertEquals(Rect(0f, 56f, 232f, 300f), bounds)
+        }
+        assertEquals(motion.origin, motion.bounds(size, 56f))
     }
 
     @Test fun rowNearTheBottomGrowsUpFromItsVisibleCircleInsideTheTouchTarget() {

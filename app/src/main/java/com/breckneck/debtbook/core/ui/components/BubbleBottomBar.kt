@@ -94,7 +94,7 @@ internal fun BubbleBottomBar(
     val colors = bubbleColors()
     val narrow = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() < 360.dp }
     val labelSize = MaxFirstTextAutoSize(with(LocalDensity.current) { 7.5.dp.toSp().value.coerceAtMost(10f).sp }, 11.sp)
-    val panel = RoundedCornerShape(24.dp)
+    val panel = RoundedCornerShape(bubbleRaisedCornerRadius)
     val layoutDirection = LocalLayoutDirection.current
     val position by animateFloatAsState(
         targetValue = selectedIndex.toFloat(),

@@ -37,7 +37,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -54,6 +53,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
@@ -217,6 +218,7 @@ internal fun BubbleTopBar(
             availableWidth
         }
         val heading = titleBubble.measure(controls.copy(maxWidth = titleWidth))
+        menu.titleSize = IntSize(heading.width, heading.height)
         val headingStart = if (titleContent == null) {
             ((width - heading.width) / 2).coerceIn(titleStart, titleEnd - heading.width)
         } else {
@@ -228,8 +230,9 @@ internal fun BubbleTopBar(
         layout(width, height) {
             val top = (height - heading.height) / 2
             heading.placeRelativeWithLayer(headingStart, top) {
-                compositingStrategy = CompositingStrategy.ModulateAlpha
-                alpha = menu.motion?.headingAlpha(end - headingStart - heading.width - gap) ?: 1f
+                val space = end - headingStart - heading.width - gap
+                val shift = menu.titleShift(space, gap)
+                translationX = if (direction == LayoutDirection.Ltr) -shift else shift
             }
             feedback?.placeRelative(start, top)
             back.placeRelative(start, (height - back.height) / 2)
