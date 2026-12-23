@@ -60,7 +60,8 @@ class BackupCodecTest {
         val root = JsonParser.parseString(codec.encode(original.copy(financeCategoryList = listOf(row)))).asJsonObject
         val restored = codec.decode(root.toString()).data.financeCategoryList.single()
         assertEquals(row, restored)
-        assertEquals("Покупки", restored.expensePreset()?.label("ru"))
+        assertEquals(ExpensePreset.SHOPPING, restored.expensePreset())
+        assertTrue(categoryNameKey("Покупки") in restored.expensePreset()!!.keys)
         root.getAsJsonObject("data").getAsJsonArray("financeCategoryList")[0].asJsonObject.remove("preset")
         assertNull(codec.decode(root.toString()).data.financeCategoryList.single().expensePreset())
     }

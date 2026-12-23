@@ -5,7 +5,7 @@ import com.breckneck.deptbook.domain.model.categoryNameKey
 import com.breckneck.deptbook.domain.model.expensePreset
 
 internal fun FinanceCategory.nameKeys(label: (FinanceCategory) -> String): Set<String> =
-    (expensePreset()?.keys ?: setOf(categoryNameKey(name))) + categoryNameKey(label(this))
+    expensePreset()?.keys ?: setOf(categoryNameKey(name), categoryNameKey(label(this)))
 
 internal fun List<FinanceCategory>.matchingNames(
     candidate: FinanceCategory,
