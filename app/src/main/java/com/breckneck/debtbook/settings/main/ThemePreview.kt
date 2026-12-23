@@ -19,13 +19,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
-import com.breckneck.debtbook.core.ui.components.AnimatedAmount
 import com.breckneck.debtbook.core.ui.components.AnimatedLinearProgressIndicator
 import com.breckneck.debtbook.core.ui.components.BubbleSectionTitle
 import com.breckneck.debtbook.core.ui.components.bubbleRaisedCornerRadius
@@ -72,10 +75,11 @@ private fun SampleGoal(colors: BubbleColors, modifier: Modifier) {
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Velo", style = MaterialTheme.typography.titleMedium.bubbleHeading())
-                AnimatedAmount(
-                    value = saved,
-                    formattedText = remember(locale) { saved.formatGoalMoney("USD") },
-                    style = MaterialTheme.typography.displaySmall.bubbleAmount(),
+                Text(
+                    remember(locale) { saved.formatGoalMoney("USD") },
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Right else TextAlign.Left,
+                    style = MaterialTheme.typography.displaySmall.bubbleAmount().copy(textDirection = TextDirection.Ltr),
                 )
             }
             AnimatedLinearProgressIndicator(
