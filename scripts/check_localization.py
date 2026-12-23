@@ -11,9 +11,23 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-LANGUAGES = "en ru de fr es pl pt tr kk uk it in hi vi".split()
+# Resource qualifier -> Android localeConfig tag(s), Play listing(s).
+WAVE_TWO = {
+    "ja": ("ja", "ja-JP"), "ko": ("ko", "ko-KR"), "nl": ("nl", "nl-NL"),
+    "sv": ("sv", "sv-SE"), "nb": ("nb", "no-NO"), "da": ("da", "da-DK"),
+    "fi": ("fi", "fi-FI"), "cs": ("cs", "cs-CZ"), "ar": ("ar", "ar"),
+    "b+zh+Hant": ("zh-Hant", "zh-TW"),
+}
+LANGUAGES = "en ru de fr es pl pt tr kk uk it in hi vi".split() + list(WAVE_TWO)
+ANDROID = {"in": ["id"], "pt": ["pt-BR", "pt-PT"]}
+ANDROID.update({loc: [tag] for loc, (tag, _) in WAVE_TWO.items()})
 REGIONS = {"en-rUS": "en", "pt-rPT": "pt"}
-PLAY = "es-419 es-ES pt-BR pt-PT tr-TR kk uk pl-PL it-IT id hi-IN vi".split()
+PLAY_ONE = "es-419 es-ES pt-BR pt-PT tr-TR kk uk pl-PL it-IT id hi-IN vi".split()
+PLAY_FIELDS = dict(title=30, short=80, full=4000, release=500)
+PLAY_WAVES = {
+    "wave-1": (PLAY_ONE, dict(PLAY_FIELDS, captions=500)),
+    "wave-2": ([code for _, code in WAVE_TWO.values()], PLAY_FIELDS),
+}
 ARG = re.compile(r"%(?:(\d+)\$)?[-#+ 0,(<]*\d*(?:\.\d+)?([tT]?.)")
 REF = re.compile(r"@(string|array|plurals)/([\w.]+)")
 MARKUP = re.compile(r'</?(?:u|a|b|i)(?:\s[^>]*)?>')
@@ -77,6 +91,16 @@ def inline(node):
                   for child in node.iter() if child is not node)
 
 
+def balanced_isolates(text):
+    depth = 0
+    for match in re.finditer(r"(?:\\u206([6-9])|([\u2066-\u2069]))", text):
+        closing = match[1] == "9" or match[2] == "\u2069"
+        depth += -1 if closing else 1
+        if depth < 0:
+            return False
+    return depth == 0
+
+
 def compare(base, item, loc, label, errors, warnings):
     if not parts(item):
         errors.append(f"{label}: empty collection")
@@ -87,11 +111,13 @@ def compare(base, item, loc, label, errors, warnings):
     if base.tag == "plurals":
         quantities = [x.get("quantity") for x in item]
         required = {"other"}
-        if loc not in ("in", "vi"):
+        if loc not in ("in", "vi", "ja", "ko", "b+zh+Hant"):
             required.add("one")
         if loc in ("pt", "es", "it"):
             required.add("many")
-        if loc in ("pl", "uk", "ru"):
+        if loc == "ar":
+            required.update(("zero", "two"))
+        if loc in ("pl", "uk", "ru", "ar", "cs"):
             required.update(("few", "many"))
         if not required.issubset(quantities) or len(set(quantities)) != len(quantities):
             errors.append(f"{label}: quantities {quantities}")
@@ -106,6 +132,8 @@ def compare(base, item, loc, label, errors, warnings):
         src, dst = content(before), content(after)
         if not dst:
             errors.append(f"{label}: empty")
+        if loc == "ar" and not balanced_isolates(dst):
+            errors.append(f"{label}: unbalanced bidi isolates")
         if inline(before) != inline(after):
             errors.append(f"{label}: inline markup")
         if args(src) != args(dst) or src.count('%') != dst.count('%'):
@@ -187,9 +215,11 @@ def check(root, errors, warnings):
         manifest = ET.parse(paths / "main/AndroidManifest.xml").find("application")
         if manifest is None or manifest.get(namespace + "localeConfig") != "@xml/locales_config":
             errors.append("missing localeConfig in AndroidManifest.xml")
+        if manifest is None or manifest.get(namespace + "supportsRtl") != "true":
+            errors.append("missing supportsRtl in AndroidManifest.xml")
         config = ET.parse(paths / "main/res/xml/locales_config.xml")
         tags = [node.get(namespace + "name", "") for node in config.findall("locale")]
-        expected = (set(LANGUAGES) - {"pt", "in"}) | {"pt-BR", "pt-PT", "id"}
+        expected = [tag for loc in LANGUAGES for tag in ANDROID.get(loc, [loc])]
         if sorted(tags) != sorted(expected):
             errors.append(f"unexpected localeConfig: {tags}")
     except (OSError, ET.ParseError) as exc:
@@ -224,6 +254,8 @@ def apk(root, artifact, aapt, errors):
         for loc, items in load(root / "app/src" / layer / "res", errors).items():
             for typ, key in items:
                 entry = ("array" if typ == "string-array" else typ) + "/" + key
+                if loc == "nb" and "no-rNO" not in table[entry]:
+                    errors.append(f"{artifact}: missing legacy no-rNO {entry}")
                 if loc not in table[entry]:
                     errors.append(f"{artifact}: no compiled {loc or 'default'} {entry}")
                 checked += 1
@@ -249,15 +281,19 @@ def gallery(folder, code, errors):
 
 
 def play(root, errors):
-    for code in PLAY:
-        folder = root / "docs/localization/wave-1" / code
-        for field, limit in dict(title=30, short=80, full=4000, release=500, captions=500).items():
-            file = folder / (field + ".txt")
-            text = file.read_text().strip() if file.exists() else ""
-            if not 0 < len(text) <= limit or field == "title" and "Aftersum" not in text:
-                errors.append(f"{file}: {len(text)} characters")
-            if field == "captions" and (len(text.splitlines()) != 5 or not all(map(str.strip, text.splitlines()))):
-                errors.append(f"{code}: expected five captions")
+    for wave, (codes, fields) in PLAY_WAVES.items():
+        for code in codes:
+            check_listing(root / "docs/localization" / wave / code, fields, errors)
+
+
+def check_listing(folder, fields, errors):
+    for field, limit in fields.items():
+        file = folder / (field + ".txt")
+        text = file.read_text(encoding="utf-8").strip() if file.is_file() else ""
+        if not 0 < len(text) <= limit or field == "title" and "Aftersum" not in text:
+            errors.append(f"{file}: {len(text)} characters")
+        if field == "captions" and (len(text.splitlines()) != 5 or not all(map(str.strip, text.splitlines()))):
+            errors.append(f"{folder}: expected five captions")
 
 
 if __name__ == "__main__":
@@ -273,7 +309,7 @@ if __name__ == "__main__":
     if options.play:
         play(ROOT, errors)
     if options.galleries:
-        for code in PLAY:
+        for code in PLAY_ONE:
             gallery(ROOT / "build/wave-1" / code, code, errors)
     if not errors:
         for artifact in options.apk:
