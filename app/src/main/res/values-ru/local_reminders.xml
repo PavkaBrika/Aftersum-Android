@@ -88,4 +88,5 @@
     <string name="reset_debt_reminder">Вернуть общее время · %1$s</string>
     <string name="reminder_repeat">Повтор</string>
     <string name="reminder_short_month">Если числа нет, напомним один раз в последний день месяца.</string>
+    <string name="reminder_short_month_title">Короткие месяцы</string>
 </resources>

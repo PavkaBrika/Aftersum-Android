@@ -88,4 +88,5 @@
     <string name="reset_debt_reminder">Standardzeit verwenden · %1$s</string>
     <string name="reminder_repeat">Wiederholen</string>
     <string name="reminder_short_month">Fehlende Tage werden am Monatsende zu einer Erinnerung zusammengefasst.</string>
+    <string name="reminder_short_month_title">Kurze Monate</string>
 </resources>
