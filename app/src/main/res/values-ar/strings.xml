@@ -180,7 +180,7 @@
     <string name="backup_operation_complete">اكتملت عملية النسخ الاحتياطي</string>
     <string name="backup_unknown_date">التاريخ غير معروف</string>
     <string name="backup_preview">تاريخ الإنشاء: \u2068%1$s\u2069\nالدخل والمصروفات: \u2066%2$d\u2069\nالديون: \u2066%3$d\u2069\nالأهداف: \u2066%4$d\u2069\nالصور: \u2066%5$d\u2069\nالحدود الشهرية: \u2066%6$d\u2069</string>
-    <string name="backup_legacy_warning">هذه النسخة من إصدار قديم ولا تتضمّن صور الأهداف. ستُستعاد الإيرادات والمصروفات بعملة \u2068%1$s\u2069 لأن الإصدار القديم لم يحفظ عملتها. ستتبع التواريخ المنطقة الزمنية للهاتف (\u2068%2$s\u2069).</string>
+    <string name="backup_legacy_warning">هذه النسخة من إصدار قديم ولا تتضمّن صور الأهداف. ستُستعاد الإيرادات والمصروفات بعملة \u2068%2$s\u2069 لأن الإصدار القديم لم يحفظ عملتها. ستتبع التواريخ المنطقة الزمنية للهاتف (\u2068%1$s\u2069).</string>
     <string name="backup_settings_hint">احفظ نسخة في ملف أو في Google Drive، أو استعد سجلاتك من نسخة احتياطية.</string>
     <string name="backup_drive_unavailable">لا يتوفر Google Drive على هذا الجهاز. استخدم ملف نسخة احتياطية.</string>
     <string name="finance_currency_filter_hint">تظهر المعاملات بالعملة المحددة فقط.</string>

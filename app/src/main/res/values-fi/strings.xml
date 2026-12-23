@@ -176,7 +176,7 @@
     <string name="backup_operation_complete">Varmuuskopiointi valmis</string>
     <string name="backup_unknown_date">Tuntematon päivä</string>
     <string name="backup_preview">Luotu: %1$s\nTulot ja menot: %2$d\nVelat: %3$d\nTavoitteet: %4$d\nKuvat: %5$d\nKuukausirajat: %6$d</string>
-    <string name="backup_legacy_warning">Vanhan version kopiossa ei ole tavoitekuvia. Tulojen ja menojen valuuttaa ei tallennettu, joten ne palautetaan valuutassa %1$s. Päivämäärät määräytyvät puhelimen aikavyöhykkeen (%2$s) mukaan.</string>
+    <string name="backup_legacy_warning">Vanhan version kopiossa ei ole tavoitekuvia. Tulojen ja menojen valuuttaa ei tallennettu, joten ne palautetaan valuutassa %2$s. Päivämäärät määräytyvät puhelimen aikavyöhykkeen (%1$s) mukaan.</string>
     <string name="backup_settings_hint">Tallenna varmuuskopio tiedostoon tai Google Driveen tai palauta kirjaukset kopiosta.</string>
     <string name="backup_drive_unavailable">Google Drive ei ole käytettävissä tässä laitteessa. Käytä varmuuskopiotiedostoa.</string>
     <string name="finance_currency_filter_hint">Vain valitun valuutan tapahtumat näkyvät.</string>

@@ -176,7 +176,7 @@
     <string name="backup_operation_complete">Back-upactie voltooid</string>
     <string name="backup_unknown_date">Datum onbekend</string>
     <string name="backup_preview">Gemaakt op: %1$s\nInkomsten en uitgaven: %2$d\nSchulden: %3$d\nDoelen: %4$d\nFoto’s: %5$d\nMaandlimieten: %6$d</string>
-    <string name="backup_legacy_warning">Deze oudere back-up bevat geen doelfoto’s. De oude versie bewaarde geen valuta voor inkomsten en uitgaven. Die worden hersteld in %1$s. Datums volgen de tijdzone van je telefoon (%2$s).</string>
+    <string name="backup_legacy_warning">Deze oudere back-up bevat geen doelfoto’s. De oude versie bewaarde geen valuta voor inkomsten en uitgaven. Die worden hersteld in %2$s. Datums volgen de tijdzone van je telefoon (%1$s).</string>
     <string name="backup_settings_hint">Maak een back-up in een bestand of in Google Drive, of herstel je gegevens.</string>
     <string name="backup_drive_unavailable">Google Drive is niet beschikbaar op dit apparaat. Gebruik een back-upbestand.</string>
     <string name="finance_currency_filter_hint">Je ziet alleen transacties in de gekozen valuta.</string>

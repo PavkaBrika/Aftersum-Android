@@ -176,7 +176,7 @@
     <string name="backup_operation_complete">Handlingen er fullført</string>
     <string name="backup_unknown_date">Ukjent dato</string>
     <string name="backup_preview">Opprettet: %1$s\nInntekter og utgifter: %2$d\nGjeldsposter: %3$d\nMål: %4$d\nBilder: %5$d\nMånedsgrenser: %6$d</string>
-    <string name="backup_legacy_warning">Kopien er fra en eldre versjon uten målbilder. Valutaen ble ikke lagret, så inntekter og utgifter gjenopprettes i %1$s. Datoene følger telefonens tidssone (%2$s).</string>
+    <string name="backup_legacy_warning">Kopien er fra en eldre versjon uten målbilder. Valutaen ble ikke lagret, så inntekter og utgifter gjenopprettes i %2$s. Datoene følger telefonens tidssone (%1$s).</string>
     <string name="backup_settings_hint">Lagre en kopi i en fil eller i Google Disk, eller gjenopprett postene dine.</string>
     <string name="backup_drive_unavailable">Google Disk er ikke tilgjengelig på enheten. Bruk en sikkerhetskopi i en fil.</string>
     <string name="finance_currency_filter_hint">Bare transaksjoner i valgt valuta vises.</string>

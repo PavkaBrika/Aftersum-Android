@@ -178,7 +178,7 @@
     <string name="backup_operation_complete">Operace se zálohou dokončena</string>
     <string name="backup_unknown_date">Neznámé datum</string>
     <string name="backup_preview">Vytvořeno: %1$s\nPříjmy a výdaje: %2$d\nDluhy: %3$d\nCíle: %4$d\nFotky: %5$d\nMěsíční limity: %6$d</string>
-    <string name="backup_legacy_warning">Záloha ze starší verze neobsahuje fotky cílů. Stará verze neukládala měnu příjmů a výdajů, proto se obnoví v měně %1$s. Data se řídí časovým pásmem telefonu (%2$s).</string>
+    <string name="backup_legacy_warning">Záloha ze starší verze neobsahuje fotky cílů. Stará verze neukládala měnu příjmů a výdajů, proto se obnoví v měně %2$s. Data se řídí časovým pásmem telefonu (%1$s).</string>
     <string name="backup_settings_hint">Uložte zálohu do souboru nebo na Disk Google nebo obnovte záznamy ze zálohy.</string>
     <string name="backup_drive_unavailable">Disk Google není na tomto zařízení dostupný. Použijte soubor zálohy.</string>
     <string name="finance_currency_filter_hint">Zobrazují se jen transakce ve zvolené měně.</string>

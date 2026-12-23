@@ -176,7 +176,7 @@
     <string name="backup_operation_complete">Åtgärden slutförd</string>
     <string name="backup_unknown_date">Okänt datum</string>
     <string name="backup_preview">Skapad: %1$s\nInkomster och utgifter: %2$d\nSkulder: %3$d\nMål: %4$d\nBilder: %5$d\nMånadsgränser: %6$d</string>
-    <string name="backup_legacy_warning">Kopian är från en äldre version utan målbilder. Valutan sparades inte, så inkomster och utgifter återställs i %1$s. Datum följer telefonens tidszon (%2$s).</string>
+    <string name="backup_legacy_warning">Kopian är från en äldre version utan målbilder. Valutan sparades inte, så inkomster och utgifter återställs i %2$s. Datum följer telefonens tidszon (%1$s).</string>
     <string name="backup_settings_hint">Spara en kopia i en fil eller i Google Drive, eller återställ dina poster.</string>
     <string name="backup_drive_unavailable">Google Drive är inte tillgängligt på enheten. Använd en fil.</string>
     <string name="finance_currency_filter_hint">Bara transaktioner i vald valuta visas.</string>

@@ -175,7 +175,7 @@
     <string name="backup_operation_complete">バックアップ処理が完了しました</string>
     <string name="backup_unknown_date">日付不明</string>
     <string name="backup_preview">作成日： %1$s\n収支： %2$d\n貸し借り： %3$d\n目標： %4$d\n写真： %5$d\n月間予算： %6$d</string>
-    <string name="backup_legacy_warning">旧版のバックアップには目標の写真がありません。旧版では収支の通貨を保存していなかったため、%1$s で復元します。日付には端末のタイムゾーン（%2$s）を使います。</string>
+    <string name="backup_legacy_warning">旧版のバックアップには目標の写真がありません。旧版では収支の通貨を保存していなかったため、%2$s で復元します。日付には端末のタイムゾーン（%1$s）を使います。</string>
     <string name="backup_settings_hint">ファイルや Google ドライブにバックアップするか、記録を復元します。</string>
     <string name="backup_drive_unavailable">この端末では Google ドライブを使えません。ファイルを使ってください。</string>
     <string name="finance_currency_filter_hint">選択した通貨の取引だけを表示します。</string>

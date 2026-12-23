@@ -176,7 +176,7 @@
     <string name="backup_operation_complete">Handlingen er fuldført</string>
     <string name="backup_unknown_date">Ukendt dato</string>
     <string name="backup_preview">Oprettet: %1$s\nIndtægter og udgifter: %2$d\nGældsposter: %3$d\nMål: %4$d\nBilleder: %5$d\nMånedsgrænser: %6$d</string>
-    <string name="backup_legacy_warning">Kopien er fra en ældre version uden målbilleder. Valutaen blev ikke gemt, så indtægter og udgifter gendannes i %1$s. Datoer følger telefonens tidszone (%2$s).</string>
+    <string name="backup_legacy_warning">Kopien er fra en ældre version uden målbilleder. Valutaen blev ikke gemt, så indtægter og udgifter gendannes i %2$s. Datoer følger telefonens tidszone (%1$s).</string>
     <string name="backup_settings_hint">Gem en kopi i en fil eller i Google Drev, eller gendan dine poster.</string>
     <string name="backup_drive_unavailable">Google Drev er ikke tilgængeligt på enheden. Brug en sikkerhedskopifil.</string>
     <string name="finance_currency_filter_hint">Kun posteringer i den valgte valuta vises.</string>

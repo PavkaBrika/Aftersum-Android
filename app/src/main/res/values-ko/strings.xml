@@ -175,7 +175,7 @@
     <string name="backup_operation_complete">백업 작업 완료</string>
     <string name="backup_unknown_date">날짜 알 수 없음</string>
     <string name="backup_preview">생성일: %1$s\n수입 및 지출: %2$d\n대여·차용: %3$d\n목표: %4$d\n사진: %5$d\n월별 한도: %6$d</string>
-    <string name="backup_legacy_warning">이전 버전의 백업이라 목표 사진이 없어요. 기존 버전에서 통화를 저장하지 않아 수입과 지출은 %1$s 기준으로 복원해요. 날짜는 휴대전화 시간대(%2$s)를 따릅니다.</string>
+    <string name="backup_legacy_warning">이전 버전의 백업이라 목표 사진이 없어요. 기존 버전에서 통화를 저장하지 않아 수입과 지출은 %2$s 기준으로 복원해요. 날짜는 휴대전화 시간대(%1$s)를 따릅니다.</string>
     <string name="backup_settings_hint">파일이나 Google 드라이브에 백업하거나 백업에서 기록을 복원하세요.</string>
     <string name="backup_drive_unavailable">이 기기에서는 Google 드라이브를 쓸 수 없어요. 백업 파일을 사용하세요.</string>
     <string name="finance_currency_filter_hint">선택한 통화의 거래만 표시돼요.</string>

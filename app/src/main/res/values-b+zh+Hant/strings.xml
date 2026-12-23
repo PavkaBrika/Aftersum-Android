@@ -175,7 +175,7 @@
     <string name="backup_operation_complete">備份操作完成</string>
     <string name="backup_unknown_date">日期不明</string>
     <string name="backup_preview">建立日期： %1$s\n收支： %2$d\n借貸： %3$d\n目標： %4$d\n相片： %5$d\n每月上限： %6$d</string>
-    <string name="backup_legacy_warning">這份舊版備份不含目標相片。舊版未記錄收支幣別，因此會以 %1$s 還原收支。日期採用手機時區（%2$s）。</string>
+    <string name="backup_legacy_warning">這份舊版備份不含目標相片。舊版未記錄收支幣別，因此會以 %2$s 還原收支。日期採用手機時區（%1$s）。</string>
     <string name="backup_settings_hint">將資料備份至檔案或 Google 雲端硬碟，或從備份還原紀錄。</string>
     <string name="backup_drive_unavailable">這部裝置無法使用 Google 雲端硬碟，請改用備份檔。</string>
     <string name="finance_currency_filter_hint">只顯示所選幣別的交易。</string>
