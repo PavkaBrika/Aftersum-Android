@@ -221,8 +221,9 @@
     <string name="goal_monthly_contribution">Щомісячний внесок</string>
     <string name="goal_contribution_remaining">До %2$s залишилося зібрати %1$s</string>
     <string name="goal_first_contribution_date">Дата першого внеску</string>
+    <string name="goal_contribution_single_count">%d внесок</string>
     <plurals name="goal_contribution_count">
-        <item quantity="one">%d внесок</item>
+        <item quantity="one">%d внесок · один на місяць</item>
         <item quantity="few">%d внески · один на місяць</item>
         <item quantity="many">%d внесків · один на місяць</item>
         <item quantity="other">%d внесків · один на місяць</item>

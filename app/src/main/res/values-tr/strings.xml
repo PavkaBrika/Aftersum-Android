@@ -219,6 +219,7 @@
     <string name="goal_monthly_contribution">Aylık katkı</string>
     <string name="goal_contribution_remaining">%2$s tarihine kadar %1$s daha gerekiyor</string>
     <string name="goal_first_contribution_date">İlk katkı tarihi</string>
+    <string name="goal_contribution_single_count">%d katkı</string>
     <plurals name="goal_contribution_count">
         <item quantity="one">%d katkı</item>
         <item quantity="other">%d katkı · ayda bir</item>

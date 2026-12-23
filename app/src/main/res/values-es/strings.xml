@@ -220,6 +220,7 @@
     <string name="goal_monthly_contribution">Aporte mensual</string>
     <string name="goal_contribution_remaining">Falta ahorrar %1$s para el %2$s</string>
     <string name="goal_first_contribution_date">Fecha del primer aporte</string>
+    <string name="goal_contribution_single_count">%d aporte</string>
     <plurals name="goal_contribution_count">
         <item quantity="one">%d aporte</item>
         <item quantity="many">%d aportes · uno al mes</item>

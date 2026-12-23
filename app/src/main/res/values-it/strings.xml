@@ -220,6 +220,7 @@
     <string name="goal_monthly_contribution">Versamento mensile</string>
     <string name="goal_contribution_remaining">Restano %1$s da risparmiare entro %2$s</string>
     <string name="goal_first_contribution_date">Data primo versamento</string>
+    <string name="goal_contribution_single_count">%d versamento</string>
     <plurals name="goal_contribution_count">
         <item quantity="one">%d versamento</item>
         <item quantity="many">%d versamenti · uno al mese</item>

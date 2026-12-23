@@ -218,6 +218,7 @@
     <string name="goal_monthly_contribution">Setoran bulanan</string>
     <string name="goal_contribution_remaining">Perlu menabung %1$s lagi hingga %2$s</string>
     <string name="goal_first_contribution_date">Tanggal setoran pertama</string>
+    <string name="goal_contribution_single_count">%d setoran</string>
     <plurals name="goal_contribution_count">
         <item quantity="other">%d setoran · satu per bulan</item>
     </plurals>

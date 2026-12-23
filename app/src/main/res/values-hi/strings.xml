@@ -219,6 +219,7 @@
     <string name="goal_monthly_contribution">मासिक किस्त</string>
     <string name="goal_contribution_remaining">%2$s तक %1$s और बचाने हैं</string>
     <string name="goal_first_contribution_date">पहली किस्त की तारीख</string>
+    <string name="goal_contribution_single_count">%d किस्त</string>
     <plurals name="goal_contribution_count">
         <item quantity="one">%d किस्त</item>
         <item quantity="other">%d किस्तें · हर महीने एक</item>

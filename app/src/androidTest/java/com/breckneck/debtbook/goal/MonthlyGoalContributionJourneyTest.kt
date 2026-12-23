@@ -219,8 +219,12 @@ class MonthlyGoalContributionJourneyTest {
             context.getString(R.string.goal_contribution_period, firstDate, LedgerDate.display(last, locale))
         }
         sheetText(amount.toBigDecimal().formatGoalMoney("RUB", exact = true)).assertIsDisplayed()
-        sheetText(context.resources.getQuantityString(R.plurals.goal_contribution_count, count, count))
-            .assertIsDisplayed()
+        val label = if (first == last) {
+            context.getString(R.string.goal_contribution_single_count, 1)
+        } else {
+            context.resources.getQuantityString(R.plurals.goal_contribution_count, count, count)
+        }
+        sheetText(label).assertIsDisplayed()
         sheetText(period).scrollIntoViewIfNeeded()
     }
 

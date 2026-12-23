@@ -218,6 +218,7 @@
     <string name="goal_monthly_contribution">Mức góp mỗi tháng</string>
     <string name="goal_contribution_remaining">Cần tiết kiệm thêm %1$s đến %2$s</string>
     <string name="goal_first_contribution_date">Ngày góp đầu tiên</string>
+    <string name="goal_contribution_single_count">%d lần góp</string>
     <plurals name="goal_contribution_count">
         <item quantity="other">%d lần góp · mỗi tháng một lần</item>
     </plurals>

@@ -221,6 +221,7 @@
     <string name="goal_monthly_contribution">Miesięczna wpłata</string>
     <string name="goal_contribution_remaining">Do %2$s trzeba jeszcze odłożyć %1$s</string>
     <string name="goal_first_contribution_date">Data pierwszej wpłaty</string>
+    <string name="goal_contribution_single_count">%d wpłata</string>
     <plurals name="goal_contribution_count">
         <item quantity="one">%d wpłata</item>
         <item quantity="few">%d wpłaty · jedna miesięcznie</item>

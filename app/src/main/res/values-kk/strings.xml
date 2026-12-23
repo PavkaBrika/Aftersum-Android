@@ -219,6 +219,7 @@
     <string name="goal_monthly_contribution">Айлық жарна</string>
     <string name="goal_contribution_remaining">%2$s дейін тағы %1$s жинау керек</string>
     <string name="goal_first_contribution_date">Алғашқы жарна күні</string>
+    <string name="goal_contribution_single_count">%d жарна</string>
     <plurals name="goal_contribution_count">
         <item quantity="one">%d жарна</item>
         <item quantity="other">%d жарна · айына бір рет</item>
