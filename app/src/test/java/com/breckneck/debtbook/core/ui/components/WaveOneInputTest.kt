@@ -18,6 +18,14 @@ class WaveOneInputTest {
         assertEquals("12 34 567", ungroupAmount("12 34 567", Locale.FRANCE).toString())
     }
 
+    @Test fun devanagariDigitsWorkWithBothIndianGroupingStyles() {
+        val india = Locale.forLanguageTag("hi-IN-u-nu-deva")
+        assertEquals("123", ungroupAmount("१२३", india))
+        assertEquals("1234567.50", ungroupAmount("१२,३४,५६७.५०", india))
+        assertEquals("1234567,50", ungroupAmount("१२ ३४ ५६७,५०", india))
+        assertEquals("12 34", ungroupAmount("१२ ३४", india))
+    }
+
     @Test fun currencySearchHandlesDottedAndDotlessI() {
         for (letter in "Iİıi") assertEquals("i", letter.toString().normalizeCurrencySearch())
     }

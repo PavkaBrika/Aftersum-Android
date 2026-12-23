@@ -137,6 +137,19 @@ class GoalsFlowTest {
         editor.commit()
     }
 
+    @Test fun goalAndOpeningSavingsAcceptGroupedDevanagariAmounts() {
+        addGoalButton().performClick()
+        compose.awaitRoute("GoalForm")
+        textField(R.string.name).performTextReplacement(initialName)
+        textField(R.string.goal_target_amount).performTextReplacement("१२ ३४५.७८")
+        textField(R.string.already_saved_sum).performTextReplacement("१\u202F२३४,५०")
+        click(R.string.goal_create)
+        compose.awaitRoute("GoalDetails")
+        val goal = dao.getAllGoals().single { it.name == initialName }
+        assertEquals(0, goal.sum.compareTo("12345.78".toBigDecimal()))
+        assertEquals(0, goal.savedSum.compareTo("1234.50".toBigDecimal()))
+    }
+
     @Test fun removingMistakenDepositRestoresSavingsWithoutAWithdrawal() {
         val name = "Kit"
         require(dao.getAllGoals().none { it.name == name })
