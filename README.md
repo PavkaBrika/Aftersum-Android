@@ -74,10 +74,10 @@ Release builds require the existing release or upload signing key and an AppMetr
 
 ## Tests and documentation
 
-To run the same debug build, unit tests and lint checks as CI, use the Gradle wrapper from the repository root.
+Before merging a PR, run the payment and analytics tests, debug build, unit tests and lint locally from the repository root. This requires Python 3.13 and the [Android build tools](docs/release-build.md).
 
 ```bash
-bash ./gradlew :app:assembleDebug :domain:test :data:test :app:testDebugUnitTest :app:lintDebug --continue
+./scripts/check-pr.sh
 ```
 
 - [GitHub Actions workflow](.github/workflows/tests.yml)

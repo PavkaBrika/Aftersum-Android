@@ -6,15 +6,15 @@
 
 Нужны JDK 17, Android SDK Platform 36 и Build Tools 36.0.0. Gradle 9.4.1 поставляется через wrapper; версии AGP/Kotlin/Hilt закреплены в корневом `build.gradle`. [AGP 9.1 требует JDK 17 и Build Tools 36.0.0](https://developer.android.com/build/releases/agp-9-1-0-release-notes).
 
-На macOS можно выбрать уже установленный JDK 17 для одной команды, не меняя системную Java:
+Перед слиянием рабочего PR запусти из корня проекта полную проверку. Нужен также `python3.13`. Скрипт создаёт окружение в `build/pr-venv`, запускает тесты платежей и отчёта по аналитике, затем собирает debug, выполняет модульные тесты и lint. На macOS скрипт сам выбирает JDK 17.
 
 ```sh
-JAVA_HOME="$(/usr/libexec/java_home -v 17)" bash ./gradlew :app:assembleDebug :domain:test :data:test :app:testDebugUnitTest :app:lintDebug --continue
+./scripts/check-pr.sh
 ```
 
 HTML-отчеты — `<module>/build/reports/tests/`, XML — `<module>/build/test-results/`. APK находится в `app/build/outputs/apk/debug/`. Debug использует стандартную отладочную подпись и предназначен для проверки на тестовых устройствах. Установка поверх магазинного приложения требует совпадения сертификата; не удалять пользовательскую установленную версию ради debug APK.
 
-CI выполняет ту же сборку, unit tests и lint на JDK 17. На runner Ubuntu 24.04 проверяются установленные Android Platform 36 и Build Tools 36.0.0. Для рабочих веток CI запускается при открытии или обновлении pull request. Для `main`, `master`, `develop` и `develop_main` CI также запускается после push. Доступен ручной запуск в GitHub Actions. CI не подписывает и не публикует release. [Правила GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax).
+CI выполняет ту же сборку, unit tests и lint на JDK 17. На runner Ubuntu 24.04 проверяются установленные Android Platform 36 и Build Tools 36.0.0. Открытие и обновление PR не запускают Build and Unit Tests. Автоматическая проверка выполняется после push в `main`, `master`, `develop` и `develop_main`. Доступен ручной запуск в GitHub Actions. CI не подписывает и не публикует release. [Правила GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax).
 
 ## Dev меню в debug
 
