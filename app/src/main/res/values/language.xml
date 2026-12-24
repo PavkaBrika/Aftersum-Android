@@ -1,5 +1,7 @@
 <resources>
     <string name="settings_language">Language</string>
     <string name="language_system">System default</string>
+    <string name="search_language">Search languages</string>
+    <string name="no_matching_languages">No matching languages</string>
     <string name="amount_ambiguous">Enter the amount without grouping digits. Use %1$s as the decimal separator.</string>
 </resources>

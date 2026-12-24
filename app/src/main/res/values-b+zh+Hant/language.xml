@@ -1,5 +1,7 @@
 <resources>
     <string name="settings_language">語言</string>
     <string name="language_system">跟隨系統</string>
+    <string name="search_language">搜尋語言</string>
+    <string name="no_matching_languages">找不到相符的語言</string>
     <string name="amount_ambiguous">請輸入不含千分位分隔符號的金額，並以「%1$s」作為小數點。</string>
 </resources>

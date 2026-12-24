@@ -1,5 +1,7 @@
 <resources>
     <string name="settings_language">Idioma</string>
     <string name="language_system">Idioma del sistema</string>
+    <string name="search_language">Buscar idioma</string>
+    <string name="no_matching_languages">No se encontraron idiomas</string>
     <string name="amount_ambiguous">Introduce el importe sin separar los millares. Usa «%1$s» como separador decimal.</string>
 </resources>

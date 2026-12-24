@@ -1,5 +1,7 @@
 <resources>
     <string name="settings_language">Тіл</string>
     <string name="language_system">Жүйе тілі</string>
+    <string name="search_language">Тілді іздеу</string>
+    <string name="no_matching_languages">Тілдер табылмады</string>
     <string name="amount_ambiguous">Соманы разрядтарға бөлмей енгізіңіз. Бөлшек бөлігін «%1$s» таңбасымен ажыратыңыз.</string>
 </resources>

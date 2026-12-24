@@ -1,5 +1,7 @@
 <resources>
     <string name="settings_language">Kieli</string>
     <string name="language_system">Järjestelmän kieli</string>
+    <string name="search_language">Etsi kieltä</string>
+    <string name="no_matching_languages">Kieliä ei löytynyt</string>
     <string name="amount_ambiguous">Syötä summa ilman tuhaterottimia. Käytä desimaalierottimena merkkiä ”%1$s”.</string>
 </resources>

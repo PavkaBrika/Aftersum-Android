@@ -1,5 +1,7 @@
 <resources>
     <string name="settings_language">Idioma</string>
     <string name="language_system">Idioma do sistema</string>
+    <string name="search_language">Pesquisar idioma</string>
+    <string name="no_matching_languages">Nenhum idioma encontrado</string>
     <string name="amount_ambiguous">Digite o valor sem separar os milhares. Use “%1$s” como separador decimal.</string>
 </resources>

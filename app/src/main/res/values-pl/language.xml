@@ -1,5 +1,7 @@
 <resources>
     <string name="settings_language">Język</string>
     <string name="language_system">Język systemu</string>
+    <string name="search_language">Szukaj języka</string>
+    <string name="no_matching_languages">Nie znaleziono języków</string>
     <string name="amount_ambiguous">Wpisz kwotę bez oddzielania tysięcy. Użyj znaku „%1$s” jako separatora dziesiętnego.</string>
 </resources>

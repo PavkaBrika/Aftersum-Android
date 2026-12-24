@@ -53,6 +53,6 @@ class WaveOneInputTest {
     }
 
     @Test fun currencySearchHandlesDottedAndDotlessI() {
-        for (letter in "Iİıi") assertEquals("i", letter.toString().normalizeCurrencySearch())
+        for (letter in "Iİıi") assertEquals("i", letter.toString().normalizePickerSearch())
     }
 }

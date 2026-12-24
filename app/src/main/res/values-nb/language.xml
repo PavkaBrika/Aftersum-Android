@@ -1,5 +1,7 @@
 <resources>
     <string name="settings_language">Språk</string>
     <string name="language_system">Systemspråk</string>
+    <string name="search_language">Søk etter språk</string>
+    <string name="no_matching_languages">Ingen språk funnet</string>
     <string name="amount_ambiguous">Skriv inn beløpet uten tusenskilletegn. Bruk «%1$s» som desimaltegn.</string>
 </resources>

@@ -255,6 +255,8 @@ internal fun NavGraphBuilder.settingsDestinations(
         }
         LanguageScreen(
             hostInsets = insets(),
+            active = active,
+            analytics = activity.entryAnalytics,
             onBack = {
                 if (isCurrent) {
                     activity.entryAnalytics.actionPressed(EntryAction.LANGUAGE_BACK)
