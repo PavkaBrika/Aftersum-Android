@@ -9,24 +9,34 @@ import androidx.core.content.ContextCompat
 import org.xmlpull.v1.XmlPullParser
 import java.util.concurrent.CopyOnWriteArrayList
 import android.content.Context
+import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.pressBack
@@ -36,6 +46,9 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.components.currencyLabel
+import com.breckneck.debtbook.core.ui.theme.darkPalette
+import com.breckneck.debtbook.core.ui.theme.lightPalette
+import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -142,12 +155,23 @@ class SettingsPagesTest {
             assertDestination("Appearance")
             awaitSelectedTheme(R.string.light_theme)
             assertEquals(AppCompatDelegate.MODE_NIGHT_NO, AppCompatDelegate.getDefaultNightMode())
+            lateinit var original: MainActivity
+            scenario.onActivity { original = it }
+            assertPreview(lightPalette.mint)
 
             action(R.string.dark_theme).performClick()
             awaitSelectedTheme(R.string.dark_theme)
             assertDestination("Appearance")
             assertEquals(AppCompatDelegate.MODE_NIGHT_YES, AppCompatDelegate.getDefaultNightMode())
             assertEquals("DARK", prefs.getString(themeKey, null))
+
+            scenario.onActivity { assertSame(original, it) }
+            assertPreview(darkPalette.mint)
+            action(R.string.dark_theme).performClick()
+            assertPreview(darkPalette.mint)
+            action(R.string.light_theme).performClick()
+            awaitSelectedTheme(R.string.light_theme)
+            assertPreview(lightPalette.mint)
 
             action(R.string.system_theme).performClick()
             awaitSelectedTheme(R.string.system_theme)
@@ -206,6 +230,21 @@ class SettingsPagesTest {
             compose.onNode(hasText(label) and hasClickAction()).assertDoesNotExist()
             compose.onNodeWithText(label).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText(BuildConfig.VERSION_NAME).assertIsDisplayed()
+        }
+    }
+
+    private fun assertPreview(background: Color) {
+        compose.onNodeWithText("Velo").assertIsDisplayed()
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(300.toBigDecimal().formatGoalMoney("USD")).assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertEquals(1, layouts.single().lineCount)
+        compose.onNodeWithText(context.getString(R.string.goal_target_caption, 500.toBigDecimal().formatGoalMoney("USD")))
+            .assertIsDisplayed()
+        compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(.6f, 0f..1f))).assertIsDisplayed()
+        if (Build.VERSION.SDK_INT >= 26) {
+            val pixels = compose.onNodeWithTag("ThemePreview").captureToImage().toPixelMap()
+            assertEquals(background, pixels[pixels.width / 2, 4])
         }
     }
 

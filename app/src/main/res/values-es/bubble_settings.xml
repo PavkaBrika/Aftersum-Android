@@ -1,5 +1,6 @@
 <resources>
     <string name="settings_theme">Tema</string>
+    <string name="settings_theme_preview">Vista previa del tema</string>
     <string name="settings_currency">Moneda</string>
     <string name="settings_data_security">Datos y seguridad</string>
     <string name="pin_on">PIN activado</string>
