@@ -1,0 +1,10 @@
+{
+  "name": "aftersum-store-layout",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Сборка шести рекламных кадров на основе готовых захватов Android",
+  "dependencies": {
+    "@napi-rs/canvas": "0.1.100",
+    "sharp": "0.35.6"
+  }
+}
