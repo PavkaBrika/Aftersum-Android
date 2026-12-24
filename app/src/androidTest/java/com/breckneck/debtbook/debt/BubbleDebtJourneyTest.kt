@@ -1,16 +1,14 @@
 package com.breckneck.debtbook.debt
 
-import com.breckneck.debtbook.core.ui.awaitRoute
-import com.breckneck.debtbook.core.ui.routeIsVisible
-import android.app.UiAutomation
 import android.accessibilityservice.AccessibilityServiceInfo
-import android.view.accessibility.AccessibilityManager
-import android.view.accessibility.AccessibilityNodeInfo
+import android.app.UiAutomation
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -30,12 +28,14 @@ import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.navigation.RouteResumed
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.screenAnimationsEnabled
+import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.hideKeyboardBeforeBack
+import com.breckneck.debtbook.core.ui.routeIsVisible
 import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
+import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.settings.edgeSwipe
 import com.breckneck.debtbook.settings.requirePredictiveGestures
 import com.breckneck.deptbook.domain.util.DecimalInput
-import com.breckneck.deptbook.domain.util.MoneyDisplay
 import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
 import entity.Debt
@@ -117,8 +117,8 @@ class BubbleDebtJourneyTest {
         row.assertTextContains(context.getString(R.string.debt_today)).performClick()
         compose.awaitTag("personHistory")
     }
-    private fun balance(expected: String) {
-        val label = "$expected\u00a0₽"
+    private fun balance(expected: BigDecimal, signed: Boolean = false) {
+        val label = expected.financeMoney("RUB", signed)
         compose.waitUntil(8000) { compose.onAllNodesWithText(label).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
     }
     private fun capture(name: String) {
@@ -130,11 +130,12 @@ class BubbleDebtJourneyTest {
         File(context.getExternalFilesDir(null), "debt-$name.png").outputStream().use { image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         image.recycle()
     }
-    private fun remainingAmount(id: Int, amount: String, label: Int = R.string.debt_remaining_to_receive) {
+    private fun remainingAmount(id: Int, amount: BigDecimal, label: Int = R.string.debt_remaining_to_receive) {
         compose.record(id)
         val panel = hasAnyAncestor(hasTestTag("loanRemaining-$id"))
         compose.onNode(panel and hasText(context.getString(label)), useUnmergedTree = true).assertExists()
-        compose.onNode(panel and hasText("$amount\u00a0₽"), useUnmergedTree = true).assertExists()
+        compose.onNode(panel and hasText(amount.financeMoney("RUB")) and
+            !SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).assertExists()
     }
 
     @Test fun personRowOpensHistoryFromItsChevron() {
@@ -230,7 +231,7 @@ class BubbleDebtJourneyTest {
     }
 
     @Test fun currencyScreenFiltersDebtsAndPreservesTheNewDebtDraft() {
-        balance("+18 300")
+        balance(18300.toBigDecimal(), signed = true)
         compose.onNode(hasText("RUB") and hasClickAction()).performClick()
         compose.awaitRoute("Currencies")
         awaitCurrencyScreen()
@@ -499,9 +500,9 @@ class BubbleDebtJourneyTest {
             list.performScrollToNode(choice)
             compose.onNode(choice).performClick()
             list.performScrollToNode(hasTestTag("person-$other"))
-            compose.onNodeWithTag("person-$other").assertTextContains("0\u00a0₽")
+            compose.onNodeWithTag("person-$other").assertTextContains(0.toBigDecimal().financeMoney("RUB"))
                 .assertTextContains(context.getString(R.string.debt_overdue, LedgerDate.display(yesterday)))
-            list.performScrollToNode(hasText("+12 400\u00a0₽"))
+            list.performScrollToNode(hasText(12400.toBigDecimal().financeMoney("RUB", signed = true)))
         }
         list.performScrollToIndex(0)
         compose.onNodeWithContentDescription(context.getString(R.string.find_person)).performClick()
@@ -510,11 +511,11 @@ class BubbleDebtJourneyTest {
         compose.onNodeWithTag("debtBalance").assertDoesNotExist()
         compose.onNodeWithContentDescription(context.getString(R.string.clear_currency_search)).performClick()
         compose.onNodeWithContentDescription(context.getString(R.string.close_currency_search)).performClick()
-        balance("+12 400")
+        balance(12400.toBigDecimal(), signed = true)
     }
 
     @Test fun orderSheetAppliesEachChoiceAndCanRememberIt() {
-        balance("+18 300")
+        balance(18300.toBigDecimal(), signed = true)
         val list = compose.awaitTag("peopleList")
         val orderButton = compose.onNodeWithTag("filterHumanButton")
         val sheetHeading = hasText(context.getString(R.string.people_order_title)) and hasAnyAncestor(isDialog())
@@ -553,7 +554,7 @@ class BubbleDebtJourneyTest {
     }
 
     @Test fun peopleAndCurrencySearchExpandAndCollapseAtTheTappedIcon() {
-        balance("+18 300")
+        balance(18300.toBigDecimal(), signed = true)
         fun checkSearch(label: Int, name: String) {
             val button = compose.onNode(hasContentDescription(context.getString(label)) and hasClickAction() and !hasSetTextAction())
             val origin = button.fetchSemanticsNode().boundsInWindow.center
@@ -616,7 +617,7 @@ class BubbleDebtJourneyTest {
     }
 
     @Test fun searchReplacesTheHeaderAndRestoresTheBalanceOnBack() {
-        balance("+18 300")
+        balance(18300.toBigDecimal(), signed = true)
         val search = compose.onNodeWithContentDescription(context.getString(R.string.find_person))
         val searchCenter = search.fetchSemanticsNode().boundsInWindow.center
         val balanceCard = compose.onNodeWithTag("debtBalance")
@@ -655,11 +656,11 @@ class BubbleDebtJourneyTest {
         search.assertIsDisplayed()
         tabs.assertIsDisplayed()
         assertEquals(originalHeight, balanceCard.fetchSemanticsNode().boundsInWindow.height, 1f)
-        balance("+18 300")
+        balance(18300.toBigDecimal(), signed = true)
     }
 
     @Test fun searchFindsPeopleAcrossCurrenciesAndOpensTheirHistory() {
-        balance("+18 300")
+        balance(18300.toBigDecimal(), signed = true)
         val negative = hasText(context.getString(R.string.show_negative)) and isSelectable()
         compose.awaitTag("peopleList").performScrollToNode(negative)
         compose.onNode(negative).performClick().assertIsSelected()
@@ -667,7 +668,7 @@ class BubbleDebtJourneyTest {
 
         compose.onNodeWithContentDescription(context.getString(R.string.find_person)).performClick()
         text(context.getString(R.string.show_all)).assertIsSelected()
-        val claire = compose.awaitTag("person-$euro").assertTextContains("+810\u00a0€")
+        val claire = compose.awaitTag("person-$euro").assertTextContains(810.toBigDecimal().financeMoney("EUR", signed = true))
         text("Борис").assertIsDisplayed()
 
         val field = compose.onNode(hasSetTextAction())
@@ -691,10 +692,10 @@ class BubbleDebtJourneyTest {
     }
 
     @Test fun annaRepaymentAndUndoUpdateWholeCurrency() {
-        balance("+18 300")
+        balance(18300.toBigDecimal(), signed = true)
         capture("list")
         person()
-        remainingAmount(anna, "12 400")
+        remainingAmount(anna, 12400.toBigDecimal())
         text(context.getString(R.string.debt_today)).performClick()
         compose.onNodeWithTag("dueSaveButton").assertExists()
         compose.onNodeWithTag("dueCancelButton").performClick()
@@ -702,28 +703,28 @@ class BubbleDebtJourneyTest {
         compose.onNodeWithTag("personHistory").performScrollToNode(hasTestTag("repay-$anna"))
         compose.onNodeWithTag("repay-$anna").performClick()
         compose.onNodeWithTag("repaymentAmountInput").performTextReplacement("2400")
-        text(context.getString(R.string.debt_after_repayment, "10 000\u00a0₽")).assertExists()
+        text(context.getString(R.string.debt_after_repayment, 10000.toBigDecimal().financeMoney("RUB"))).assertExists()
         compose.onNodeWithTag("repaymentSaveButton").performClick()
         compose.waitUntil(8000) { dao.getAllDebtsById(anna).size == 2 }
-        remainingAmount(anna, "10 000")
+        remainingAmount(anna, 10000.toBigDecimal())
         capture("partial")
         pressBack()
         compose.awaitRoute("Debts")
         compose.awaitTag("peopleList").performScrollToIndex(0)
-        balance("+15 900")
+        balance(15900.toBigDecimal(), signed = true)
         person()
         val payment = dao.getAllDebtsById(anna).single { it.repaymentOfId == anna }
         compose.record(payment.id).performClick()
         compose.awaitTag("deleteButton").performClick()
         compose.onNode(hasText(context.getString(R.string.repayment_delete)) and hasClickAction()).performClick()
         compose.waitUntil(8000) { dao.getAllDebtsById(anna).any { it.cancelled } }
-        remainingAmount(anna, "12 400")
+        remainingAmount(anna, 12400.toBigDecimal())
         compose.onNodeWithTag("record-${payment.id}").assertDoesNotExist()
         capture("undone")
         pressBack()
         compose.awaitRoute("Debts")
         compose.awaitTag("peopleList").performScrollToIndex(0)
-        balance("+18 300")
+        balance(18300.toBigDecimal(), signed = true)
         compose.onNode(hasText("RUB") and hasClickAction()).performClick()
         compose.awaitRoute("Currencies")
         awaitCurrencyScreen()
@@ -762,33 +763,34 @@ class BubbleDebtJourneyTest {
                 screenshot.recycle()
             }
         }
-        fun checkBalance(label: Int, amount: String, expectedColor: Int) {
+        fun checkBalance(label: Int, amount: BigDecimal, expectedColor: Int) {
             // A longer history can open with its first loan visible and the balance offscreen.
             compose.awaitTag("addDebtButton")
             compose.awaitTag("personHistory").performScrollToIndex(0)
             compose.awaitTag("personBalanceCard").assertIsDisplayed()
             val panel = hasAnyAncestor(hasTestTag("personBalanceCard"))
             compose.onNode(panel and hasText(context.getString(label) + " · RUB"), useUnmergedTree = true).assertExists()
-            compose.onNode(panel and hasText("$amount\u00a0₽"), useUnmergedTree = true).assertExists()
+            compose.onNode(panel and hasText(amount.financeMoney("RUB")) and
+                !SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).assertExists()
             checkFill("personBalanceCard", expectedColor)
         }
 
         person()
-        checkBalance(R.string.show_positive, "12 400", incoming)
+        checkBalance(R.string.show_positive, 12400.toBigDecimal(), incoming)
         pressBack()
         val borrowed = anna + 100
         dao.saveDebt(Debt(borrowed, (-12400).toBigDecimal(), anna, "Borrowed", today, recordedAsLoan = true))
         person()
-        checkBalance(R.string.debt_person_balance, "0", neutral)
+        checkBalance(R.string.debt_person_balance, 0.toBigDecimal(), neutral)
         pressBack()
         dao.saveDebt(Debt(borrowed + 1, (-2500).toBigDecimal(), anna, null, today, recordedAsLoan = true))
         person()
-        checkBalance(R.string.show_negative, "2 500", outgoing)
+        checkBalance(R.string.show_negative, 2500.toBigDecimal(), outgoing)
         capture("balance-debit")
-        remainingAmount(anna, "12 400")
+        remainingAmount(anna, 12400.toBigDecimal())
         checkFill("loanRemaining-$anna", incoming)
         capture("remaining-credit")
-        remainingAmount(borrowed, "12 400", R.string.debt_remaining_to_repay)
+        remainingAmount(borrowed, 12400.toBigDecimal(), R.string.debt_remaining_to_repay)
         checkFill("loanRemaining-$borrowed", outgoing)
         capture("remaining-debit")
     }
@@ -807,7 +809,7 @@ class BubbleDebtJourneyTest {
         compose.awaitTag("peopleList").performScrollToNode(hasTestTag("person-$euro"))
         compose.onNodeWithTag("person-$euro").performClick()
         compose.awaitTag("journalTab").assertIsSelected()
-        val adjustment = context.getString(R.string.opening_adjustment, "+" + MoneyDisplay.formatExact(opening, "EUR"), "EUR")
+        val adjustment = context.getString(R.string.opening_adjustment, opening.financeMoney("EUR", signed = true))
         text(adjustment).assertExists()
         compose.record(entry.id).assertTextContains(note).assertTextContains(LedgerDate.display(today)).performClick()
         compose.awaitTag("editButton").performClick()
@@ -832,8 +834,8 @@ class BubbleDebtJourneyTest {
         dao.updateDebt(dao.getAllDebtsById(anna).single().copy(sum = principal))
         dao.updateHuman(requireNotNull(dao.getHuman(anna)).copy(openingAdjustment = opening, sumDebt = opening + principal))
         person()
-        balance(MoneyDisplay.formatExact(opening + principal, "RUB"))
-        remainingAmount(anna, MoneyDisplay.formatExact(principal, "RUB"))
+        balance(opening + principal)
+        remainingAmount(anna, principal)
         compose.onNodeWithTag("personHistory").performScrollToNode(hasTestTag("repay-$anna"))
         compose.onNodeWithTag("repay-$anna").assertIsDisplayed().performClick()
         compose.awaitTag("repaymentFullButton").scrollIntoViewIfNeeded().performClick()
@@ -841,7 +843,7 @@ class BubbleDebtJourneyTest {
         compose.onNodeWithTag("repaymentSaveButton").performClick()
         compose.waitUntil(8000) { dao.getAllDebtsById(anna).size == 2 }
         compose.awaitTag("personHistory").performScrollToIndex(0)
-        balance(MoneyDisplay.formatExact(opening, "RUB"))
+        balance(opening)
         assertEquals(0, dao.getAllDebtsById(anna).single { it.repaymentOfId == anna }.sum.compareTo(-principal))
         fun manage(action: Int) {
             val trigger = hasContentDescription(context.getString(R.string.debt_manage)) and hasClickAction()

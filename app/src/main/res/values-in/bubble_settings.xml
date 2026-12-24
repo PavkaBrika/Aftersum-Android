@@ -1,5 +1,6 @@
 <resources>
     <string name="settings_theme">Tema</string>
+    <string name="settings_theme_preview">Pratinjau tema</string>
     <string name="settings_currency">Mata uang</string>
     <string name="settings_data_security">Data dan keamanan</string>
     <string name="pin_on">PIN aktif</string>

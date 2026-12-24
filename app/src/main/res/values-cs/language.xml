@@ -1,0 +1,7 @@
+<resources>
+    <string name="settings_language">Jazyk</string>
+    <string name="language_system">Jazyk systému</string>
+    <string name="search_language">Hledat jazyk</string>
+    <string name="no_matching_languages">Nenalezeny žádné odpovídající jazyky</string>
+    <string name="amount_ambiguous">Zadejte částku bez oddělovačů tisíců. Jako desetinný oddělovač použijte „%1$s“.</string>
+</resources>

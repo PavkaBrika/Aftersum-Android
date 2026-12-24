@@ -10,10 +10,9 @@ import org.mockito.Mockito
 import org.mockito.Mockito.anyString
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
-import java.text.DecimalFormat
+import java.util.Locale
 
 class GetAllDebtsSumUseCaseTest {
-    val decimalFormat = DecimalFormat("#,##0")
     val humanRepository = mock<HumanRepository>()
 
     @AfterEach
@@ -28,11 +27,8 @@ class GetAllDebtsSumUseCaseTest {
         `when`(humanRepository.getAllDebtsSum(currencyTestData)).thenReturn(debtsTestData)
 
         val useCase = GetAllDebtsSumUseCase(humanRepository = humanRepository)
-        val actual = useCase.execute(currencyTestData, "EUR")
-        val expected = Pair(
-            "+${decimalFormat.format(debtsTestData[0])} $currencyTestData",
-            "${decimalFormat.format(debtsTestData[1])} $currencyTestData"
-        )
+        val actual = useCase.execute(currencyTestData, "EUR", Locale.US)
+        val expected = Pair("+RUB\u00a0100", "-RUB\u00a0100")
         Assertions.assertEquals(expected, actual)
         Mockito.verify(humanRepository, Mockito.times(2)).getAllDebtsSum(currency = anyString())
     }
@@ -43,11 +39,8 @@ class GetAllDebtsSumUseCaseTest {
         val debtsTestData = listOf("100.0".toBigDecimal().stripTrailingZeros(), -"100.0".toBigDecimal().stripTrailingZeros())
         `when`(humanRepository.getAllDebtsSum(currencyTestData)).thenReturn(debtsTestData)
         val useCase = GetAllDebtsSumUseCase(humanRepository = humanRepository)
-        val actual = useCase.execute("RUB", currencyTestData)
-        val expected = Pair(
-            "+${decimalFormat.format(debtsTestData[0])} $currencyTestData",
-            "${decimalFormat.format(debtsTestData[1])} $currencyTestData"
-        )
+        val actual = useCase.execute("RUB", currencyTestData, Locale.US)
+        val expected = Pair("+EUR\u00a0100", "-EUR\u00a0100")
         Assertions.assertEquals(expected, actual)
         Mockito.verify(humanRepository, Mockito.times(2)).getAllDebtsSum(currency = anyString())
     }
@@ -67,19 +60,8 @@ class GetAllDebtsSumUseCaseTest {
 
         val useCase = GetAllDebtsSumUseCase(humanRepository = humanRepository)
         val actual =
-            useCase.execute(firstCurrencyTestData, secondCurrencyTestData)
-        val expected = Pair(
-            "+${decimalFormat.format(firstCurrencyDebtsTestData[0])} $firstCurrencyTestData\n+${
-                decimalFormat.format(
-                    secondCurrencyDebtsTestData[0]
-                )
-            } $secondCurrencyTestData",
-            "${decimalFormat.format(firstCurrencyDebtsTestData[1])} $firstCurrencyTestData\n${
-                decimalFormat.format(
-                    secondCurrencyDebtsTestData[1]
-                )
-            } $secondCurrencyTestData"
-        )
+            useCase.execute(firstCurrencyTestData, secondCurrencyTestData, Locale.US)
+        val expected = Pair("+EUR\u00a0100\n+RUB\u00a0200", "-EUR\u00a0100\n-RUB\u00a0200")
         Assertions.assertEquals(expected, actual)
         Mockito.verify(humanRepository, Mockito.times(2)).getAllDebtsSum(currency = anyString())
     }

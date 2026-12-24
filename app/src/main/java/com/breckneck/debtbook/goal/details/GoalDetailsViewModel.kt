@@ -1,5 +1,7 @@
 package com.breckneck.debtbook.goal.details
 
+import com.breckneck.debtbook.common.MoneyRegion
+import java.math.BigDecimal
 import com.breckneck.debtbook.reminders.*
 import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
@@ -60,7 +62,9 @@ enum class GoalMovementType(@param:StringRes val label: Int, @param:StringRes va
     OPENING_ADJUSTMENT(R.string.goal_opening_adjustment, R.string.goal_delete_adjustment),
 }
 
-data class GoalMovement(val id: Int?, val amount: String, val date: String?, val type: GoalMovementType)
+data class GoalMovement(val id: Int?, val value: BigDecimal, val currency: String, val date: String?, val type: GoalMovementType) {
+    val amount get() = value.formatGoalMoney(currency, showPlus = true)
+}
 
 sealed interface GoalDetailsEffect {
     data class BalanceChanged(val goal: Goal) : GoalDetailsEffect
@@ -110,15 +114,13 @@ class GoalDetailsViewModel @Inject constructor(
 
     fun changeAmount(text: String) = intent {
         val adjustment = state.adjustment?.takeIf { it.phase == GoalSheetPhase.READY } ?: return@intent
-        if (DecimalInput.isEditable(text, currentGoal.currency)) {
-            reduce { state.copy(adjustment = adjustment.copy(sumText = text, error = null)) }
-        }
+        reduce { state.copy(adjustment = adjustment.copy(sumText = text, error = null)) }
     }
 
     fun confirmAdjustment() = intent {
         val adjustment = state.adjustment?.takeIf { it.phase == GoalSheetPhase.READY } ?: return@intent
         val goal = currentGoal
-        val amount = DecimalInput.parse(adjustment.sumText, goal.currency)
+        val amount = DecimalInput.parse(adjustment.sumText, goal.currency, locale = MoneyRegion.locale)
         val error = when {
             amount == null || amount.signum() <= 0 -> GoalAdjustment.Error.INVALID_AMOUNT
             state.withdraw && amount > goal.savedSum -> GoalAdjustment.Error.EXCEEDS_BALANCE
@@ -248,7 +250,7 @@ class GoalDetailsViewModel @Inject constructor(
                 else -> GoalMovementType.WITHDRAWAL
             }
             add(GoalMovement(
-                row.id, row.sum.formatGoalMoney(goal.currency, showPlus = true, exact = true),
+                row.id, row.sum, goal.currency,
                 LedgerDate.fromDate(row.date), type,
             ))
         }
@@ -256,7 +258,8 @@ class GoalDetailsViewModel @Inject constructor(
             // Older goals stored this separately from movements, without an adjustment date.
             add(GoalMovement(
                 id = null,
-                amount = goal.openingAdjustment.formatGoalMoney(goal.currency, showPlus = true, exact = true),
+                value = goal.openingAdjustment,
+                currency = goal.currency,
                 date = null,
                 type = GoalMovementType.OPENING_ADJUSTMENT,
             ))

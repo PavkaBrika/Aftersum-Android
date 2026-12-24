@@ -79,7 +79,7 @@ internal fun BalanceFlowValue(
         val style = valueStyle.copy(fontFeatureSettings = "tnum")
         val amount = flow.amount
         if (amount == null) {
-            Text(flow.formattedAmount, style = style)
+            Text(flow.formattedAmount.text, style = style)
         } else {
             AnimatedAmount(amount, flow.formattedAmount, style = style, singleLine = singleLineAmount)
         }

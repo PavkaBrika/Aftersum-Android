@@ -1,0 +1,7 @@
+<resources>
+    <string name="settings_language">Taal</string>
+    <string name="language_system">Systeemtaal</string>
+    <string name="search_language">Taal zoeken</string>
+    <string name="no_matching_languages">Geen talen gevonden</string>
+    <string name="amount_ambiguous">Voer het bedrag in zonder scheidingsteken voor duizendtallen. Gebruik ‘%1$s’ als decimaalteken.</string>
+</resources>

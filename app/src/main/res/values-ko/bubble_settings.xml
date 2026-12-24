@@ -1,5 +1,6 @@
 <resources>
     <string name="settings_theme">테마</string>
+    <string name="settings_theme_preview">테마 미리보기</string>
     <string name="settings_currency">통화</string>
     <string name="settings_data_security">데이터 및 보안</string>
     <string name="pin_on">PIN 사용 중</string>

@@ -14,7 +14,7 @@ class GetFinanceCategoryNameInLocalLanguage {
 
     fun execute(category: FinanceCategory, context: Context): String {
         val preset = category.expensePreset() ?: return execute(category.name, category.state, context)
-        return context.getString(when (preset) {
+        return ContextCompat.getString(context, when (preset) {
             ExpensePreset.TRANSPORT -> R.string.preset_transport
             ExpensePreset.SHOPPING -> R.string.preset_shopping
             ExpensePreset.DINING -> R.string.preset_dining

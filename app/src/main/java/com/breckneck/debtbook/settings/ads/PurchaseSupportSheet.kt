@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.settings.ads
 
+import com.breckneck.debtbook.common.MoneyRegion
 import android.content.Context
 import android.content.Intent
 import androidx.annotation.StringRes
@@ -97,9 +98,9 @@ internal fun PurchaseSupportSheet(
     val timeInput = rememberTextFieldState()
     val orderNumber = editedOrder ?: order?.number.orEmpty()
     val amountText = editedAmount ?: order?.amountKopecks?.let {
-        DecimalInput.format(BigDecimal.valueOf(it.toLong(), 2), locale, "RUB")
+        DecimalInput.format(BigDecimal.valueOf(it.toLong(), 2), MoneyRegion.locale, "RUB")
     }.orEmpty()
-    val amount = DecimalInput.parse(amountText, "RUB")?.takeIf { it.signum() > 0 }
+    val amount = DecimalInput.parse(amountText, "RUB", locale = MoneyRegion.locale)?.takeIf { it.signum() > 0 }
     val date = supportDate(dateInput.text)
     val time = supportTime(timeInput.text)
     val invalidDate = date == null && (refund || dateInput.text.isNotEmpty())
@@ -128,7 +129,7 @@ internal fun PurchaseSupportSheet(
                 textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
                 onValueChange = {
                     val normalized = DecimalInput.normalize(it)
-                    if (DecimalInput.isEditable(normalized, "RUB")) editedAmount = normalized
+                    editedAmount = normalized
                 },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.remove_ads_support_amount)) },

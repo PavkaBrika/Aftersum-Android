@@ -33,7 +33,8 @@ internal fun bubbleRootTitleStyle() = MaterialTheme.typography.headlineLarge.cop
 @Composable
 internal fun BubbleRootTitle(title: String, modifier: Modifier = Modifier, fitWidth: Boolean = false) {
     Box(modifier.heightIn(min = bubbleRootTitleMinHeight), contentAlignment = Alignment.CenterStart) {
-        Text(title, Modifier.testTag("bubbleRootTitle").semantics { heading() },
+        // Fallback fonts can underestimate the intrinsic width of a shaped word.
+        Text(title, Modifier.fillMaxWidth().testTag("bubbleRootTitle").semantics { heading() },
             color = bubbleColors().ink, style = bubbleRootTitleStyle(),
             maxLines = if (fitWidth) 1 else Int.MAX_VALUE,
             autoSize = if (fitWidth) TextAutoSize.StepBased(16.sp, 32.sp) else null,

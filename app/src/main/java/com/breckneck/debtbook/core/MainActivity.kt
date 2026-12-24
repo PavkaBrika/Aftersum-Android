@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.core
 
+import com.breckneck.debtbook.common.MoneyRegion
 import com.breckneck.debtbook.reminders.*
 import android.Manifest
 import android.content.ActivityNotFoundException
@@ -27,6 +28,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
+import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -197,6 +199,7 @@ class MainActivity : AppCompatActivity() {
         if (intent.action == ExpenseShortcut.ACTION && savedInstanceState?.getBoolean(SHORTCUT_HANDLED) == true) {
             intent.action = null
         }
+        darkTheme = isNightMode()
         enableBubbleEdgeToEdge()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             splashScreen.setOnExitAnimationListener { splash ->
@@ -319,6 +322,27 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    internal var darkTheme by mutableStateOf(false)
+        private set
+
+    private fun isNightMode() =
+        resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // AppCompat applies overrides directly to the activity. Read the resolved mode after super.
+        val dark = isNightMode()
+        if (darkTheme == dark) return
+        darkTheme = dark
+        enableBubbleEdgeToEdge()
+        if (interstitialAdLoader != null && interstitialAttempt == null) {
+            loads.cancel()
+            interstitialAdLoader?.cancelLoading()
+            destroyInterstitialAd()
+            loads.request()
+        }
+    }
+
     internal suspend fun awaitWelcomeSplash() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || launchSplashDismissed.isCompleted) return
         welcomeFrameCommitted.await()
@@ -355,8 +379,20 @@ class MainActivity : AppCompatActivity() {
         emergencyNotice.refresh()
     }
 
+    override fun onLocalesChanged(locales: LocaleListCompat) {
+        super.onLocalesChanged(locales)
+        // Before Android 13 AppCompat updates the Activity resources without notifying the view tree.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            val decor = window.peekDecorView() ?: return
+            val configuration = resources.configuration
+            decor.layoutDirection = configuration.layoutDirection
+            decor.dispatchConfigurationChanged(configuration)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
+        MoneyRegion.refresh(this)
         DebtReminders.get(this).refresh()
         habitReminders.refresh()
         if (removeAdsPurchase.available && navController?.currentDestination?.isScreen<RemoveAds>() != true) {
@@ -835,8 +871,6 @@ class MainActivity : AppCompatActivity() {
     private fun requestAd(request: AdLoads.Request) {
         val loader = checkNotNull(interstitialAdLoader)
         val id = if (BuildConfig.DEBUG) "demo-interstitial-yandex" else "R-M-1753297-2"
-        // AppCompat applies the user's theme to the activity, which can differ from the device.
-        val darkTheme = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         loader.loadAd(yandexAdRequest(id, darkTheme), object : InterstitialAdLoadListener {
             override fun onAdLoaded(interstitialAd: InterstitialAd) {
                 if (request.loaded()) this@MainActivity.interstitialAd = interstitialAd

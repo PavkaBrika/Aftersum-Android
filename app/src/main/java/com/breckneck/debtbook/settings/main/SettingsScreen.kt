@@ -48,7 +48,6 @@ import com.breckneck.debtbook.BuildConfig
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.EntryAction
 import com.breckneck.debtbook.app.EntryAnalytics
-import com.breckneck.debtbook.settings.ads.adActionExposure
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.ui.components.BubbleRootTitle
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
@@ -74,6 +73,7 @@ internal fun SettingsScreen(
     onAppSecurity: () -> Unit,
     onDefaultCurrency: () -> Unit,
     onAppearance: () -> Unit,
+    onLanguage: () -> Unit,
     onRemoveAds: (() -> Unit)?,
     devMenuRow: (@Composable () -> Unit)?,
     adRemovalPrice: Int? = null,
@@ -97,7 +97,7 @@ internal fun SettingsScreen(
                 SettingsAdOffer(
                     priceKopecks = adRemovalPrice,
                     onClick = onRemoveAds,
-                    modifier = Modifier.adActionExposure(analytics, EntryAction.OPEN_AD_REMOVAL, tabVisit),
+                    modifier = Modifier.settingsActionExposure(analytics, EntryAction.OPEN_AD_REMOVAL, tabVisit),
                 )
                 Spacer(Modifier.height(20.dp))
             }
@@ -131,12 +131,22 @@ internal fun SettingsScreen(
                             )
                         }
                     }
-                    Box(Modifier.padding(start = SectionInset, end = SectionInset, bottom = if (adManagement != null) 12.dp else SectionInset)) {
+                    Column(
+                        Modifier.padding(start = SectionInset, end = SectionInset, bottom = if (adManagement != null) 12.dp else SectionInset),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
                         WideSettingsTile(
                             stringResource(R.string.reminders_title),
                             stringResource(R.string.settings_reminders_detail),
                             R.drawable.settings_reminders,
                             onReminders,
+                        )
+                        WideSettingsTile(
+                            stringResource(R.string.settings_language),
+                            currentLanguageLabel(),
+                            R.drawable.settings_language,
+                            onLanguage,
+                            Modifier.settingsActionExposure(analytics, EntryAction.OPEN_LANGUAGE, tabVisit),
                         )
                     }
                     if (adManagement != null) {
@@ -273,9 +283,9 @@ private fun CompactTileContent(title: String, value: String, art: Int) {
 }
 
 @Composable
-private fun WideSettingsTile(title: String, value: String, art: Int, onClick: () -> Unit) {
+private fun WideSettingsTile(title: String, value: String, art: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val artWidth = if (LocalDensity.current.fontScale > 1.3f) 78.dp else 108.dp
-    SettingsTile(onClick, Modifier.fillMaxWidth()) {
+    SettingsTile(onClick, modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().heightIn(min = 92.dp), verticalAlignment = Alignment.CenterVertically) {
             TileText(title, value, Modifier.weight(1f).padding(start = 15.dp, top = 14.dp, bottom = 14.dp))
             AsyncImage(art, null, Modifier.align(Alignment.Bottom).size(artWidth, artWidth * (5f / 6f)))

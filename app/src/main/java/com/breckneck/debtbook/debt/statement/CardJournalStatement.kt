@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.debt.statement
 
+import com.breckneck.debtbook.common.MoneyRegion
 import android.content.res.Resources
 import androidx.core.os.ConfigurationCompat
 import com.breckneck.debtbook.R
@@ -32,7 +33,7 @@ internal fun formatCardJournalStatement(
     for ((index, row) in statement.movements.withIndex()) {
         if (index > 0 || hasAdjustment) appendLine().appendLine()
         append(LedgerDate.display(row.day, dateLocale).statementPart(locale)).append(" · ")
-            .append(row.effectiveAmount.statementMoney(currency, locale, signed = true).statementPart(locale))
+            .append(row.effectiveAmount.statementMoney(currency, MoneyRegion.locale, signed = true).statementPart(locale))
         for (line in row.statementDescription(resources, currency, dateLocale)) appendLine().append(line)
     }
 }
@@ -40,17 +41,16 @@ internal fun formatCardJournalStatement(
 internal fun JournalMovement.statementDescription(resources: Resources, currency: String, dateLocale: Locale): List<String> = buildList {
     val movement = this@statementDescription
     if (movement is JournalMovement.Debt && kind != JournalKind.EARLY) {
-        val locale = resources.statementLocale()
         add(resources.getString(movement.row.historyTitle()))
         if (kind == JournalKind.LOAN) {
             movement.loan?.let {
-                add(resources.getString(R.string.debt_remaining, MoneyDisplay.formatExact(it.remaining, currency, locale), currency))
+                add(resources.getString(R.string.debt_remaining, it.remaining.statementMoney(currency, MoneyRegion.locale)))
             }
         }
         if (kind == JournalKind.REPAYMENT) {
             movement.loan?.original?.let { original ->
-                add(resources.getString(R.string.repayment_context, MoneyDisplay.formatExact(original.sum.abs(), currency, locale),
-                    currency, LedgerDate.display(original.date, dateLocale)))
+                add(resources.getString(R.string.repayment_context, original.sum.abs().statementMoney(currency, MoneyRegion.locale),
+                     LedgerDate.display(original.date, dateLocale)))
                 original.info?.takeIf { it.isNotBlank() }?.let(::add)
             }
         }
@@ -64,15 +64,11 @@ internal fun String.statementPart(locale: Locale): String =
 
 internal fun Resources.statementLocale(): Locale = ConfigurationCompat.getLocales(configuration)[0] ?: Locale.getDefault()
 
-internal fun BigDecimal.statementMoney(currency: String, locale: Locale, signed: Boolean = false): String {
-    val sign = if (signed && signum() > 0) "+" else ""
-    return "$sign${MoneyDisplay.formatExact(this, currency, locale)} $currency"
-}
+internal fun BigDecimal.statementMoney(currency: String, locale: Locale, signed: Boolean = false): String =
+    MoneyDisplay.withCode(this, currency, locale, signed)
 
-internal fun Resources.openingAdjustmentLabel(amount: BigDecimal, currency: String): String {
-    val signed = MoneyDisplay.formatExact(amount, currency, statementLocale())
-    return getString(R.string.opening_adjustment, if (amount.signum() > 0) "+$signed" else signed, currency)
-}
+internal fun Resources.openingAdjustmentLabel(amount: BigDecimal, currency: String): String =
+    getString(R.string.opening_adjustment, amount.statementMoney(currency, MoneyRegion.locale, signed = true))
 
 internal fun CardStatement.balanceLabel(resources: Resources, currency: String): String {
     val label = when (balance.signum()) {
@@ -80,5 +76,5 @@ internal fun CardStatement.balanceLabel(resources: Resources, currency: String):
         -1 -> R.string.statement_i_owe
         else -> R.string.statement_even
     }
-    return resources.getString(label, balance.abs().statementMoney(currency, resources.statementLocale()))
+    return resources.getString(label, balance.abs().statementMoney(currency, MoneyRegion.locale))
 }

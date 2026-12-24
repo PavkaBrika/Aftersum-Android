@@ -31,6 +31,7 @@ internal enum class EntryScreen(val eventValue: String) {
     LIMIT_DELETE("limit_delete"),
     FINANCE_FORM("finance_form"),
     SETTINGS("settings"),
+    LANGUAGE("language"),
     DEV_MENU("dev_menu"),
     QUICK_ENTRY("finance_quick_entry"),
 }
@@ -99,6 +100,13 @@ internal enum class EntryAction(val eventValue: String, val screen: EntryScreen 
     CLOSE("close"),
     SAVE("save"),
     SAVE_ANOTHER("save_and_add_another", EntryScreen.FINANCE_FORM),
+    OPEN_LANGUAGE("open_language", EntryScreen.SETTINGS),
+    SELECT_LANGUAGE("select_language", EntryScreen.LANGUAGE),
+    USE_SYSTEM_LANGUAGE("use_system_language", EntryScreen.LANGUAGE),
+    OPEN_LANGUAGE_SEARCH("open_search", EntryScreen.LANGUAGE),
+    CLEAR_LANGUAGE_SEARCH("clear_search", EntryScreen.LANGUAGE),
+    CLOSE_LANGUAGE_SEARCH("close", EntryScreen.LANGUAGE),
+    LANGUAGE_BACK("back", EntryScreen.LANGUAGE),
     OPEN_AD_REMOVAL("open_ad_removal", EntryScreen.SETTINGS),
     TOGGLE_MAX_AD_STAGE("toggle_max_ad_stage", EntryScreen.DEV_MENU),
     ;

@@ -327,11 +327,9 @@ private fun GoalDetailsPreview() {
         goalId = 1,
         name = "Trip",
         photoPath = null,
-        savedAmount = "36,000 ₽",
-        totalAmount = "90,000 ₽",
+        totalValue = 90000.toBigDecimal(),
         currency = "RUB",
         isReached = false,
-        remainingAmount = "54,000 ₽",
         deadline = "2027-03-01",
         creationDate = "2026-10-01",
         isOverdue = false,
@@ -342,7 +340,7 @@ private fun GoalDetailsPreview() {
     DebtBookTheme {
         GoalDetailsContent(
             goal = goal,
-            state = GoalDetailsState(history = listOf(GoalMovement(1, "+8,500 ₽", "2026-11-17", GoalMovementType.DEPOSIT))),
+            state = GoalDetailsState(history = listOf(GoalMovement(1, 8500.toBigDecimal(), "RUB", "2026-11-17", GoalMovementType.DEPOSIT))),
             onBack = {}, onAdd = {}, onSubtract = {}, onEdit = {}, onDelete = {}, onDeleteDeposit = {}, onRetry = {},
             onCalculateContribution = {},
         )

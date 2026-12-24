@@ -1,5 +1,7 @@
 package com.breckneck.debtbook.debt.details
 
+import com.breckneck.debtbook.common.MoneyRegion
+import com.breckneck.debtbook.core.ui.components.ambiguousAmountMessage
 import android.os.SystemClock
 import android.view.ViewConfiguration
 import androidx.compose.foundation.layout.Arrangement
@@ -55,7 +57,6 @@ import com.breckneck.debtbook.core.ui.theme.spacing
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.util.DecimalInput
-import com.breckneck.deptbook.domain.util.MoneyDisplay
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
@@ -75,6 +76,7 @@ internal fun RepaymentSheet(vm: DebtDetailsViewModel, debt: DebtDomain, original
         remaining = remaining,
         originalDebtLabel = LocalContext.current.originalDebtLabel(original, currency),
         paymentDay = debt.date.takeIf { debt.repaymentOfId != null },
+        previousPayment = debt.sum.abs().takeIf { debt.repaymentOfId != null },
         error = error,
         busy = busy,
         saved = saved,
@@ -100,6 +102,7 @@ internal fun RepaymentEntrySheet(
     busy: Boolean = false,
     canSubmit: Boolean = true,
     paymentDay: String? = null,
+    previousPayment: BigDecimal? = null,
 ) {
     val editing = paymentDay != null
     val title = stringResource(if (editing) R.string.repayment_edit_amount else R.string.debt_repay)
@@ -108,18 +111,18 @@ internal fun RepaymentEntrySheet(
     val ready = interactive && canSubmit
     val scope = rememberCoroutineScope()
     val closeStartedAt = remember(saved) { SystemClock.uptimeMillis() }
-    val rest = MoneyDisplay.formatExact(remaining, currency)
+    val rest = remaining.financeMoney(currency)
     val spacing = MaterialTheme.spacing
     val colors = bubbleColors()
     val errorText = when (error) {
         RepaymentError.INVALID_AMOUNT -> stringResource(R.string.repayment_invalid)
         RepaymentError.EXCEEDS_REMAINING -> stringResource(
-            if (editing) R.string.repayment_edit_over else R.string.repayment_over, rest, currency,
+            if (editing) R.string.repayment_edit_over else R.string.repayment_over, rest,
         )
         RepaymentError.SAVE_FAILED -> stringResource(R.string.repayment_save_failed)
         null -> null
     }
-    val inputError = errorText?.takeUnless { error == RepaymentError.SAVE_FAILED }
+    val inputError = ambiguousAmountMessage(amount, currency, remaining, previousPayment) ?: errorText?.takeUnless { error == RepaymentError.SAVE_FAILED }
 
     DebtBookBottomSheet(
         onDismiss = {
@@ -204,12 +207,12 @@ internal fun RepaymentEntrySheet(
                 )
                 if (!editing && remaining.signum() > 0) {
                     TextButton(
-                        onClick = { onAmountChange(DecimalInput.format(remaining, currency = currency)) },
+                        onClick = { onAmountChange(DecimalInput.format(remaining, currency = currency, locale = MoneyRegion.locale)) },
                         enabled = ready,
                         modifier = Modifier.testTag("repaymentFullButton"),
                     ) { Text(stringResource(R.string.repayment_full)) }
                 }
-                val entered = DecimalInput.parse(amount, currency, previous = remaining)
+                val entered = DecimalInput.resolve(amount, currency, remaining, MoneyRegion.locale, previousPayment).amount
                 if (entered != null && repaymentValidationError(entered, remaining) == null) {
                     Text(stringResource(R.string.debt_after_repayment, (remaining - entered).financeMoney(currency)), color = colors.muted)
                 }

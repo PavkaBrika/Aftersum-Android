@@ -1,5 +1,6 @@
 <resources>
     <string name="settings_theme">थीम</string>
+    <string name="settings_theme_preview">थीम की झलक</string>
     <string name="settings_currency">मुद्रा</string>
     <string name="settings_data_security">डेटा और सुरक्षा</string>
     <string name="pin_on">पिन चालू</string>

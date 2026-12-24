@@ -1,17 +1,16 @@
 package com.breckneck.debtbook.debt.reminders
 
-import androidx.compose.ui.test.*
-import com.breckneck.debtbook.debt.awaitTag
 import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
 import android.os.ParcelFileDescriptor.AutoCloseInputStream
 import android.provider.Settings
 import android.view.KeyEvent
+import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
@@ -20,8 +19,10 @@ import androidx.test.runner.lifecycle.Stage
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.auth.AuthSession
 import com.breckneck.debtbook.auth.PinCodeStore
-import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.debt.awaitTag
+import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.testing.markIntroComplete
 import com.breckneck.deptbook.domain.util.CRYPTO_FILE_NAME
 import com.breckneck.deptbook.domain.util.DebtReminderPolicy
@@ -31,10 +32,9 @@ import entity.Human
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
+import util.DeviceCurrency
 import java.io.File
 import java.math.BigDecimal
-import java.text.DecimalFormatSymbols
-import util.DeviceCurrency
 
 class ReminderPinNavigationTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -106,7 +106,7 @@ class ReminderPinNavigationTest {
                 assertFalse(AuthSession.isUnlocked)
                 "1234".forEach { compose.onNodeWithText(it.toString()).performClick() }
                 compose.waitUntil(15000) { AuthSession.isUnlocked }
-                val amount = "10${DecimalFormatSymbols().decimalSeparator}50 $currency"
+                val amount = BigDecimal("10.5").financeMoney(currency) + " · "
                 compose.waitUntil(15_000) {
                     compose.onAllNodesWithText(amount, substring = true)
                         .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()

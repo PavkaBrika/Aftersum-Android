@@ -1,5 +1,9 @@
 package com.breckneck.debtbook.core.navigation
 
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
+import com.breckneck.debtbook.settings.main.LanguageScreen
+import com.breckneck.debtbook.app.EntryScreen
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings as DeviceSettings
@@ -93,6 +97,12 @@ internal fun NavGraphBuilder.settingsDestinations(
                 onAppSecurity = { openFromUser(AppSecurity, activity) },
                 onDefaultCurrency = { openFromUser(DefaultCurrency, activity) },
                 onAppearance = { openFromUser(Appearance, activity) },
+                onLanguage = {
+                    if (isCurrent) {
+                        activity.entryAnalytics.actionPressed(EntryAction.OPEN_LANGUAGE)
+                        openFromUser(Language, activity)
+                    }
+                },
                 onRemoveAds = if (activity.removeAdsPurchase.available) ({
                     if (isCurrent) {
                         if (!adRemovalPurchased) activity.entryAnalytics.actionPressed(EntryAction.OPEN_AD_REMOVAL)
@@ -233,12 +243,42 @@ internal fun NavGraphBuilder.settingsDestinations(
         )
     }
 
+    destination<Language>(nav) {
+        val active = LocalRouteActive.current && isResumed()
+        if (active) {
+            WhileResumed {
+                if (isCurrent && entry.savedStateHandle.get<Boolean>("languageShown") != true) {
+                    entry.savedStateHandle["languageShown"] = true
+                    activity.entryAnalytics.screenShown(EntryScreen.LANGUAGE)
+                }
+            }
+        }
+        LanguageScreen(
+            hostInsets = insets(),
+            active = active,
+            analytics = activity.entryAnalytics,
+            onBack = {
+                if (isCurrent) {
+                    activity.entryAnalytics.actionPressed(EntryAction.LANGUAGE_BACK)
+                    back()
+                }
+            },
+            onSelect = { tag ->
+                if (isCurrent) {
+                    val action = if (tag.isEmpty()) EntryAction.USE_SYSTEM_LANGUAGE else EntryAction.SELECT_LANGUAGE
+                    activity.entryAnalytics.actionPressed(action)
+                    activity.startTickVibration()
+                    AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+                }
+            },
+        )
+    }
+
     destination<Appearance>(nav) {
         val vm = hiltViewModel<SettingsViewModel>(entry)
         val theme by vm.appTheme.observeAsState()
         AppearanceScreen(AppTheme.fromPreference(theme), insets(), ::back) { selection ->
             if (isCurrent) {
-                activity.startTickVibration()
                 vm.setAppTheme(selection.name)
                 main.getAppTheme()
             }
