@@ -28,6 +28,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
+import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -354,6 +355,17 @@ class MainActivity : AppCompatActivity() {
         habitReminders.visit()
         updateAds()
         emergencyNotice.refresh()
+    }
+
+    override fun onLocalesChanged(locales: LocaleListCompat) {
+        super.onLocalesChanged(locales)
+        // Before Android 13 AppCompat updates the Activity resources without notifying the view tree.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            val decor = window.peekDecorView() ?: return
+            val configuration = resources.configuration
+            decor.layoutDirection = configuration.layoutDirection
+            decor.dispatchConfigurationChanged(configuration)
+        }
     }
 
     override fun onResume() {
