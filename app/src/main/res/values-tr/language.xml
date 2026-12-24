@@ -1,0 +1,7 @@
+<resources>
+    <string name="settings_language">Dil</string>
+    <string name="language_system">Sistem dili</string>
+    <string name="search_language">Dil ara</string>
+    <string name="no_matching_languages">Eşleşen dil bulunamadı</string>
+    <string name="amount_ambiguous">Tutarı binlik ayırıcı olmadan girin. Ondalık ayırıcı olarak %1$s kullanın.</string>
+</resources>

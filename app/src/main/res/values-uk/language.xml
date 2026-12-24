@@ -1,0 +1,7 @@
+<resources>
+    <string name="settings_language">Мова</string>
+    <string name="language_system">Як у системі</string>
+    <string name="search_language">Пошук мови</string>
+    <string name="no_matching_languages">Мов не знайдено</string>
+    <string name="amount_ambiguous">Введіть суму без розділювачів розрядів. Для дробової частини використовуйте знак «%1$s».</string>
+</resources>

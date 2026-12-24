@@ -21,13 +21,13 @@ import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.details.FinanceDetailsViewModel
-import com.breckneck.debtbook.finance.financeMoney
+import com.breckneck.debtbook.finance.localizedName
 import com.breckneck.debtbook.finance.main.EmptyFinancePeriod
 import com.breckneck.debtbook.finance.main.FinancePeriod
 import com.breckneck.debtbook.finance.main.FinancePeriodControls
 import com.breckneck.debtbook.finance.main.FinancePeriodSheet
 import com.breckneck.debtbook.finance.main.financeDays
-import com.breckneck.debtbook.finance.localizedName
+import com.breckneck.debtbook.finance.moneyLabel
 import com.breckneck.debtbook.finance.util.GetFinanceCategoryNameInLocalLanguage
 import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.util.*
@@ -105,7 +105,7 @@ internal fun FinanceDetailsScreen(
                     if (history.loading || history.loadFailed) {
                         Text("…", style = style)
                     } else {
-                        AnimatedAmount(operations.total, operations.total.financeMoney(vm.currency), style = style)
+                        AnimatedAmount(operations.total, operations.total.moneyLabel(vm.currency), style = style)
                     }
                 }
             }

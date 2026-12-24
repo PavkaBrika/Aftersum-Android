@@ -4,6 +4,6 @@
     <string name="no_open_debts">कोई उधार बाकी नहीं</string>
     <string name="no_settled_debts">कोई उधार चुकाया नहीं गया</string>
     <string name="journal_no_matching_entries">जर्नल में मेल नहीं मिला</string>
-    <string name="opening_adjustment">शुरुआती शेष का समायोजन · %1$s %2$s</string>
+    <string name="opening_adjustment">शुरुआती शेष का समायोजन · %1$s</string>
     <string name="journal_entry_delete_question">जर्नल की प्रविष्टि मिटाएँ?</string>
 </resources>

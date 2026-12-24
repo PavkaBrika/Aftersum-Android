@@ -1,5 +1,11 @@
 package com.breckneck.debtbook.app
 
+import android.content.BroadcastReceiver
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
+import android.content.res.Configuration
+import com.breckneck.debtbook.common.MoneyRegion
 import android.app.Application
 import android.content.Context
 import android.util.Log
@@ -29,6 +35,11 @@ class App: Application() {
 
     override fun onCreate() {
         super.onCreate()
+        MoneyRegion.refresh(this)
+        // With an app language override, the visible Activity can keep its configuration.
+        ContextCompat.registerReceiver(this, object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) = MoneyRegion.refresh(context)
+        }, IntentFilter(Intent.ACTION_LOCALE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
 
         com.breckneck.debtbook.debt.reminders.DebtReminders.get(this).start()
         com.breckneck.debtbook.reminders.HabitReminders.get(this).start()
@@ -42,6 +53,11 @@ class App: Application() {
                 Log.w("AppMetrica", "Unable to initialize analytics")
             }
         }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        MoneyRegion.refresh(this)
     }
 
     internal fun setTestAdsEnabled(enabled: Boolean) {

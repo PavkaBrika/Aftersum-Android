@@ -32,6 +32,7 @@ import com.breckneck.debtbook.finance.details.screen.FinanceEntrySheet
 import com.breckneck.debtbook.finance.main.FinancePeriod
 import com.breckneck.debtbook.finance.main.FinancePeriodLabel
 import com.breckneck.debtbook.finance.main.financeDays
+import com.breckneck.debtbook.finance.moneyLabel
 import com.breckneck.deptbook.domain.model.ExpenseLimit
 import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.model.FinanceCategory
@@ -225,7 +226,7 @@ private fun LazyListScope.limitDetails(
             else bubbleBalancePalette()
         BubbleBalanceCard(
             title = stringResource(if (over) R.string.limit_excess else R.string.limit_remaining),
-            balance = row.remaining.abs().financeMoney(code), balanceValue = row.remaining.abs(), palette = palette,
+            balance = row.remaining.abs().moneyLabel(code), balanceValue = row.remaining.abs(), palette = palette,
         ) {
             Text(stringResource(R.string.limit_progress, row.spent.financeMoney(code), row.limit.amount.financeMoney(code)),
                 color = palette.content)

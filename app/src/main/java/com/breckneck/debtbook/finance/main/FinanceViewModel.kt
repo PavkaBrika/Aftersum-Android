@@ -15,7 +15,7 @@ import com.breckneck.deptbook.domain.usecase.FinanceCategory.GetAllCategoriesWit
 import com.breckneck.deptbook.domain.usecase.Settings.GetDefaultCurrency
 import com.breckneck.deptbook.domain.usecase.Settings.GetFinanceCurrency
 import com.breckneck.deptbook.domain.usecase.Settings.SetFinanceCurrency
-import com.breckneck.deptbook.domain.util.DecimalInput
+import com.breckneck.deptbook.domain.util.MoneyPolicy
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -125,7 +125,7 @@ internal fun frequentCategories(
                     .sortedWith(compareByDescending<BigDecimal> { sums.getValue(it).size }
                         .thenByDescending { sums.getValue(it).maxOf(Finance::id) })
                     // Never round a legacy amount to make it fit a new entry.
-                    .filter { DecimalInput.parse(it.toPlainString(), key.first) != null }
+                    .filter { MoneyPolicy.parse(it.toPlainString(), key.first) != null }
                     .take(3).toList()
             },
         )

@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.goal.create
 
+import com.breckneck.debtbook.common.MoneyRegion
 import java.math.BigDecimal
 import com.breckneck.deptbook.domain.util.compareTo
 
@@ -18,7 +19,7 @@ object CreateGoalsFormValidation {
         if (name.isEmpty()) NameError.EMPTY else null
 
     fun validateSum(sumText: String, currency: String = "USD", previous: BigDecimal? = null): Pair<BigDecimal?, SumError?> {
-        val sumDouble = DecimalInput.parse(sumText, currency, previous)
+        val sumDouble = DecimalInput.parse(sumText, currency, previous, locale = MoneyRegion.locale)
         val error = when {
             sumText.isEmpty() || sumDouble == null -> SumError.INVALID
             sumDouble < 0 -> SumError.NEGATIVE
@@ -34,7 +35,7 @@ object CreateGoalsFormValidation {
         currency: String = "USD",
     ): Pair<BigDecimal?, SavedSumError?> {
         if (savedSumText.isEmpty()) return Pair(BigDecimal.ZERO, null)
-        val parsed = DecimalInput.parse(savedSumText, currency) ?: return Pair(BigDecimal.ZERO, SavedSumError.INVALID)
+        val parsed = DecimalInput.parse(savedSumText, currency, locale = MoneyRegion.locale) ?: return Pair(BigDecimal.ZERO, SavedSumError.INVALID)
         if (parsed < 0) return Pair(BigDecimal.ZERO, SavedSumError.NEGATIVE)
         if (sumDouble != null && parsed >= sumDouble) {
             return Pair(BigDecimal.ZERO, SavedSumError.GREATER_THAN_SUM)

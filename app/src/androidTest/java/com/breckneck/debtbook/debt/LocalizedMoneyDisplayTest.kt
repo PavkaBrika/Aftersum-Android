@@ -28,7 +28,7 @@ class LocalizedMoneyDisplayTest {
         val amount = "123456789.12".toBigDecimal()
         val paint = TextPaint().apply { textSize = 24f }
         val lines = listOf(
-            MoneyDisplay.format(amount, "USD", locale) + "\u00a0$",
+            MoneyDisplay.withSymbol(amount, "USD", locale),
             ar.getString(R.string.statement_you_owe, amount.statementMoney("USD", locale)),
             (-amount).statementMoney("USD", locale, signed = true).statementPart(locale),
         )
@@ -42,6 +42,27 @@ class LocalizedMoneyDisplayTest {
             val positions = listOf(1, 4, 7, 10).map { layout.getPrimaryHorizontal(digits[it]) }
             assertTrue("$text $positions", positions.zipWithNext().all { (a, b) -> a < b })
         }
+    }
+
+    @Test fun regionalMoneyAcrossStoreMarkets() {
+        val markets = "ru-RU/RUB en-US/USD de-DE/EUR fr-FR/EUR es-ES/EUR es-MX/MXN pt-BR/BRL pt-PT/EUR tr-TR/TRY kk-KZ/KZT uk-UA/UAH pl-PL/PLN it-IT/EUR id-ID/IDR hi-IN/INR vi-VN/VND ja-JP/JPY ko-KR/KRW nl-NL/EUR sv-SE/SEK nb-NO/NOK da-DK/DKK fi-FI/EUR cs-CZ/CZK ar-AE-u-nu-arab/AED zh-Hant-TW/TWD"
+        for (market in markets.split(' ')) {
+            val (tag, code) = market.split('/')
+            val locale = Locale.forLanguageTag(tag)
+            val amount = "1234567.5".toBigDecimal()
+            val text = MoneyDisplay.withSymbol(amount, code, locale, signed = true)
+            val exact = MoneyDisplay.withCode(amount, code, locale)
+            android.util.Log.i("RegionalMoney", "$market $text | $exact")
+            assertTrue("$market $exact", code in exact)
+            assertEquals(1, text.count { it == '+' })
+            assertEquals(if (code == "JPY") 7 else 9, text.count(Char::isDigit))
+            assertTrue(text, text.none { it == ' ' })
+        }
+        assertEquals("+$1,216", MoneyDisplay.withSymbol(1216.toBigDecimal(), "USD", Locale.US, signed = true))
+        assertEquals("-$18", MoneyDisplay.withSymbol((-18).toBigDecimal(), "USD", Locale.US, signed = true))
+        assertEquals("1.216,52\u00a0€", MoneyDisplay.withSymbol("1216.52".toBigDecimal(), "EUR", Locale.GERMANY))
+        assertTrue("OLD" in MoneyDisplay.withSymbol(10.toBigDecimal(), "OLD", Locale.US))
+        assertTrue(MoneyDisplay.withSymbol("0.00001".toBigDecimal(), "USD", Locale.US, exact = true).endsWith("0.00001"))
     }
 
     @Test fun legacyBackupWarningNamesTheCurrencyAndPhoneTimeZone() {

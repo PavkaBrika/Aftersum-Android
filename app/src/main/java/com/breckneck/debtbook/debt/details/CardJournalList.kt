@@ -14,15 +14,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.Notes
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -37,8 +37,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.ui.components.AnimatedAmount
 import com.breckneck.debtbook.core.ui.components.BubbleGroupedRow
 import com.breckneck.debtbook.core.ui.components.BubbleListRow
@@ -48,11 +48,12 @@ import com.breckneck.debtbook.core.ui.theme.bubbleAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.debt.main.signedMoney
+import com.breckneck.debtbook.finance.financeMoney
+import com.breckneck.debtbook.finance.moneyLabel
 import com.breckneck.deptbook.domain.model.CardJournal
 import com.breckneck.deptbook.domain.model.JournalKind
 import com.breckneck.deptbook.domain.model.JournalMovement
 import com.breckneck.deptbook.domain.model.JournalSort
-import com.breckneck.deptbook.domain.util.MoneyDisplay
 
 @Composable
 internal fun CardJournalList(
@@ -83,7 +84,7 @@ internal fun CardJournalList(
                             style = MaterialTheme.typography.labelLarge)
                     }
                     val balance = journal.displayBalance
-                    AnimatedAmount(balance, balance.signedMoney(currency),
+                    AnimatedAmount(balance, balance.moneyLabel(currency, signed = true),
                         style = MaterialTheme.typography.displaySmall.bubbleAmount())
                 }
             }
@@ -158,7 +159,7 @@ private fun JournalMovementRow(row: JournalMovement, currency: String, enabled: 
         JournalKind.LOAN -> listOfNotNull(
             type.takeIf { note != null },
             debt?.loan?.let { stringResource(R.string.debt_remaining,
-                MoneyDisplay.formatExact(it.remaining, currency), currency) },
+                it.remaining.financeMoney(currency)) },
             debt?.row?.dueDay?.let { "${stringResource(R.string.debt_deadline)} ${regionalDate(it)}" },
         ).joinToString(" · ")
         JournalKind.REPAYMENT -> listOfNotNull(debt?.loan?.original?.info, note).joinToString(" · ")

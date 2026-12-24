@@ -107,6 +107,7 @@ internal data class Currencies(
 
 @Serializable internal data object DefaultCurrency
 @Serializable internal data object Appearance
+@Serializable internal data object Language
 @Serializable internal data class RemoveAdsPaywall(val placement: PaywallPlacement)
 @Serializable internal data class RemoveAds(
     val reason: PurchaseScreenReason = PurchaseScreenReason.Settings,

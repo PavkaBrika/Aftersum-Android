@@ -5,12 +5,12 @@
     <string name="debt_borrowed">اقترضت</string>
     <string name="debt_remaining_to_receive">باقٍ لي</string>
     <string name="debt_remaining_to_repay">باقٍ عليّ</string>
-    <string name="debt_remaining">المتبقي: \u2066%1$s %2$s\u2069</string>
-    <string name="debt_repaid">المسدّد: \u2066%1$s %2$s\u2069</string>
-    <string name="repayment_context">أصل الدين: \u2066%1$s %2$s\u2069 (\u2068%3$s\u2069)</string>
+    <string name="debt_remaining">المتبقي: \u2066%1$s\u2069</string>
+    <string name="debt_repaid">المسدّد: \u2066%1$s\u2069</string>
+    <string name="repayment_context">أصل الدين: \u2066%1$s\u2069 (\u2068%2$s\u2069)</string>
     <string name="repayment_full">استخدم المبلغ المتبقي</string>
     <string name="repayment_invalid">أدخل مبلغًا أكبر من صفر، مع مراعاة عدد المنازل العشرية المسموح به لهذه العملة.</string>
-    <string name="repayment_over">الدفعة أكبر من المبلغ المتبقي (\u2066%1$s %2$s\u2069). أدخل مبلغًا أصغر.</string>
+    <string name="repayment_over">الدفعة أكبر من المبلغ المتبقي (\u2066%1$s\u2069). أدخل مبلغًا أصغر.</string>
     <string name="repayment_save_failed">تعذّر حفظ الدفعة. أعد المحاولة.</string>
     <string name="repayment_settled_confirmation">تم سداد الدين</string>
     <string name="repayment_reveal">فتح السجل</string>
@@ -22,5 +22,5 @@
     <string name="repayment_delete_confirm">سيُضاف مبلغ الدفعة من جديد إلى المبلغ المتبقي من الدين.</string>
     <string name="repayment_edit_amount">تعديل المبلغ</string>
     <string name="repayment_edit_limit">الحد الأقصى</string>
-    <string name="repayment_edit_over">أدخل مبلغًا لا يتجاوز \u2066%1$s %2$s\u2069.</string>
+    <string name="repayment_edit_over">أدخل مبلغًا لا يتجاوز \u2066%1$s\u2069.</string>
 </resources>

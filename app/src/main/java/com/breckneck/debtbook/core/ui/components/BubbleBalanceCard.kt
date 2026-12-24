@@ -6,8 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.material3.ripple
-import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,7 +25,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,10 +49,11 @@ import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.debtbook.core.ui.theme.bubbleDisplayFont
 import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.core.ui.theme.illustrationMint
-import com.breckneck.debtbook.core.ui.theme.bubbleDisplayFont
 import com.breckneck.debtbook.core.ui.theme.spacing
+import com.breckneck.deptbook.domain.util.MoneyDisplay
 import kotlin.math.roundToInt
 
 internal data class BubbleBalancePalette(
@@ -76,7 +77,7 @@ internal fun bubbleBalancePalette(): BubbleBalancePalette {
 @Composable
 internal fun BubbleBalanceCard(
     title: String,
-    balance: String,
+    balance: MoneyDisplay.Label,
     modifier: Modifier = Modifier,
     currency: String? = null,
     onCurrencyClick: (() -> Unit)? = null,
@@ -142,7 +143,7 @@ internal fun BubbleBalanceCard(
                             fontFeatureSettings = "tnum", letterSpacing = (-1.2).sp, fontWeight = FontWeight.SemiBold,
                         )
                         val balanceModifier = Modifier.padding(end = balanceInset)
-                        if (balanceValue == null) Text(balance, balanceModifier, style = balanceStyle)
+                        if (balanceValue == null) Text(balance.text, balanceModifier, style = balanceStyle)
                         else AnimatedAmount(balanceValue, balance, balanceModifier, balanceStyle)
                     }
                 }

@@ -1,28 +1,32 @@
 package com.breckneck.debtbook.debt.reminders
 
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.content.res.Configuration
+import android.os.Build
+import androidx.core.app.LocaleManagerCompat
+import androidx.test.core.app.ApplicationProvider
+import com.breckneck.debtbook.R
 import com.breckneck.debtbook.reminders.DeadlineChoice
 import com.breckneck.debtbook.reminders.HabitReminders
 import com.breckneck.debtbook.reminders.ReminderSection
-import com.breckneck.deptbook.domain.reminders.ReminderCalendar
-import java.util.TimeZone
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import android.os.Build
-import androidx.test.core.app.ApplicationProvider
 import com.breckneck.deptbook.domain.backup.BackupCodec
+import com.breckneck.deptbook.domain.reminders.ReminderCalendar
 import com.breckneck.deptbook.domain.util.DebtReminderPolicy
 import database.AppDataBase
 import database.ReminderRestoreHook
 import entity.Debt
 import entity.Human
-import repository.AppDataRepositoryImpl
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
+import repository.AppDataRepositoryImpl
 import java.math.BigDecimal
+import java.util.TimeZone
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** Requires notifications granted on a disposable emulator before instrumentation starts. */
 class DebtReminderDeviceTest {
@@ -60,6 +64,20 @@ class DebtReminderDeviceTest {
             assertFalse(reminders.deliverNow(id, "stale", now))
             assertTrue(reminders.deliverNow(id, "delivery-1", now))
             assertActive(true)
+            // This test starts with the application context, without launching an Activity.
+            val language = LocaleManagerCompat.getApplicationLocales(context)[0]
+            val resources = if (language == null) context.resources else {
+                val config = Configuration(context.resources.configuration).apply { setLocale(language) }
+                context.createConfigurationContext(config).resources
+            }
+            val notice = context.getSystemService(NotificationManager::class.java).activeNotifications
+                .single { it.tag == DebtReminders.TAG && it.id == id }.notification
+            assertEquals(resources.getString(R.string.due_today_notification_title),
+                notice.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+            assertEquals(resources.getString(R.string.due_notification_text),
+                notice.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+            assertEquals(today, original().dueDay)
+            assertEquals(0, original().reminderMinute)
             assertFalse(reminders.deliverNow(id, "delivery-1", now))
             dao.saveDebt(Debt(0, BigDecimal(-20 * sign), id, null, "2026-11-16", repaymentOfId = id, operationId = "payment-000000$sign-1"))
             reminders.reconcile()

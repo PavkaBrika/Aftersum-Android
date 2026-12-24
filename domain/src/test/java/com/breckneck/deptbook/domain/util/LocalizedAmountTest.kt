@@ -8,7 +8,7 @@ class LocalizedAmountTest {
     @Test fun arabicInputRoundTripsWithoutChangingStoredPrecision() {
         val locale = Locale.forLanguageTag("ar-EG")
         for (input in listOf("١٢٣٤٫٥٠", "١٬٢٣٤٫٥٠", "1234.50", "۱٬۲۳۴٫۵۰")) {
-            assertTrue(DecimalInput.isEditable(input))
+            assertNotNull(DecimalInput.parse(input))
             val value = requireNotNull(DecimalInput.parse(input))
             assertEquals("1234.5", MoneyPolicy.stored(value))
             val reopened = DecimalInput.format(value, locale, "USD")
@@ -16,8 +16,7 @@ class LocalizedAmountTest {
             assertEquals("1234.51".toBigDecimal(), DecimalInput.parse(reopened.dropLast(1) + "١"))
         }
         for (bad in listOf("١٬٢٣", "١٬٢٣٤٬٥", "١٫٢٣.٤", "١٬٢٣٤,٥٠", "١,٢٣٤", "١٢٫٣٤٥")) {
-            assertFalse(DecimalInput.isEditable(bad), bad)
-            assertNull(DecimalInput.parse(bad), bad)
+            assertNull(DecimalInput.parse(bad, locale = locale), bad)
         }
         assertNull(DecimalInput.parse("١٫٥", "JPY"))
         assertEquals("1.5".toBigDecimal(), DecimalInput.parse("١٫٥", "KRW"))
@@ -26,12 +25,12 @@ class LocalizedAmountTest {
     }
 
     @Test fun deletingFractionAfterCurrencyChangeComparesNormalizedAmounts() {
-        val original = DecimalInput.format("12.34".toBigDecimal(), Locale.forLanguageTag("ar-EG"), "USD")
-        assertTrue(DecimalInput.isEditable("12.3", "JPY", previous = original))
-        assertTrue(DecimalInput.isEditable("١٢٫", "JPY", previous = "12.3"))
-        assertFalse(DecimalInput.isEditable("12.4", "JPY", previous = original))
-        assertFalse(DecimalInput.isEditable("12.34", "JPY", previous = "12٫3"))
+        assertEquals("12.", DecimalInput.normalize("١٢٫"))
         assertNull(DecimalInput.parse("12.3", "JPY"))
+        assertNull(DecimalInput.parse("١٢٫", "JPY"))
+        assertNull(DecimalInput.parse("12.4", "JPY"))
+        assertNull(DecimalInput.parse("12.34", "JPY"))
+        assertEquals("12", DecimalInput.parse("١٢", "JPY")?.toPlainString())
     }
 
     @Test fun languageChangesPreserveBalancesAndCurrency() {

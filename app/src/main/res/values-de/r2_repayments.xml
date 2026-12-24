@@ -5,12 +5,12 @@
     <string name="debt_borrowed">Geld geliehen</string>
     <string name="debt_remaining_to_receive">Noch zu erhalten</string>
     <string name="debt_remaining_to_repay">Noch zurückzuzahlen</string>
-    <string name="debt_remaining">Restbetrag: %1$s %2$s</string>
-    <string name="debt_repaid">Zurückgezahlt: %1$s %2$s</string>
-    <string name="repayment_context">Ursprüngliche Schuld: %1$s %2$s (%3$s)</string>
+    <string name="debt_remaining">Restbetrag: %1$s</string>
+    <string name="debt_repaid">Zurückgezahlt: %1$s</string>
+    <string name="repayment_context">Ursprüngliche Schuld: %1$s (%2$s)</string>
     <string name="repayment_full">Restbetrag übernehmen</string>
     <string name="repayment_invalid">Geben Sie einen Betrag größer als null ein. Beachten Sie die für die Währung zulässigen Nachkommastellen.</string>
-    <string name="repayment_over">Die Rückzahlung übersteigt den Restbetrag von %1$s %2$s. Geben Sie einen kleineren Betrag ein.</string>
+    <string name="repayment_over">Die Rückzahlung übersteigt den Restbetrag von %1$s. Geben Sie einen kleineren Betrag ein.</string>
     <string name="repayment_save_failed">Die Rückzahlung konnte nicht gespeichert werden. Bitte erneut versuchen.</string>
     <string name="repayment_settled_confirmation">Schuld beglichen</string>
     <string name="repayment_reveal">Verlauf öffnen</string>
@@ -22,5 +22,5 @@
     <string name="repayment_delete_confirm">Der Betrag wird wieder zum Restbetrag addiert.</string>
     <string name="repayment_edit_amount">Betrag ändern</string>
     <string name="repayment_edit_limit">Höchstbetrag</string>
-    <string name="repayment_edit_over">Gib höchstens %1$s %2$s ein.</string>
+    <string name="repayment_edit_over">Gib höchstens %1$s ein.</string>
 </resources>

@@ -4,6 +4,6 @@
     <string name="no_open_debts">Sin deudas pendientes</string>
     <string name="no_settled_debts">Sin deudas saldadas</string>
     <string name="journal_no_matching_entries">Sin anotaciones que coincidan</string>
-    <string name="opening_adjustment">Ajuste del saldo inicial · %1$s %2$s</string>
+    <string name="opening_adjustment">Ajuste del saldo inicial · %1$s</string>
     <string name="journal_entry_delete_question">¿Eliminar esta anotación?</string>
 </resources>
