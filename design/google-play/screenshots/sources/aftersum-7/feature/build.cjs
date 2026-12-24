@@ -102,7 +102,7 @@ function cardsFor(key) {
   const heroHeight = { ar: 458, 'hi-IN': 396, 'zh-TW': 392, 'ja-JP': 409, 'ko-KR': 408 }[key] || 386
   const debtHeight = { ar: 183, kk: 197, 'cs-CZ': 197 }[key] || 169
   return [
-    ['finance', [44, key === 'ar' ? 268 : 250, 992, heroHeight, 56], 538, 352],
+    ['finance', [44, key === 'ar' ? 266 : 250, 992, heroHeight, 56], 538, 352],
     ['goals', [x, y + height + 34, width, height - 427, radius], 574, 295],
     ['dates', [sx, sy, sw, debtHeight, corner], 536, 281],
   ]
