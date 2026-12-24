@@ -1,0 +1,61 @@
+{
+  "frames": [
+    {
+      "file": "01-month",
+      "source": "finance",
+      "angle": -13.5,
+      "top": 384.65838247683234,
+      "width": 689,
+      "fx": -106,
+      "fy": -19,
+      "x": 705
+    },
+    {
+      "file": "02-chart",
+      "source": "darkGraph",
+      "angle": 0,
+      "top": 437,
+      "width": 661,
+      "fx": -12,
+      "fy": 15,
+      "x": 1676
+    },
+    {
+      "file": "03-debts",
+      "source": "debts",
+      "angle": 0,
+      "top": 432,
+      "width": 662,
+      "fx": 0,
+      "fy": 8
+    },
+    {
+      "file": "04-goal",
+      "source": "goals",
+      "angle": 0,
+      "top": 430,
+      "width": 661,
+      "fx": 2,
+      "fy": -48,
+      "topOfFocus": 617
+    },
+    {
+      "file": "05-dates",
+      "source": "dates",
+      "angle": 0,
+      "top": 440,
+      "width": 657,
+      "fx": 10,
+      "fy": 0
+    },
+    {
+      "file": "06-year",
+      "source": "annual",
+      "angle": 0,
+      "top": 425,
+      "width": 665,
+      "fx": -5,
+      "fy": 20
+    }
+  ]
+}
