@@ -2149,6 +2149,52 @@ class FinanceFlowTest {
         node(incomeTab and isSelected()).assertIsDisplayed()
     }
 
+    @Test fun dateRangeMovesTheFirstCalendarAndKeepsApplyInPlace() {
+        act(LedgerDate.display(LedgerDate.today()))
+        val range = node(hasText(str(R.string.finance_date_range)) and isSelectable())
+        val day = node(hasText(str(R.string.day)) and isSelectable())
+        val apply = node(hasText(str(R.string.finance_apply_period)))
+        val end = compose.onNodeWithText(str(R.string.finance_range_end))
+        fun top(label: Int) = compose.onNodeWithText(str(label)).fetchSemanticsNode().boundsInWindow.top
+        val initial = top(R.string.finance_period_day)
+        val button = apply.fetchSemanticsNode().boundsInWindow.bottom
+        fun assertButtonAnchored() = assertEquals(button, apply.fetchSemanticsNode().boundsInWindow.bottom, 2f)
+
+        val expanded: Float
+        compose.mainClock.autoAdvance = false
+        try {
+            range.performSemanticsAction(SemanticsActions.OnClick)
+            compose.mainClock.advanceTimeBy(112)
+            val opening = top(R.string.finance_range_start)
+            assertButtonAnchored()
+            compose.mainClock.advanceTimeBy(300)
+            expanded = top(R.string.finance_range_start)
+            assertTrue("Opening: $initial → $opening → $expanded", expanded < opening && opening < initial)
+            end.assertIsDisplayed().assertIsEnabled()
+            assertButtonAnchored()
+
+            range.performSemanticsAction(SemanticsActions.OnClick)
+            compose.mainClock.advanceTimeBy(80)
+            assertEquals(expanded, top(R.string.finance_range_start), 1f)
+            day.performSemanticsAction(SemanticsActions.OnClick)
+            compose.mainClock.advanceTimeBy(112)
+            val closing = top(R.string.finance_period_day)
+            assertTrue("Closing: $expanded → $closing → $initial", expanded < closing && closing < initial)
+            assertButtonAnchored()
+
+            // Reverse while the second row is disappearing, then let Compose settle.
+            range.performSemanticsAction(SemanticsActions.OnClick)
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        assertEquals(expanded, top(R.string.finance_range_start), 1f)
+        end.assertIsDisplayed().assertIsEnabled()
+        day.performClick()
+        end.assertDoesNotExist()
+        assertEquals(initial, top(R.string.finance_period_day), 1f)
+        assertButtonAnchored()
+    }
+
     @Test fun customDateRangeIncludesBothEndsAndStepsByItsLength() {
         direction(R.string.expenses)
         val first = "2026-01-31"
