@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.finance.create
 
+import com.breckneck.debtbook.common.MoneyRegion
 import android.content.res.Configuration
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -114,7 +115,7 @@ internal fun CreateFinanceScreen(
         R.string.finance_new_expense else R.string.finance_new_income
     val heading = stringResource(title)
     val invalidAmount = amount.text.isEmpty() || vm.parsedAmount() == null
-    val precisionError = vm.canChangeCurrency && invalidAmount && DecimalInput.exceedsPrecision(amount.text.toString(), currency)
+    val precisionError = vm.canChangeCurrency && invalidAmount && DecimalInput.exceedsPrecision(amount.text.toString(), currency, locale = MoneyRegion.locale)
     val missingCategory = selected == null && id != vm.originalCategoryId
     val amountError = if (attempted && invalidAmount && !precisionError) stringResource(R.string.repayment_invalid) else null
     val categoryError = attempted && missingCategory
@@ -232,6 +233,7 @@ internal fun CreateFinanceScreen(
                     vm::changeAmount,
                     modifier = Modifier.focusRequester(amountFocus).graphicsLayer { alpha = fieldAlpha.value },
                     acceptEdits = enabled,
+                    previous = vm.originalAmount,
                     errorMessage = amountError,
                     containerColor = accentContainer,
                     contentColor = accentContent,

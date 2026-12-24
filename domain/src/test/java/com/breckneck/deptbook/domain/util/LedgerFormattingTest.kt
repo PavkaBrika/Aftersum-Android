@@ -26,10 +26,10 @@ class LedgerFormattingTest {
     @Test fun `changing minor units resets both digit limits on the same thread`() {
         val amount = "1234.5".toBigDecimal()
         repeat(2) {
-            assertEquals("1 234.500", MoneyDisplay.format(amount, "KWD", Locale.US))
-            assertEquals("1 234", MoneyDisplay.format(1234.toBigDecimal(), "JPY", Locale.US))
-            assertEquals("1 234.50", MoneyDisplay.format(amount, "USD", Locale.US))
-            assertEquals("1 234,50", MoneyDisplay.format(amount, "EUR", Locale.GERMANY))
+            assertEquals("1,234.500", MoneyDisplay.format(amount, "KWD", Locale.US))
+            assertEquals("1,234", MoneyDisplay.format(1234.toBigDecimal(), "JPY", Locale.US))
+            assertEquals("1,234.50", MoneyDisplay.format(amount, "USD", Locale.US))
+            assertEquals("1.234,50", MoneyDisplay.format(amount, "EUR", Locale.GERMANY))
         }
     }
 }

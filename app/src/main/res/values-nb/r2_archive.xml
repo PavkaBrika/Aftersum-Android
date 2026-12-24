@@ -4,6 +4,6 @@
     <string name="no_open_debts">Ingen utestående gjeld</string>
     <string name="no_settled_debts">Ingen nedbetalt gjeld</string>
     <string name="journal_no_matching_entries">Ingen treff i journalen</string>
-    <string name="opening_adjustment">Justering av inngående saldo · %1$s %2$s</string>
+    <string name="opening_adjustment">Justering av inngående saldo · %1$s</string>
     <string name="journal_entry_delete_question">Slette denne journalposten?</string>
 </resources>

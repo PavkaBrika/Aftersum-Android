@@ -1,0 +1,7 @@
+<resources>
+    <string name="settings_language">Språk</string>
+    <string name="language_system">Systemspråk</string>
+    <string name="search_language">Sök efter språk</string>
+    <string name="no_matching_languages">Inga språk hittades</string>
+    <string name="amount_ambiguous">Ange beloppet utan tusentalsavgränsare. Använd ”%1$s” som decimaltecken.</string>
+</resources>

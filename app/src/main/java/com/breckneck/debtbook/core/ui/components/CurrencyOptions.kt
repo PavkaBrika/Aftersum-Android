@@ -1,6 +1,5 @@
 package com.breckneck.debtbook.core.ui.components
 
-import java.text.Normalizer
 import java.util.Currency
 import java.util.Locale
 
@@ -37,7 +36,7 @@ internal fun currencyChoices(
             searchText = listOfNotNull(
                 code, name, localizedName, country.getDisplayCountry(locale),
                 country.getDisplayCountry(Locale.ENGLISH),
-            ).joinToString("\n").normalizeCurrencySearch(),
+            ).joinToString("\n").normalizePickerSearch(),
         )
     }
 }
@@ -60,10 +59,6 @@ internal fun currencyLabel(code: String): String {
     return "${flag ?: "🌐"} $code"
 }
 
-internal fun String.normalizeCurrencySearch(): String =
-    Normalizer.normalize(trim().lowercase(Locale.ROOT).replace('ı', 'i'), Normalizer.Form.NFD).replace(combiningMarks, "")
-
-private val combiningMarks = Regex("\\p{M}+")
 private val countryCodes = Locale.getISOCountries().toSet()
 private fun currencyRegion(code: String): String? = when (code) {
     "ANG" -> "CW"

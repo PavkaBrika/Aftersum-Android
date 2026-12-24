@@ -5,12 +5,12 @@
     <string name="debt_borrowed">Lånt</string>
     <string name="debt_remaining_to_receive">Igjen å få tilbake</string>
     <string name="debt_remaining_to_repay">Igjen å betale</string>
-    <string name="debt_remaining">Gjenstår: %1$s %2$s</string>
-    <string name="debt_repaid">Tilbakebetalt: %1$s %2$s</string>
-    <string name="repayment_context">Opprinnelig lån: %1$s %2$s (%3$s)</string>
+    <string name="debt_remaining">Gjenstår: %1$s</string>
+    <string name="debt_repaid">Tilbakebetalt: %1$s</string>
+    <string name="repayment_context">Opprinnelig lån: %1$s (%2$s)</string>
     <string name="repayment_full">Fyll inn restbeløpet</string>
     <string name="repayment_invalid">Angi et beløp over null med riktig antall desimaler for valutaen.</string>
-    <string name="repayment_over">Betalingen er høyere enn restbeløpet på %1$s %2$s. Angi et lavere beløp.</string>
+    <string name="repayment_over">Betalingen er høyere enn restbeløpet på %1$s. Angi et lavere beløp.</string>
     <string name="repayment_save_failed">Kunne ikke lagre betalingen. Prøv igjen.</string>
     <string name="repayment_settled_confirmation">Gjelden er betalt</string>
     <string name="repayment_reveal">Vis historikk</string>
@@ -22,5 +22,5 @@
     <string name="repayment_delete_confirm">Beløpet legges tilbake på restgjelden.</string>
     <string name="repayment_edit_amount">Endre beløp</string>
     <string name="repayment_edit_limit">Maksbeløp</string>
-    <string name="repayment_edit_over">Angi høyst %1$s %2$s.</string>
+    <string name="repayment_edit_over">Angi høyst %1$s.</string>
 </resources>

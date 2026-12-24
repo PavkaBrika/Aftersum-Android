@@ -1,6 +1,5 @@
 package com.breckneck.debtbook.debt
 
-import com.breckneck.debtbook.core.ui.awaitRoute
 import android.content.Context
 import android.os.Process
 import androidx.compose.ui.semantics.SemanticsActions
@@ -14,21 +13,23 @@ import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.*
 import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.MoneyRegion
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.debt.reminders.DebtReminders
-import com.breckneck.debtbook.debt.reminders.enterDebtDate
 import com.breckneck.debtbook.debt.reminders.clickDebtFormAction
+import com.breckneck.debtbook.debt.reminders.enterDebtDate
 import com.breckneck.debtbook.debt.reminders.openDueCalendarInForm
 import com.breckneck.debtbook.debt.reminders.screenString
+import com.breckneck.debtbook.debt.statement.statementMoney
+import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.deptbook.domain.util.LedgerDate
-import com.breckneck.deptbook.domain.util.MoneyDisplay
 import database.AppDataBase
 import entity.Debt
 import org.hamcrest.Matchers.*
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
-
 
 /** On a dedicated test AVD, run settle and reopen separately to check a real process restart. */
 class SettledDebtJourneyTest {
@@ -58,7 +59,6 @@ class SettledDebtJourneyTest {
         }
     }
     private fun await(condition: () -> Boolean) = compose.waitUntil(20_000, condition)
-    private fun amount(value: Int) = MoneyDisplay.format(value.toBigDecimal(), "RUB")
 
     @Test fun oppositeLoansPartialSettlementAndUndo() {
         require(phase in listOf("both", "settle", "reopen"))
@@ -129,7 +129,7 @@ class SettledDebtJourneyTest {
         val lent = issued().id
         val owed = borrowed().id
         awaitRows(lent, owed)
-        compose.onNodeWithTag("personHistory").performScrollToNode(hasText("0\u00a0₽"))
+        compose.onNodeWithTag("personHistory").performScrollToNode(hasText(0.toBigDecimal().financeMoney("RUB")))
         tap("shareHumanButton")
         compose.awaitTag("shareDebtText").performClick()
         val statement = compose.awaitTag("statementText").assertIsDisplayed()
@@ -137,7 +137,7 @@ class SettledDebtJourneyTest {
         compose.onNodeWithTag("includeSettled").assertDoesNotExist()
         for ((label, total) in listOf(R.string.statement_lent to 1000, R.string.statement_borrowed to 1000,
             R.string.statement_even to 0)) {
-            statement.assertTextContains(screen.screenString(label).format("${amount(total)} RUB"), substring = true)
+            statement.assertTextContains(screen.screenString(label).format(total.toBigDecimal().statementMoney("RUB", MoneyRegion.locale)), substring = true)
         }
         compose.awaitTag("closeDebtStatement").performClick()
         tap("settledDebtsTab")
@@ -236,7 +236,7 @@ class SettledDebtJourneyTest {
             if (expected) {
                 compose.onNodeWithTag("peopleList").performScrollToNode(hasText(name))
                 compose.onNodeWithTag("person-${person.id}").assertTextContains(name)
-                    .assertTextContains((if (balance > 0) "+" else "") + amount(balance) + "\u00a0₽")
+                    .assertTextContains(balance.toBigDecimal().financeMoney("RUB", signed = true))
             } else compose.onNodeWithTag("person-${person.id}").assertDoesNotExist()
         }
         compose.onNodeWithTag("person-${person.id}").performClick()
@@ -253,18 +253,18 @@ class SettledDebtJourneyTest {
 
     private fun assertRemaining(id: Int, expected: Int) {
         compose.record(id)
-        compose.onNode(hasAnyAncestor(hasTestTag("loanRemaining-$id")) and hasText(amount(expected) + "\u00a0₽"),
+        compose.onNode(hasAnyAncestor(hasTestTag("loanRemaining-$id")) and hasText(expected.toBigDecimal().financeMoney("RUB")) and
+            !SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
             useUnmergedTree = true).assertExists()
     }
 
     private fun checkRow(debt: Debt, title: Int) {
-        val formatted = MoneyDisplay.format(debt.sum, "RUB")
         val displayed = if (debt.repaymentOfId == null && debt.sum.signum() != 0)
-            screen.screenString(R.string.debt_out_of).format(MoneyDisplay.format(debt.sum.abs(), "RUB") + "\u00a0₽")
-        else (if (debt.sum.signum() > 0) "+" else "") + formatted + "\u00a0₽"
+            screen.screenString(R.string.debt_out_of).format(debt.sum.abs().financeMoney("RUB"))
+        else debt.sum.financeMoney("RUB", signed = true)
         compose.record(debt.id).assertTextContains(displayed)
             .assertTextContains(screen.screenString(title)).performClick()
-        val line = "${MoneyDisplay.format(debt.sum.abs(), "RUB")} RUB · ${LedgerDate.display(debt.date)}"
+        val line = "${debt.sum.abs().financeMoney("RUB")} · ${LedgerDate.display(debt.date)}"
         compose.onNodeWithText(line).assertIsDisplayed()
         compose.onNodeWithTag("debtActionsCancel").performClick()
     }

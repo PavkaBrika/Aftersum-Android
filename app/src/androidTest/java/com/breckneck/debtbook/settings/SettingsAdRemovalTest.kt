@@ -31,7 +31,7 @@ class SettingsAdRemovalTest {
     @Test fun priceAndExposureFollowTheCurrentSettingsVisit() {
         val shown = mutableListOf<Map<String, String>>()
         val analytics = EntryAnalytics(true) { event, params ->
-            if (event == "action_shown") shown += params
+            if (event == "action_shown" && params["action"] == "open_ad_removal") shown += params
         }
         val price = mutableStateOf<Int?>(null)
         val visit = mutableStateOf(1)
@@ -40,7 +40,7 @@ class SettingsAdRemovalTest {
                 SettingsScreen(
                     hostInsets = PaddingValues(), defaultCurrency = "USD", theme = AppTheme.SYSTEM,
                     pinEnabled = false, adRemovalPurchased = false, onReminders = {}, onBackup = {},
-                    onRate = {}, onAppSecurity = {}, onDefaultCurrency = {}, onAppearance = {},
+                    onRate = {}, onAppSecurity = {}, onDefaultCurrency = {}, onAppearance = {}, onLanguage = {},
                     onRemoveAds = {}, devMenuRow = null, onExternal = {},
                     adRemovalPrice = price.value, analytics = analytics, tabVisit = visit.value,
                 )
@@ -84,7 +84,7 @@ class SettingsAdRemovalTest {
                     onRate = { ratings++ },
                     onAppSecurity = {},
                     onDefaultCurrency = {},
-                    onAppearance = {},
+                    onAppearance = {}, onLanguage = {},
                     onRemoveAds = { openings++ },
                     devMenuRow = null,
                     onExternal = {},

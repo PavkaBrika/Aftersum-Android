@@ -1,5 +1,8 @@
 package com.breckneck.debtbook.debt
 
+import com.breckneck.debtbook.common.MoneyRegion
+import com.breckneck.debtbook.debt.statement.statementMoney
+import com.breckneck.debtbook.finance.financeMoney
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
@@ -44,6 +47,9 @@ class DebtStatementJourneyTest {
         compose.awaitTag("shareDebtText").performClick()
         compose.awaitTag("sendDebtStatement").assertIsDisplayed()
     }
+    private fun rub(value: Int, signed: Boolean = false) =
+        value.toBigDecimal().statementMoney("RUB", MoneyRegion.locale, signed)
+
     private fun displayedText(): String =
         compose.awaitTag("statementText").fetchSemanticsNode().config[SemanticsProperties.Text].single().text
 
@@ -162,7 +168,7 @@ class DebtStatementJourneyTest {
                 assertFalse(text.contains(journalLabel))
                 assertEquals(1, text.lines().count { it == entry.comment })
                 assertEquals(1, text.lines().count { it == earlyNote })
-                assertTrue(text, Regex("-999 999 999 999 999 999[.,]99 USD").containsMatchIn(text))
+                assertTrue(text, "-999999999999999999.99".toBigDecimal().statementMoney("USD", MoneyRegion.locale) in text)
                 compose.awaitTag("sendDebtStatement").performClick()
                 compose.waitUntil(10_000) { sent.size == 1 }
                 val textChooser = sent.single()
@@ -226,8 +232,8 @@ class DebtStatementJourneyTest {
                 compose.awaitTag("openDebtsTab").assertIsSelected()
 
                 fun checkFormats(repaid: Boolean) {
-                    val total = if (repaid) "700 RUB" else "600 RUB"
-                    val remaining = if (repaid) "300" else "400"
+                    val total = if (repaid) rub(700) else rub(600)
+                    val remaining = if (repaid) 300 else 400
                     val summary = screen.screenString(R.string.statement_you_owe).format(total)
                     var allText: String? = null
                     for (direction in listOf("ALL", "POSITIVE", "NEGATIVE")) {
@@ -245,10 +251,10 @@ class DebtStatementJourneyTest {
                         compose.awaitTag("shareDebtText").performClick()
                         val text = displayedText()
                         assertTrue(text, summary in text)
-                        assertTrue(text, screen.screenString(R.string.statement_lent).format("1 000 RUB") in text)
-                        assertTrue(text, screen.screenString(R.string.statement_borrowed).format("400 RUB") in text)
-                        assertTrue(text, screen.screenString(R.string.statement_remaining).format("$remaining RUB") in text)
-                        if (repaid) assertTrue(text, screen.screenString(R.string.statement_payment).format("100 RUB") in text)
+                        assertTrue(text, screen.screenString(R.string.statement_lent).format(rub(1000)) in text)
+                        assertTrue(text, screen.screenString(R.string.statement_borrowed).format(rub(400)) in text)
+                        assertTrue(text, screen.screenString(R.string.statement_remaining).format(rub(remaining)) in text)
+                        if (repaid) assertTrue(text, screen.screenString(R.string.statement_payment).format(rub(100)) in text)
                         if (allText == null) allText = text else assertEquals(allText, text)
                         val previousCount = sent.size
                         compose.awaitTag("sendDebtStatement").performClick()
@@ -268,7 +274,7 @@ class DebtStatementJourneyTest {
                         val descriptions = buildList {
                             add("Lent to Lena")
                             add("Borrowed from Lena")
-                            add(screen.screenString(R.string.debt_remaining).format(remaining, "RUB"))
+                            add(screen.screenString(R.string.debt_remaining).format(rub(remaining)))
                             if (repaid) add(screen.screenString(R.string.repayment_paid))
                         }
                         assertWorkbook(excelChooser, amounts, summary, descriptions)
@@ -337,7 +343,7 @@ class DebtStatementJourneyTest {
                 tapTab("journalTab")
                 compose.record(early.id)
                     .assertTextContains(earlyNote)
-                    .assertTextContains("+250\u00a0₽")
+                    .assertTextContains(250.toBigDecimal().financeMoney("RUB", signed = true))
                     .assertTextContains(LedgerDate.display(early.date, context.regionalDateLocale()))
                     .assert(!hasText(screen.screenString(R.string.journal_entry)))
                     .performClick()
@@ -352,25 +358,25 @@ class DebtStatementJourneyTest {
                 val includeEarly = compose.onNodeWithTag("includeJournalEntries").assertIsOff()
                 val open = displayedText()
                 assertFalse(open.contains(earlyNote))
-                assertTrue(open.contains(line(R.string.statement_you_owe, "10 000 RUB")))
+                assertTrue(open.contains(line(R.string.statement_you_owe, rub(10000))))
                 includeEarly.performClick()
                 val withEarly = displayedText()
-                assertTrue(withEarly.contains(line(R.string.statement_you_owe, "10 250 RUB")))
-                assertTrue(withEarly.contains(line(R.string.statement_entry, "+250 RUB")))
+                assertTrue(withEarly.contains(line(R.string.statement_you_owe, rub(10250))))
+                assertTrue(withEarly.contains(line(R.string.statement_entry, rub(250, signed = true))))
                 assertEquals(1, withEarly.lines().count { it == earlyNote })
-                assertFalse(withEarly.contains(line(R.string.statement_borrowed, "500 RUB")))
-                assertTrue(open.contains(line(R.string.statement_remaining, "10 000 RUB")))
-                assertFalse(open.contains(line(R.string.statement_borrowed, "500 RUB")))
+                assertFalse(withEarly.contains(line(R.string.statement_borrowed, rub(500))))
+                assertTrue(open.contains(line(R.string.statement_remaining, rub(10000))))
+                assertFalse(open.contains(line(R.string.statement_borrowed, rub(500))))
                 assertEquals(1, open.lines().count { it == "Original loan" })
                 assertFalse(open.contains("Settled loan"))
                 assertFalse(open.contains("First payment"))
                 val payments = listOf(
-                    line(R.string.statement_payment, "3 600 RUB"),
-                    line(R.string.statement_payment, "2 400 RUB"),
+                    line(R.string.statement_payment, rub(3600)),
+                    line(R.string.statement_payment, rub(2400)),
                 )
                 assertTrue(payments.all { it in open })
-                assertFalse(open.contains("300 RUB"))
-                assertFalse(open.contains("800 RUB"))
+                assertFalse(open.contains(rub(300)))
+                assertFalse(open.contains(rub(800)))
                 assertTrue(payments.zipWithNext().all { (first, second) -> open.indexOf(first) < open.indexOf(second) })
                 val scroll = compose.onNodeWithTag("statementScroll")
                 includeSettled.performClick()
@@ -381,10 +387,10 @@ class DebtStatementJourneyTest {
                 compose.onNodeWithTag("closeDebtStatement").assertIsDisplayed()
                 val all = displayedText()
                 for (expected in listOf(
-                    line(R.string.statement_you_owe, "10 250 RUB"), line(R.string.statement_lent, "16 000 RUB"),
-                    line(R.string.statement_repaid, "6 000 RUB"), line(R.string.statement_remaining, "10 000 RUB"),
-                    line(R.string.statement_borrowed, "500 RUB"),
-                    line(R.string.statement_payment, "500 RUB"), line(R.string.statement_remaining, "0 RUB")
+                    line(R.string.statement_you_owe, rub(10250)), line(R.string.statement_lent, rub(16000)),
+                    line(R.string.statement_repaid, rub(6000)), line(R.string.statement_remaining, rub(10000)),
+                    line(R.string.statement_borrowed, rub(500)),
+                    line(R.string.statement_payment, rub(500)), line(R.string.statement_remaining, rub(0))
                 )) assertTrue(expected, all.contains(expected))
                 assertTrue(all.contains(earlyNote))
                 assertEquals(1, all.lines().count { it == "Settled loan" })
@@ -396,7 +402,7 @@ class DebtStatementJourneyTest {
                 compose.waitUntil(5000) { !displayedText().contains(earlyNote) }
                 val onlySettledAndOpen = displayedText()
                 assertFalse(onlySettledAndOpen.contains(earlyNote))
-                assertTrue(onlySettledAndOpen.contains(line(R.string.statement_borrowed, "500 RUB")))
+                assertTrue(onlySettledAndOpen.contains(line(R.string.statement_borrowed, rub(500))))
                 includeSettled.performClick()
                 assertEquals(open, displayedText())
                 compose.awaitTag("closeDebtStatement").performClick()
@@ -437,7 +443,7 @@ class DebtStatementJourneyTest {
                 compose.awaitTag("shareDebtExcel").performClick()
                 compose.waitUntil(10000) { sent.size == 2 }
                 assertWorkbook(sent.last(), listOf(16000, -3600, -2400),
-                    line(R.string.statement_you_owe, "10 000 RUB"),
+                    line(R.string.statement_you_owe, rub(10000)),
                     listOf("Original loan", "First payment"))
                 dismissChooser(sent.last())
 
@@ -447,7 +453,7 @@ class DebtStatementJourneyTest {
                 compose.awaitTag("shareDebtExcel").performClick()
                 compose.waitUntil(10000) { sent.size == 3 }
                 assertWorkbook(sent.last(), listOf(16000, -3600, -2400, 250, -500, 500) + List(10) { listOf(50, -50) }.flatten(),
-                    line(R.string.statement_you_owe, "10 250 RUB"), listOf(earlyNote, "Settled loan", "Repaid in full"))
+                    line(R.string.statement_you_owe, rub(10250)), listOf(earlyNote, "Settled loan", "Repaid in full"))
                 dismissChooser(sent.last())
             }
         } finally {

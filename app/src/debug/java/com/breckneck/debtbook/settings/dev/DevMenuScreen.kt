@@ -29,7 +29,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.EntryAction
 import com.breckneck.debtbook.core.AdPromotionStatus
-import com.breckneck.debtbook.settings.ads.adActionExposure
+import com.breckneck.debtbook.settings.main.settingsActionExposure
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import com.breckneck.debtbook.core.ui.components.BubbleButton
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
@@ -131,7 +131,7 @@ internal fun DevMenuScreen(
                     vm.setTestAdsEnabled(!adsEnabled)
                 }
                 HorizontalDivider(color = colors.border)
-                Box(Modifier.adActionExposure(vm.entryAnalytics, EntryAction.TOGGLE_MAX_AD_STAGE)) {
+                Box(Modifier.settingsActionExposure(vm.entryAnalytics, EntryAction.TOGGLE_MAX_AD_STAGE)) {
                     SettingsRow(
                         stringResource(R.string.dev_max_ad_stage),
                         detail = stringResource(R.string.dev_max_ad_stage_hint),

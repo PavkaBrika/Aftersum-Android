@@ -5,12 +5,12 @@
     <string name="debt_borrowed">Қарыз алдым</string>
     <string name="debt_remaining_to_receive">Алатыным</string>
     <string name="debt_remaining_to_repay">Қайтаратыным</string>
-    <string name="debt_remaining">Қалды: %1$s %2$s</string>
-    <string name="debt_repaid">Қайтарылды: %1$s %2$s</string>
-    <string name="repayment_context">Бастапқы қарыз: %1$s %2$s (%3$s)</string>
+    <string name="debt_remaining">Қалды: %1$s</string>
+    <string name="debt_repaid">Қайтарылды: %1$s</string>
+    <string name="repayment_context">Бастапқы қарыз: %1$s (%2$s)</string>
     <string name="repayment_full">Қалған соманы қою</string>
     <string name="repayment_invalid">Нөлден үлкен сома енгізіңіз. Валютаға рұқсат етілген ондық таңбалар санын сақтаңыз.</string>
-    <string name="repayment_over">Төлем қарыз қалдығынан (%1$s %2$s) асып кетті. Азырақ сома енгізіңіз.</string>
+    <string name="repayment_over">Төлем қарыз қалдығынан (%1$s) асып кетті. Азырақ сома енгізіңіз.</string>
     <string name="repayment_save_failed">Төлем сақталмады. Қайталап көріңіз.</string>
     <string name="repayment_settled_confirmation">Қарыз өтелді</string>
     <string name="repayment_reveal">Тарихты ашу</string>
@@ -22,5 +22,5 @@
     <string name="repayment_delete_confirm">Төлем сомасы қарыз қалдығына қайта қосылады.</string>
     <string name="repayment_edit_amount">Соманы өзгерту</string>
     <string name="repayment_edit_limit">Ең үлкен сома</string>
-    <string name="repayment_edit_over">%1$s %2$s немесе одан аз енгізіңіз.</string>
+    <string name="repayment_edit_over">%1$s немесе одан аз енгізіңіз.</string>
 </resources>

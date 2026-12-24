@@ -1,0 +1,7 @@
+<resources>
+    <string name="settings_language">اللغة</string>
+    <string name="language_system">لغة النظام</string>
+    <string name="search_language">البحث عن لغة</string>
+    <string name="no_matching_languages">لم يتم العثور على لغات مطابقة</string>
+    <string name="amount_ambiguous">أدخل المبلغ بدون فواصل الآلاف. استخدم «%1$s» للفصل بين الجزء الصحيح والجزء العشري.</string>
+</resources>

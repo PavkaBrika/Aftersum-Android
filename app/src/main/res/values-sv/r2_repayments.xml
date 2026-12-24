@@ -5,12 +5,12 @@
     <string name="debt_borrowed">Lånat</string>
     <string name="debt_remaining_to_receive">Kvar att få tillbaka</string>
     <string name="debt_remaining_to_repay">Kvar att betala</string>
-    <string name="debt_remaining">Kvar: %1$s %2$s</string>
-    <string name="debt_repaid">Återbetalat: %1$s %2$s</string>
-    <string name="repayment_context">Ursprungligt lån: %1$s %2$s (%3$s)</string>
+    <string name="debt_remaining">Kvar: %1$s</string>
+    <string name="debt_repaid">Återbetalat: %1$s</string>
+    <string name="repayment_context">Ursprungligt lån: %1$s (%2$s)</string>
     <string name="repayment_full">Fyll i resterande belopp</string>
     <string name="repayment_invalid">Ange ett belopp över noll med rätt antal decimaler för valutan.</string>
-    <string name="repayment_over">Återbetalningen överstiger det återstående beloppet på %1$s %2$s. Ange ett lägre belopp.</string>
+    <string name="repayment_over">Återbetalningen överstiger det återstående beloppet på %1$s. Ange ett lägre belopp.</string>
     <string name="repayment_save_failed">Det gick inte att spara betalningen. Försök igen.</string>
     <string name="repayment_settled_confirmation">Skulden är betald</string>
     <string name="repayment_reveal">Visa historik</string>
@@ -22,5 +22,5 @@
     <string name="repayment_delete_confirm">Beloppet läggs tillbaka på den återstående skulden.</string>
     <string name="repayment_edit_amount">Ändra belopp</string>
     <string name="repayment_edit_limit">Högsta belopp</string>
-    <string name="repayment_edit_over">Ange högst %1$s %2$s.</string>
+    <string name="repayment_edit_over">Ange högst %1$s.</string>
 </resources>

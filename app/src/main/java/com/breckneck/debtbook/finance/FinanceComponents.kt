@@ -12,8 +12,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
-import com.breckneck.debtbook.common.WithRegionalCalendarLocale
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.MoneyRegion
+import com.breckneck.debtbook.common.WithRegionalCalendarLocale
 import com.breckneck.debtbook.core.ui.components.BubbleDirectionTabs
 import com.breckneck.debtbook.core.ui.theme.bubbleBadgeShape
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -23,7 +24,6 @@ import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.MoneyDisplay
 import java.math.BigDecimal
-import java.util.Currency
 
 internal val financeDirections = listOf(FinanceCategoryState.EXPENSE, FinanceCategoryState.INCOME)
 
@@ -82,12 +82,11 @@ internal fun CategoryBadge(category: FinanceCategory, modifier: Modifier = Modif
 
 internal val FinanceCategory.badgeColor: Color get() = Color(color.toColorInt())
 
-internal fun BigDecimal.financeMoney(currency: String): String {
-    val symbol = if (currency == "RUB") "₽" else runCatching {
-        Currency.getInstance(currency).symbol
-    }.getOrDefault(currency)
-    return MoneyDisplay.formatExact(this, currency) + "\u00a0" + symbol
-}
+internal fun BigDecimal.financeMoney(currency: String, signed: Boolean = false): String =
+    moneyLabel(currency, signed).text
+
+internal fun BigDecimal.moneyLabel(currency: String, signed: Boolean = false) =
+    MoneyDisplay.symbolLabel(this, currency, MoneyRegion.locale, signed = signed, exact = true)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

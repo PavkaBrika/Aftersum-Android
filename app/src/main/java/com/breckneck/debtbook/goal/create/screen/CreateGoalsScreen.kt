@@ -84,7 +84,7 @@ import com.breckneck.debtbook.goal.ui.GoalCoverPhoto
 import com.breckneck.debtbook.goal.ui.GoalDatePickerDialog
 import com.breckneck.debtbook.goal.ui.goalListCardContentPadding
 import com.breckneck.debtbook.reminders.*
-import com.breckneck.deptbook.domain.util.DecimalInput
+import com.breckneck.debtbook.core.ui.components.ambiguousAmountMessage
 import com.breckneck.deptbook.domain.util.LedgerDate
 import java.util.concurrent.TimeUnit
 import org.orbitmvi.orbit.compose.collectAsState
@@ -182,6 +182,7 @@ internal fun CreateGoalsContent(
                     currency = goal.currency,
                     onValueChange = { onAction(CreateGoalsAction.SumChanged(it)) },
                     acceptEdits = enabled,
+                    previous = state.previousTarget,
                     errorMessage = amountError,
                     label = stringResource(R.string.goal_target_amount),
                     imeAction = ImeAction.Next,
@@ -229,13 +230,13 @@ internal fun CreateGoalsContent(
                         placeholder = "0",
                         enabled = enabled,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                        errorMessage = when (state.savedSumError) {
+                        errorMessage = ambiguousAmountMessage(goal.savedSum, goal.currency) ?: when (state.savedSumError) {
                             SavedSumError.GREATER_THAN_SUM -> stringResource(R.string.goal_invalid_saved_amount)
                             SavedSumError.INVALID, SavedSumError.NEGATIVE -> stringResource(R.string.goal_amount_invalid)
                             null -> null
                         },
                         beforeValidation = amountInput,
-                        accepts = { DecimalInput.isEditable(it, goal.currency, previous = goal.savedSum) },
+                        accepts = { enabled },
                         onChange = { onAction(CreateGoalsAction.SavedSumChanged(it)) },
                     )
                 }

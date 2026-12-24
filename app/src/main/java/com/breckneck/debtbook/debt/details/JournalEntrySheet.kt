@@ -118,7 +118,6 @@ private fun JournalEntryForm(vm: DebtDetailsViewModel, draft: JournalDraft) {
                     amount, vm.humanCurrency.orEmpty(), { text -> vm.updateJournalDraft { it.copy(amount = text) } },
                     Modifier.testTag("journalAmount"), acceptEdits = !busy, errorMessage = amountError,
                     containerColor = amountFill, contentColor = amountInk,
-                    allowSign = false,
                 )
                 if (amountError != null) Text(amountError, color = colors.danger, style = MaterialTheme.typography.bodySmall)
                 BubbleGroup {

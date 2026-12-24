@@ -77,11 +77,11 @@ internal class HabitReminders private constructor(private val context: Context) 
 
     fun start() {
         if (Build.VERSION.SDK_INT >= 26) notifications.createNotificationChannel(NotificationChannel(
-            CHANNEL, context.getString(R.string.reminders_title), NotificationManager.IMPORTANCE_DEFAULT,
+            CHANNEL, ContextCompat.getString(context, R.string.reminders_title), NotificationManager.IMPORTANCE_DEFAULT,
         ))
         if (Build.VERSION.SDK_INT >= 26 && notifications.getNotificationChannel(PAUSE) == null) {
             val blocked = notifications.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE
-            notifications.createNotificationChannel(NotificationChannel(PAUSE, context.getString(R.string.pause_channel),
+            notifications.createNotificationChannel(NotificationChannel(PAUSE, ContextCompat.getString(context, R.string.pause_channel),
                 if (blocked) NotificationManager.IMPORTANCE_NONE else NotificationManager.IMPORTANCE_DEFAULT))
         }
         ReminderRestoreHook.afterHabitRestore = { safely(::resetAfterRestore) }

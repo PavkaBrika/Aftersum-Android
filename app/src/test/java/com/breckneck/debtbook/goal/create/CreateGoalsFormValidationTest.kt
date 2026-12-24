@@ -106,27 +106,21 @@ class CreateGoalsFormValidationTest {
 
     @Test
     fun `locale target values round trip without grouping or truncation`() {
-        val previousLocale = Locale.getDefault()
-        try {
-            listOf(Locale.US, Locale("ru", "RU"), Locale.GERMANY, Locale.FRANCE).forEach { locale ->
-                Locale.setDefault(locale)
-                val goal = Goal(id = 7, name = "Trip", sum = "12345.67".toBigDecimal().stripTrailingZeros(), savedSum = "1234.56".toBigDecimal().stripTrailingZeros(),
-                    currency = "€", creationDate = Date(), goalDate = null, photoPath = null)
-                val ui = goal.toCreateGoalUi()
-                val (sum, sumError) = CreateGoalsFormValidation.validateSum(ui.sum)
-                assertEquals(goal.sum, sum!!)
-                assertEquals("", ui.savedSum)
-                assertNull(sumError)
-                assertEquals(0, ("12.34".toBigDecimal().stripTrailingZeros()).compareTo(CreateGoalsFormValidation.validateSum("12,34").first!!))
-            }
-        } finally {
-            Locale.setDefault(previousLocale)
+        listOf(Locale.US, Locale.forLanguageTag("ru-RU"), Locale.GERMANY, Locale.FRANCE).forEach { locale ->
+            val goal = Goal(id = 7, name = "Trip", sum = "12345.67".toBigDecimal().stripTrailingZeros(), savedSum = "1234.56".toBigDecimal().stripTrailingZeros(),
+                currency = "EUR", creationDate = Date(), goalDate = null, photoPath = null)
+            val ui = goal.toCreateGoalUi(locale)
+            val (sum, sumError) = CreateGoalsFormValidation.validateSum(ui.sum)
+            assertEquals(goal.sum, sum!!)
+            assertEquals("", ui.savedSum)
+            assertNull(sumError)
+            assertEquals(0, ("12.34".toBigDecimal().stripTrailingZeros()).compareTo(CreateGoalsFormValidation.validateSum("12,34").first!!))
         }
     }
 
     @Test
     fun `partial or ambiguous amounts never validate`() {
-        listOf("12,34oops", "1,234.56", "1.234,56", "12 34", "12,345", "NaN", "Infinity", "1e4").forEach {
+        listOf("12,34oops", "1,23,4", "1.23.4", "12 34", "12,3456", "NaN", "Infinity", "1e4").forEach {
             assertEquals(it, SumError.INVALID, CreateGoalsFormValidation.validateSum(it).second)
             assertEquals(it, SavedSumError.INVALID, CreateGoalsFormValidation.validateSavedSum(it, "20000.0".toBigDecimal().stripTrailingZeros()).second)
         }
