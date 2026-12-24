@@ -2,7 +2,7 @@
 
 [PR №251](https://github.com/PavkaBrika/Aftersum-Android/pull/251) → `develop_main` · [Связанная задача №237](https://github.com/PavkaBrika/Aftersum-Android/issues/237)
 
-**Статус** — код в [PR №251](https://github.com/PavkaBrika/Aftersum-Android/pull/251), ветка `codex/money-format-and-language-plan`. Проверки и ограничения отражены в журнале. База — `develop_main` на `12539567`. Сопоставлены изменения арабских сумм и тестов из [PR №250](https://github.com/PavkaBrika/Aftersum-Android/pull/250) на `1c49f670`. Новые материалы собраны в отдельной копии шаблонов. Перенос в репозиторий зависит от слияния №250.
+**Статус** — исправления из [PR №251](https://github.com/PavkaBrika/Aftersum-Android/pull/251) вошли в `develop_main`. Галереи, шаблоны и правила создания скриншотов собраны в [PR №261](https://github.com/PavkaBrika/Aftersum-Android/pull/261), который заменяет [№250](https://github.com/PavkaBrika/Aftersum-Android/pull/250).
 
 ## Что увидит пользователь
 
@@ -71,7 +71,7 @@ python3 scripts/appmetrica_events.py screen_shown action_shown action_pressed
 
 ## 5. Галереи Google Play после проверки интерфейса
 
-- [x] Сверить текущий статус [PR №250](https://github.com/PavkaBrika/Aftersum-Android/pull/250). На момент планирования [исходники и сборка](https://github.com/PavkaBrika/Aftersum-Android/tree/1c49f670e4165f9aaed221167cf7d0a537080d3d/design/google-play/screenshots/sources/aftersum-7) находятся в отдельной ветке. Брать актуальную серию Aftersum 7. Если №250 ещё открыт, продолжить работу над приложением здесь, а новые снимки подготовить для связанного PR поверх актуальных шаблонов после слияния №250. Не перезаписывать материалы той ветки и архивные серии SimpleDebt.
+- [x] Сверить [исходные галереи №250](https://github.com/PavkaBrika/Aftersum-Android/pull/250) на `1c49f670` и перенести в [PR №261](https://github.com/PavkaBrika/Aftersum-Android/pull/261) [правила создания скриншотов](../../design/google-play/screenshots/store-screenshots.md), шаблоны и обновлённые серии Aftersum 7. Архивные серии SimpleDebt сохранены.
 - [x] Для каждой пары `tag` и `currency` из `locales.json` сравнить реальные суммы старой и новой сборок на одинаковых демонстрационных данных. При съёмке задавать системную локаль с регионом, включая `es-MX` для `es-419`. Предварительно знак переходит в начало в 10 сериях — `en-US`, `es-419`, `pt-BR`, `tr-TR`, `id`, `hi-IN`, `ja-JP`, `ko-KR`, `nl-NL`, `zh-TW`. Ещё в `de-DE`, `es-ES`, `it-IT`, `vi`, `da-DK` проверить точки между разрядами. Это ориентир, итоговый список определить по снимкам всех 26 рынков.
 - [x] Переснять затронутые экраны на телефоне, 7″ и 10″. Из новых захватов пересобрать изменённые серии, превью и [баннеры](https://github.com/PavkaBrika/Aftersum-Android/blob/1c49f670e4165f9aaed221167cf7d0a537080d3d/design/google-play/README.md) через `build.cjs` и `feature/build.cjs`. Проверить стыки, увеличенные фрагменты, переносы и баннеры в миниатюре. Приложить список изменённых рынков и ссылку на результат. Сохранить неизменные файлы. Публикация в магазине и повышение версии в задачу не входят.
 
