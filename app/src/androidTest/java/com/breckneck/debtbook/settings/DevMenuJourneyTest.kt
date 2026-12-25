@@ -12,6 +12,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -38,6 +39,11 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.core.AdFormat
+import com.breckneck.debtbook.core.INLINE_EXPERIMENT
+import com.breckneck.debtbook.core.InlineAdExperiment
+import com.breckneck.debtbook.core.InlineAdMode
+import com.breckneck.debtbook.core.inlineAdMode
 import com.breckneck.debtbook.core.InterstitialPolicy
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.ui.awaitRoute
@@ -56,6 +62,7 @@ import entity.FinanceCategoryData
 import entity.FinanceData
 import entity.GoalData
 import entity.Human
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.math.BigDecimal
 import java.util.Date
@@ -502,6 +509,46 @@ class DevMenuJourneyTest {
             }
         } finally {
             repository.replaceAllAppData(previous)
+        }
+    }
+
+    @Test fun inlinePreviewSurvivesRecreationAndKeepsTheExperimentAssignment() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val original = app.inlineAdMode
+        val prefs = app.getSharedPreferences("inline_ad_experiment", Context.MODE_PRIVATE)
+        val assignment = prefs.getString(INLINE_EXPERIMENT, null)
+        val testAds = app.testAdsEnabled.value
+        val maxStage = app.debugMaxAdStage.value
+        fun format() = runBlocking { InlineAdExperiment.assign(app) }
+        try {
+            instrumentation.runOnMainSync { app.setTestAdsEnabled(false) }
+            app.inlineAdMode = InlineAdMode.Experiment
+            prefs.edit(commit = true) { remove(INLINE_EXPERIMENT) }
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                openDevMenu()
+                action(R.string.dev_inline_auto).performScrollTo().assertIsSelected()
+                action(R.string.dev_inline_banner).performClick()
+                action(R.string.dev_inline_banner).assertIsSelected().performClick()
+                assertEquals(AdFormat.InlineBanner, format())
+                assertTrue(!prefs.contains(INLINE_EXPERIMENT))
+                prefs.edit(commit = true) { putString(INLINE_EXPERIMENT, "banner") }
+                action(R.string.dev_inline_native).performClick()
+                action(R.string.dev_inline_native).assertIsSelected()
+                scenario.recreate()
+                compose.awaitRoute("DevMenu")
+                action(R.string.dev_inline_native).performScrollTo().assertIsSelected()
+                assertEquals(AdFormat.InlineNative, format())
+                assertEquals("banner", prefs.getString(INLINE_EXPERIMENT, null))
+                action(R.string.dev_inline_auto).performClick()
+                action(R.string.dev_inline_auto).assertIsSelected()
+                assertEquals(AdFormat.InlineBanner, format())
+                assertEquals(false, app.testAdsEnabled.value)
+                assertEquals(maxStage, app.debugMaxAdStage.value)
+            }
+        } finally {
+            app.inlineAdMode = original
+            prefs.edit(commit = true) { putString(INLINE_EXPERIMENT, assignment) }
+            instrumentation.runOnMainSync { app.setTestAdsEnabled(testAds) }
         }
     }
 

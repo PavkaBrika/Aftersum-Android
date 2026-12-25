@@ -121,4 +121,8 @@
     <string name="dev_ads_quiet_time">Wacht minstens 30 seconden na het openen en 5 seconden na het opslaan.</string>
     <string name="dev_ads_webview">Deze versie van Android System WebView kan geen banners tonen.</string>
     <string name="dev_ads_low_memory">De geheugenlimiet is te laag voor schermvullende advertenties.</string>
+    <string name="dev_inline_format">Advertenties in lijsten</string>
+    <string name="dev_inline_auto">A/B-test</string>
+    <string name="dev_inline_banner">Banner</string>
+    <string name="dev_inline_native">Native</string>
 </resources>

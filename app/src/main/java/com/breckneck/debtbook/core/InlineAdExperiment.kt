@@ -11,6 +11,7 @@ internal const val INLINE_EXPERIMENT = "inline_format_v1"
 internal object InlineAdExperiment {
     @android.annotation.SuppressLint("UseKtx") // The KTX extension discards commit's success flag.
     suspend fun assign(context: Context): AdFormat? = withContext(Dispatchers.IO) {
+        context.inlineAdPreview?.let { return@withContext it }
         synchronized(this@InlineAdExperiment) {
             val prefs = context.getSharedPreferences("inline_ad_experiment", Context.MODE_PRIVATE)
             val stored = prefs.getString(INLINE_EXPERIMENT, null)

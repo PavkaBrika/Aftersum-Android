@@ -9,6 +9,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.core.InlineAdMode
+import com.breckneck.debtbook.core.inlineAdMode
 import com.breckneck.debtbook.core.onboarding.devOnboardingReplayPending
 import com.breckneck.debtbook.core.onboarding.scheduleDevOnboardingReplay
 import com.breckneck.debtbook.debt.DebtUpgradeGuidance
@@ -54,6 +56,8 @@ internal class DevMenuViewModel @Inject constructor(
     private val app = application as App
     val testAdsEnabled = app.testAdsEnabled
     val maxAdStage = app.debugMaxAdStage
+    private val _inlineAdMode = MutableStateFlow(app.inlineAdMode)
+    val inlineAdMode = _inlineAdMode.asStateFlow()
     val entryAnalytics = app.entryAnalytics
     val adRemovalBannerEnabled = app.debugAdRemovalBannerEnabled
     val interstitialPaywallEnabled = app.debugInterstitialPaywallEnabled
@@ -75,6 +79,13 @@ internal class DevMenuViewModel @Inject constructor(
     fun setTestAdsEnabled(enabled: Boolean) = app.setTestAdsEnabled(enabled)
 
     fun setMaxAdStage(enabled: Boolean) = app.setDebugMaxAdStage(enabled)
+
+    fun selectInlineAdMode(mode: InlineAdMode) {
+        if (mode == _inlineAdMode.value) return
+        app.inlineAdMode = mode
+        _inlineAdMode.value = mode
+        entryAnalytics.actionPressed(mode.action)
+    }
 
     fun setAdRemovalBannerEnabled(enabled: Boolean) = app.setDebugAdRemovalBannerEnabled(enabled)
 

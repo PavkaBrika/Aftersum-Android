@@ -125,4 +125,8 @@
     <string name="dev_ads_quiet_time">Odczekaj min. 30 s po otwarciu i 5 s po zapisie.</string>
     <string name="dev_ads_webview">Ta wersja Android System WebView nie obsługuje banerów.</string>
     <string name="dev_ads_low_memory">Limit pamięci aplikacji jest za niski do wyświetlania reklam pełnoekranowych.</string>
+    <string name="dev_inline_format">Reklamy na listach</string>
+    <string name="dev_inline_auto">Test A/B</string>
+    <string name="dev_inline_banner">Baner</string>
+    <string name="dev_inline_native">Natywna</string>
 </resources>

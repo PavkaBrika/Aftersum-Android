@@ -121,4 +121,8 @@
     <string name="dev_ads_quiet_time">Ашқан соң кемі 30 с, сақтаған соң 5 с күтіңіз.</string>
     <string name="dev_ads_webview">Android System WebView қолданбасының осы нұсқасында жарнама баннерлері көрсетілмейді.</string>
     <string name="dev_ads_low_memory">Толық экранды жарнамаға жад жеткіліксіз.</string>
+    <string name="dev_inline_format">Тізімдердегі жарнама</string>
+    <string name="dev_inline_auto">A/B тесті</string>
+    <string name="dev_inline_banner">Баннер</string>
+    <string name="dev_inline_native">Нативті</string>
 </resources>
