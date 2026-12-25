@@ -684,8 +684,18 @@ class GoalsFlowTest {
     }
 
     @Test fun tabSelectionAndSystemInsetsFollowNavHost() {
-        val tabPositions = listOf("finances", "debts", "goals", "settings").map { key ->
-            compose.onNodeWithTag("bottomTab-$key").fetchSemanticsNode().boundsInWindow.center.x
+        val (width, height, safe) = checkNotNull(onMain { activity ->
+            val decor = activity.window.decorView
+            val insets = checkNotNull(ViewCompat.getRootWindowInsets(decor))
+            Triple(decor.width, decor.height, insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            ))
+        })
+        val tabPositions = listOf("overview", "finances", "debts", "goals", "settings").map { key ->
+            val bounds = compose.onNodeWithTag("bottomTab-$key").fetchSemanticsNode().boundsInWindow
+            assertTrue("$key overlaps system navigation or cutout: $bounds, $safe",
+                bounds.left >= safe.left && bounds.right <= width - safe.right && bounds.bottom <= height - safe.bottom)
+            bounds.center.x
         }
         assertTrue(tabPositions.zipWithNext().all { (left, right) -> left < right })
         for ((title, id) in listOf(
@@ -700,7 +710,9 @@ class GoalsFlowTest {
         addGoalButton().performClick()
         compose.awaitRoute("GoalForm")
         goalsTab.assertDoesNotExist()
-        compose.onNodeWithContentDescription(context.getString(R.string.back)).performClick()
+        val back = compose.onNodeWithContentDescription(context.getString(R.string.back))
+        assertTrue("Back button overlaps status bar or cutout", back.fetchSemanticsNode().boundsInWindow.top >= safe.top)
+        back.performClick()
         compose.awaitRoute("Goals")
         goalsTab.assertIsSelected().assertIsDisplayed()
     }
@@ -805,6 +817,10 @@ class GoalsFlowTest {
             assertTrue("The target amount is above the goal name", target.bottom <= name.top)
             val form = compose.onNode(hasScrollAction() and hasAnyDescendant(hasText(context.getString(R.string.goal_photo_choose))))
             val window = checkNotNull(onMain { it.window.decorView.height })
+            // On API 23 Compose can still be applying IME insets after the window reports it hidden.
+            compose.waitUntil(5_000) {
+                !keyboardVisible() && form.fetchSemanticsNode().boundsInRoot.height >= window - 1f
+            }
             val viewport = form.fetchSemanticsNode().boundsInRoot
             assertEquals(0f, viewport.top, 1f)
             assertEquals(window.toFloat(), viewport.bottom, 1f)
