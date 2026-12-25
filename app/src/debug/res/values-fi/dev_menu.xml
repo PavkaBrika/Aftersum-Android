@@ -121,4 +121,8 @@
     <string name="dev_ads_quiet_time">Odota vähintään 30 sekuntia avauksesta ja 5 sekuntia tallennuksesta.</string>
     <string name="dev_ads_webview">Tämä Android System WebView ‑versio ei voi näyttää mainospalkkeja.</string>
     <string name="dev_ads_low_memory">Sovelluksen muistiraja on liian pieni koko näytön mainoksille.</string>
+    <string name="dev_inline_format">Mainokset luetteloissa</string>
+    <string name="dev_inline_auto">A/B-testi</string>
+    <string name="dev_inline_banner">Banneri</string>
+    <string name="dev_inline_native">Natiivi</string>
 </resources>

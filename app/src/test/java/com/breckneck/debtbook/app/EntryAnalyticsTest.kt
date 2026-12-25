@@ -44,6 +44,21 @@ class EntryAnalyticsTest {
         ), events)
     }
 
+    @Test fun inlinePreviewActionsIdentifyTheSelectedDevMenuOption() {
+        val events = mutableListOf<Pair<String, Map<String, String>>>()
+        val analytics = EntryAnalytics(true) { name, params -> events += name to params }
+        val options = listOf(EntryAction.INLINE_EXPERIMENT, EntryAction.INLINE_BANNER, EntryAction.INLINE_NATIVE)
+        options.forEach {
+            analytics.actionShown(it)
+            analytics.actionPressed(it)
+        }
+        val expected = listOf("experiment", "banner", "native").flatMap {
+            val params = mapOf("screen" to "dev_menu", "action" to "select_inline_$it")
+            listOf("action_shown" to params, "action_pressed" to params)
+        }
+        assertEquals(expected, events)
+    }
+
     @Test fun adActionsIdentifyTheirOwnScreensWithoutPurchaseData() {
         val events = mutableListOf<Pair<String, Map<String, String>>>()
         val analytics = EntryAnalytics(true) { name, params -> events += name to params }

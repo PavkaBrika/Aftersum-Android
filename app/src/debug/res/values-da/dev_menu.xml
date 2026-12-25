@@ -121,4 +121,8 @@
     <string name="dev_ads_quiet_time">Vent mindst 30 sekunder efter åbning og 5 sekunder efter lagring.</string>
     <string name="dev_ads_webview">Denne version af Android System WebView kan ikke vise reklamebannere.</string>
     <string name="dev_ads_low_memory">Hukommelsesgrænsen er for lav til fuldskærmsreklamer.</string>
+    <string name="dev_inline_format">Annoncer i lister</string>
+    <string name="dev_inline_auto">A/B-test</string>
+    <string name="dev_inline_banner">Banner</string>
+    <string name="dev_inline_native">Integreret</string>
 </resources>

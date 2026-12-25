@@ -109,6 +109,9 @@ internal enum class EntryAction(val eventValue: String, val screen: EntryScreen 
     LANGUAGE_BACK("back", EntryScreen.LANGUAGE),
     OPEN_AD_REMOVAL("open_ad_removal", EntryScreen.SETTINGS),
     TOGGLE_MAX_AD_STAGE("toggle_max_ad_stage", EntryScreen.DEV_MENU),
+    INLINE_EXPERIMENT("select_inline_experiment", EntryScreen.DEV_MENU),
+    INLINE_BANNER("select_inline_banner", EntryScreen.DEV_MENU),
+    INLINE_NATIVE("select_inline_native", EntryScreen.DEV_MENU),
     ;
 
     val parameters get() = mapOf("screen" to screen.eventValue, "action" to eventValue)

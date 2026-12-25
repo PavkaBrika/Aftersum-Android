@@ -119,4 +119,8 @@
     <string name="dev_ads_quiet_time">Chờ ít nhất 30 giây sau khi mở và 5 giây sau khi lưu.</string>
     <string name="dev_ads_webview">Phiên bản Android System WebView này không hiển thị được biểu ngữ.</string>
     <string name="dev_ads_low_memory">Giới hạn bộ nhớ quá thấp cho quảng cáo toàn màn hình.</string>
+    <string name="dev_inline_format">Quảng cáo trong danh sách</string>
+    <string name="dev_inline_auto">Thử A/B</string>
+    <string name="dev_inline_banner">Biểu ngữ</string>
+    <string name="dev_inline_native">Tự nhiên</string>
 </resources>
