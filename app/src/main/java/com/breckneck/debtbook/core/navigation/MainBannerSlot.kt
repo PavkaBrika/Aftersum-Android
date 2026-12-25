@@ -191,27 +191,28 @@ internal fun rememberNetworkBanner(
     size: BannerSize,
     format: AdFormat,
     enabled: Boolean = true,
+    inlineHost: ScreenBanner? = null,
     darkTheme: Boolean = LocalDebtBookDarkTheme.current,
     onRefresh: () -> Unit = {},
-): BannerAdState? = key(activity, size, format, darkTheme) {
+): BannerAdState? = key(activity, size, format, darkTheme, inlineHost) {
     val scope = rememberCoroutineScope()
     val analytics = activity.adAnalytics
     val lifecycle by activity.lifecycle.currentStateAsState()
-    val callbacks = remember(activity, format) { BannerCallbacks(activity, format, onRefresh) }
+    val callbacks = remember(activity, format) { BannerCallbacks(activity, format, inlineHost, onRefresh) }
     val state = rememberBannerAdState(adSize = size, events = callbacks.events)
     val loads = remember(state, callbacks, scope) {
         AdLoads(scope, analytics, format, allowed = {
             val placement = activity.bannerPlacement.value
             !activity.fullscreenReserved && !callbacks.loaded && when (format) {
                 AdFormat.Banner -> placement.hasBottomAd
-                AdFormat.InlineBanner -> placement.hasInlineAd
-                AdFormat.Interstitial -> false
+                AdFormat.InlineBanner -> inlineHost != null && activity.inlineAllowed(inlineHost.screen)
+                AdFormat.InlineNative, AdFormat.Interstitial -> false
             }
         }) { request ->
             callbacks.pending = request
             val id = when {
-                BuildConfig.DEBUG -> "demo-banner-yandex"
                 format == AdFormat.InlineBanner -> BuildConfig.INLINE_BANNER_ID
+                BuildConfig.DEBUG -> "demo-banner-yandex"
                 else -> "R-M-1753297-1"
             }
             state.loadAd(yandexAdRequest(id, darkTheme))
@@ -237,7 +238,12 @@ internal fun rememberNetworkBanner(
 }
 
 // After the first successful load only the SDK owns refreshes.
-private class BannerCallbacks(activity: MainActivity, format: AdFormat, onRefresh: () -> Unit) {
+private class BannerCallbacks(
+    activity: MainActivity,
+    format: AdFormat,
+    inlineHost: ScreenBanner?,
+    onRefresh: () -> Unit,
+) {
     var started = false
     var loaded by mutableStateOf(false)
     var active = false
@@ -264,8 +270,14 @@ private class BannerCallbacks(activity: MainActivity, format: AdFormat, onRefres
                 pending = null
             }
         },
+        onAdClicked = {
+            if (active && loaded && inlineHost != null && activity.inlineAllowed(inlineHost.screen)) {
+                analytics.clicked(format, inlineHost.screen)
+            }
+        },
         onImpression = {
-            if (active && loaded && !impressed && !activity.fullscreenReserved) {
+            if (active && loaded && !impressed && !activity.fullscreenReserved &&
+                (inlineHost == null || activity.inlineAllowed(inlineHost.screen))) {
                 impressed = true
                 analytics.impression(format, activity.adScreen())
             }

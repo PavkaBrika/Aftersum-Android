@@ -4,7 +4,10 @@ import com.breckneck.debtbook.BuildConfig
 import io.appmetrica.analytics.AppMetrica
 
 internal enum class AdFormat(val value: String, val placement: String? = null) {
-    Banner("banner", "bottom"), InlineBanner("banner", "inline"), Interstitial("interstitial"),
+    Banner("banner", "bottom"),
+    InlineBanner("banner", "inline"),
+    InlineNative("native", "inline"),
+    Interstitial("interstitial"),
 }
 
 internal enum class AdScreen(val value: String) {
@@ -41,6 +44,10 @@ internal class AdAnalytics(
             put("distribution", BuildConfig.DISTRIBUTION)
             put("ad_format", format.value)
             format.placement?.let { put("placement", it) }
+            if (format.placement == "inline") {
+                put("experiment", INLINE_EXPERIMENT)
+                put("variant", format.value)
+            }
             source?.let { put("source", it) }
             screen?.let { put("screen", it.value) }
             index?.let { put("show_index", it.toString()) }
@@ -58,6 +65,12 @@ internal class AdAnalytics(
             // Analytics must never affect ad delivery or saved progress.
         }
     }
+
+    fun eligible(format: AdFormat, screen: AdScreen) = event("ad_inline_eligible", format, screen = screen)
+
+    fun clicked(format: AdFormat, screen: AdScreen) = event("ad_inline_clicked", format, screen = screen)
+
+    fun bindFailed(screen: AdScreen) = event("ad_inline_bind_failed", AdFormat.InlineNative, screen = screen)
 
     fun threshold() = event("ad_threshold_reached", source = null)
 

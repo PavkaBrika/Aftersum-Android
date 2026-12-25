@@ -73,7 +73,7 @@ class InlineBannerTest {
     }
 
     @Test fun bannerAndInterstitialRequestsPreferTheAppTheme() {
-        for (id in listOf("demo-banner-yandex", "demo-interstitial-yandex")) {
+        for (id in listOf("demo-banner-yandex", "demo-native-content-yandex", "demo-interstitial-yandex")) {
             assertEquals(AdTheme.DARK, yandexAdRequest(id, darkTheme = true).preferredTheme)
             assertEquals(AdTheme.LIGHT, yandexAdRequest(id, darkTheme = false).preferredTheme)
         }
@@ -97,6 +97,30 @@ class InlineBannerTest {
             assertEquals(template, pixels[pixels.width / 2, 1])
             assertEquals(Color.Blue, pixels[pixels.width / 2, pixels.height / 2])
         }
+    }
+
+    @Test fun inlineEntranceRunsOnceOutsideTheLazyRowAndRespectsDisabledMotion() {
+        val attached = mutableStateOf(true)
+        val animate = mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            val entrance = rememberInlineEntrance(Unit, animate.value)
+            if (attached.value) Box(entrance.height(300.dp).fillMaxWidth().testTag("creative"))
+        }
+        fun height() = compose.onNodeWithTag("creative").fetchSemanticsNode().boundsInRoot.height
+        compose.mainClock.advanceTimeBy(96)
+        val partial = height()
+        compose.mainClock.advanceTimeBy(320)
+        val full = height()
+        assertTrue(partial > 0f && partial < full)
+        compose.runOnIdle { attached.value = false }
+        compose.mainClock.advanceTimeByFrame()
+        compose.runOnIdle { attached.value = true }
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals(full, height(), 1f)
+        compose.runOnIdle { animate.value = false }
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals(full, height(), 1f)
     }
 
     @Test fun rowScrollsBehindTheFabWithoutLosingTaps() = checkFloatingActions(withShortcut = false)
