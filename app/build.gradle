@@ -116,6 +116,13 @@ android {
         release {
             buildConfigField 'String', 'PAYMENTS_URL', groovy.json.JsonOutput.toJson(livePaymentsOrigin)
             buildConfigField 'String', 'APPMETRICA_API_KEY', groovy.json.JsonOutput.toJson(appMetricaApiKey)
+            // Compose brings in graphics-path, whose JNI keep rule retains unused native code.
+            // The matching -checkdiscard in proguard-rules.pro must pass before shipping without it.
+            optimization {
+                keepRules {
+                    ignoreFrom 'androidx.graphics:graphics-path:1.0.1'
+                }
+            }
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -207,6 +214,9 @@ base {
 }
 
 androidComponents {
+    onVariants(selector().withBuildType('release')) { variant ->
+        variant.packaging.jniLibs.excludes.add('**/libandroidx.graphics.path.so')
+    }
     onVariants(selector().withBuildType('debug')) { variant ->
         variant.outputs.forEach { output ->
             output.outputFileName.set(base.archivesName.map { "${it}.apk" })

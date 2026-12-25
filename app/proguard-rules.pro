@@ -44,3 +44,8 @@
 # The HSSF exporter uses BIFF records without the AWT palette or HPSF diagnostic renderer.
 -dontwarn java.awt.Color
 -dontwarn javax.xml.bind.DatatypeConverter
+
+# Release omits libandroidx.graphics.path.so. Prevent inlining from hiding a new
+# dependency on its loader or JNI methods, then fail if any path code is used.
+-keep,allowshrinking class androidx.graphics.path.** { *; }
+-checkdiscard class androidx.graphics.path.** { *; }
