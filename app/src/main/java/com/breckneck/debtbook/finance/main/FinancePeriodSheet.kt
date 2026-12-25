@@ -271,7 +271,7 @@ private fun PeriodDates(
                             start = start,
                             end = start.copy(y = start.y + gap * progress),
                             strokeWidth = 4.dp.toPx(),
-                            cap = StrokeCap.Round,
+                            cap = StrokeCap.Butt,
                         )
                     }
                 })
