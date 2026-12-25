@@ -684,8 +684,18 @@ class GoalsFlowTest {
     }
 
     @Test fun tabSelectionAndSystemInsetsFollowNavHost() {
+        val (width, height, safe) = checkNotNull(onMain { activity ->
+            val decor = activity.window.decorView
+            val insets = checkNotNull(ViewCompat.getRootWindowInsets(decor))
+            Triple(decor.width, decor.height, insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            ))
+        })
         val tabPositions = listOf("finances", "debts", "goals", "settings").map { key ->
-            compose.onNodeWithTag("bottomTab-$key").fetchSemanticsNode().boundsInWindow.center.x
+            val bounds = compose.onNodeWithTag("bottomTab-$key").fetchSemanticsNode().boundsInWindow
+            assertTrue("$key overlaps system navigation or cutout: $bounds, $safe",
+                bounds.left >= safe.left && bounds.right <= width - safe.right && bounds.bottom <= height - safe.bottom)
+            bounds.center.x
         }
         assertTrue(tabPositions.zipWithNext().all { (left, right) -> left < right })
         for ((title, id) in listOf(
@@ -700,7 +710,9 @@ class GoalsFlowTest {
         addGoalButton().performClick()
         compose.awaitRoute("GoalForm")
         goalsTab.assertDoesNotExist()
-        compose.onNodeWithContentDescription(context.getString(R.string.back)).performClick()
+        val back = compose.onNodeWithContentDescription(context.getString(R.string.back))
+        assertTrue("Back button overlaps status bar or cutout", back.fetchSemanticsNode().boundsInWindow.top >= safe.top)
+        back.performClick()
         compose.awaitRoute("Goals")
         goalsTab.assertIsSelected().assertIsDisplayed()
     }
