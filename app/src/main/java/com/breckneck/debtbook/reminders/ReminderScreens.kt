@@ -56,7 +56,6 @@ import com.breckneck.deptbook.domain.reminders.ReminderCadence
 import com.breckneck.deptbook.domain.reminders.ReminderKind
 import com.breckneck.deptbook.domain.reminders.ReminderTarget
 import com.breckneck.deptbook.domain.util.LedgerDate
-import java.text.DateFormatSymbols
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -74,7 +73,7 @@ internal fun RemindersScreen(
     ReminderPage(R.string.reminders_title, hostInsets, onBack) {
         if (!ui.allowed) NotificationSettings(activity, R.string.reminder_notifications_off)
         BubbleGroup {
-            ScheduleRow(stringResource(R.string.reminder_finance), ui.state.financeRule) { configuringFinance = true }
+            ReminderSettingsRow(stringResource(R.string.reminder_finance), ui.state.financeRule) { configuringFinance = true }
         }
         val goalsOn = ui.state.goalDue != null
         val debtsOn = ui.state.debtDue != null
@@ -105,7 +104,7 @@ internal fun RemindersScreen(
             if (goals.isEmpty()) SettingsRow(stringResource(R.string.reminder_off), detail = stringResource(R.string.reminder_goals_info))
             goals.forEachIndexed { index, rule ->
                 if (index > 0) ReminderDivider()
-                ScheduleRow(ui.goalNames[rule.target.goalId] ?: stringResource(R.string.reminder_goal), rule) {
+                ReminderSettingsRow(ui.goalNames[rule.target.goalId] ?: stringResource(R.string.reminder_goal), rule) {
                     editingGoal = rule.target.goalId
                 }
             }
@@ -209,7 +208,7 @@ internal fun ScheduleRow(title: String, rule: HabitRule?, onClick: () -> Unit) {
             it.cadence == ReminderCadence.MONTHLY -> stringResource(R.string.reminder_schedule_detail,
                 stringResource(it.cadence.label()), it.selectedDays.map { day -> localNumber(day) }.joinToString(", "))
             it.dayMask == 127 -> stringResource(R.string.reminder_daily)
-            else -> it.selectedDays.map { day -> weekday(day) }.joinToString(", ")
+            else -> reminderWeek().filter { day -> day.selected(it.dayMask) }.joinToString(", ") { day -> day.name }
         }
         stringResource(R.string.reminder_schedule_detail, schedule, formatMinute(it.minute))
     }
@@ -239,7 +238,6 @@ internal fun NotificationSettings(activity: MainActivity, @StringRes description
 @Composable private fun ReminderDivider() = HorizontalDivider(color = bubbleColors().border)
 @Composable internal fun reminderLocale(): Locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
 @Composable internal fun localNumber(n: Int): String = NumberFormat.getIntegerInstance(reminderLocale()).format(n)
-@Composable internal fun weekday(n: Int): String = DateFormatSymbols(reminderLocale()).weekdays[n % 7 + 1]
 private fun ReminderCadence.label() = when (this) {
     ReminderCadence.DAILY -> R.string.reminder_daily
     ReminderCadence.WEEKLY -> R.string.reminder_weekly
