@@ -104,7 +104,7 @@ class InlineBannerTest {
         val animate = mutableStateOf(true)
         compose.mainClock.autoAdvance = false
         compose.setContent {
-            val entrance = rememberInlineEntrance(Unit, animate.value)
+            val entrance = Modifier.inlineEntrance(Unit, animate.value)
             if (attached.value) Box(entrance.height(300.dp).fillMaxWidth().testTag("creative"))
         }
         fun height() = compose.onNodeWithTag("creative").fetchSemanticsNode().boundsInRoot.height

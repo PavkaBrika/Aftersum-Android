@@ -10,12 +10,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -107,9 +107,9 @@ internal fun rememberInlineBanner(
         enabled = enabled,
         inlineHost = host,
     ) ?: return null
-    val entrance = rememberInlineEntrance(state)
+    val entrance = Modifier.inlineEntrance(state)
     return {
-        InlineBannerRow(footerGap = gap, modifier = entrance) {
+        InlineBannerRow(entrance, footerGap = gap) {
             BannerFrame(radius = 20.dp, inset = inlineInset) {
                 Banner(state, Modifier.testTag("inlineBanner-${screen.value}"))
             }
@@ -120,11 +120,14 @@ internal fun rememberInlineBanner(
 // Run from load time, outside the lazy item. Scrolling an already loaded ad back into
 // view never replays the animation or changes the measured size of the SDK view.
 @Composable
-internal fun rememberInlineEntrance(creative: Any, animate: Boolean = LocalContext.current.screenAnimationsEnabled()): Modifier {
-    if (!animate) return Modifier
+internal fun Modifier.inlineEntrance(
+    creative: Any,
+    animate: Boolean = LocalContext.current.screenAnimationsEnabled(),
+): Modifier {
+    if (!animate) return this
     val progress = remember(creative) { Animatable(0f) }
     LaunchedEffect(progress) { progress.animateTo(1f, tween(280, easing = LinearOutSlowInEasing)) }
-    return Modifier.clipToBounds().layout { measurable, constraints ->
+    return clipToBounds().layout { measurable, constraints ->
         val child = measurable.measure(constraints)
         layout(child.width, (child.height * progress.value).roundToInt()) { child.place(0, 0) }
     }
@@ -134,9 +137,9 @@ internal fun rememberInlineEntrance(creative: Any, animate: Boolean = LocalConte
 // list and receive taps in their own bounds, just as they do over other rows.
 @Composable
 internal fun InlineBannerRow(
+    modifier: Modifier = Modifier,
     footerGap: Dp = 0.dp,
     rowHeight: Dp = inlineHeight + inlineInset * 2,
-    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val footer = LocalBubbleFooterInset.current

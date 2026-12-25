@@ -55,9 +55,9 @@ internal fun rememberNativeRow(
     }
     val card = slot.card?.takeIf { enabled } ?: return null
     val height = with(density) { card.measuredHeight.toDp() }
-    val entrance = rememberInlineEntrance(card)
+    val entrance = Modifier.inlineEntrance(card)
     return {
-        InlineBannerRow(gap, height + inlineInset * 2, entrance) {
+        InlineBannerRow(entrance, footerGap = gap, rowHeight = height + inlineInset * 2) {
             BannerFrame(radius = 20.dp, inset = inlineInset) {
                 // The SDK binds once per creative. Lazy disposal only detaches its view.
                 key(card) {
