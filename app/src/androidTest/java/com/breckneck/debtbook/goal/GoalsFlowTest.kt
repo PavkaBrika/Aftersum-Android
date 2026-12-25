@@ -691,7 +691,7 @@ class GoalsFlowTest {
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             ))
         })
-        val tabPositions = listOf("finances", "debts", "goals", "settings").map { key ->
+        val tabPositions = listOf("overview", "finances", "debts", "goals", "settings").map { key ->
             val bounds = compose.onNodeWithTag("bottomTab-$key").fetchSemanticsNode().boundsInWindow
             assertTrue("$key overlaps system navigation or cutout: $bounds, $safe",
                 bounds.left >= safe.left && bounds.right <= width - safe.right && bounds.bottom <= height - safe.bottom)
@@ -817,6 +817,10 @@ class GoalsFlowTest {
             assertTrue("The target amount is above the goal name", target.bottom <= name.top)
             val form = compose.onNode(hasScrollAction() and hasAnyDescendant(hasText(context.getString(R.string.goal_photo_choose))))
             val window = checkNotNull(onMain { it.window.decorView.height })
+            // On API 23 Compose can still be applying IME insets after the window reports it hidden.
+            compose.waitUntil(5_000) {
+                !keyboardVisible() && form.fetchSemanticsNode().boundsInRoot.height >= window - 1f
+            }
             val viewport = form.fetchSemanticsNode().boundsInRoot
             assertEquals(0f, viewport.top, 1f)
             assertEquals(window.toFloat(), viewport.bottom, 1f)
