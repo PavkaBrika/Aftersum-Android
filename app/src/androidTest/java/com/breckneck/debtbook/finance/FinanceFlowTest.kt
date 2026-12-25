@@ -2195,6 +2195,39 @@ class FinanceFlowTest {
         assertButtonAnchored()
     }
 
+    @Test fun switchingBetweenFixedPeriodsAndDateRangeMovesSheetInOneDirection() {
+        act(LedgerDate.display(LedgerDate.today()))
+        val header = compose.onNodeWithText(str(R.string.finance_period), useUnmergedTree = true)
+        fun top() = header.fetchSemanticsNode().boundsInWindow.top
+        fun select(label: Int) = node(hasText(str(label)) and isSelectable())
+            .performSemanticsAction(SemanticsActions.OnClick)
+
+        fun assertTransition(label: Int, direction: Int) {
+            val initial = top()
+            compose.mainClock.autoAdvance = false
+            try {
+                select(label)
+                var previous = initial
+                repeat(20) {
+                    compose.mainClock.advanceTimeByFrame()
+                    val current = top()
+                    assertTrue("Sheet reversed direction: $previous → $current",
+                        (current - previous) * direction >= -1f)
+                    previous = current
+                }
+                assertTrue("Sheet did not move: $initial → $previous", (previous - initial) * direction > 1f)
+            } finally {
+                compose.mainClock.autoAdvance = true
+            }
+        }
+
+        for (fixed in listOf(R.string.month, R.string.year_full)) {
+            select(fixed)
+            assertTransition(R.string.finance_date_range, direction = -1)
+            assertTransition(fixed, direction = 1)
+        }
+    }
+
     @Test fun customDateRangeIncludesBothEndsAndStepsByItsLength() {
         direction(R.string.expenses)
         val first = "2026-01-31"

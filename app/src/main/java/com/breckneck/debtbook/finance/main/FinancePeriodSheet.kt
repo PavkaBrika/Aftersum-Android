@@ -3,10 +3,15 @@ package com.breckneck.debtbook.finance.main
 import android.content.Context
 import android.text.format.DateFormat
 import android.text.format.DateUtils
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -123,25 +128,46 @@ internal fun FinancePeriodSheet(period: FinancePeriod, onApply: (FinancePeriod) 
             FinanceInterval.DATE_RANGE -> LedgerDate.display(rangeStart, locale)
             else -> LedgerDate.display(day, locale)
         }
-        PeriodDates(
-            label, value, LedgerDate.display(rangeEnd, locale), interval == range, active,
-            onFirst = {
-                when (interval) {
-                    FinanceInterval.WEEK -> choosingWeek = true
-                    FinanceInterval.DATE_RANGE -> dateField = DateField.START
-                    else -> dateField = DateField.ANCHOR
-                }
-            },
-            onEnd = { dateField = DateField.END },
-        )
-        if (draft == null) {
-            Text(stringResource(R.string.finance_range_invalid), color = colors.danger, style = MaterialTheme.typography.bodyMedium)
-        } else if (interval == FinanceInterval.MONTH || interval == FinanceInterval.YEAR) {
-            Text(
-                stringResource(R.string.finance_period_preview, draft.label(locale)),
-                color = colors.muted,
-                style = MaterialTheme.typography.bodyMedium,
+        val note = when {
+            draft == null -> stringResource(R.string.finance_range_invalid) to colors.danger
+            interval == FinanceInterval.MONTH || interval == FinanceInterval.YEAR ->
+                stringResource(R.string.finance_period_preview, draft.label(locale)) to colors.muted
+            else -> null
+        }
+        Column {
+            PeriodDates(
+                label, value, LedgerDate.display(rangeEnd, locale), interval == range, active,
+                onFirst = {
+                    when (interval) {
+                        FinanceInterval.WEEK -> choosingWeek = true
+                        FinanceInterval.DATE_RANGE -> dateField = DateField.START
+                        else -> dateField = DateField.ANCHOR
+                    }
+                },
+                onEnd = { dateField = DateField.END },
             )
+            AnimatedContent(
+                targetState = note,
+                contentKey = { it != null },
+                transitionSpec = {
+                    // Match the expansion and collapse of the end date row.
+                    val duration = if (targetState == null) 240 else 180
+                    (fadeIn(tween(150)) togetherWith fadeOut(tween(150)))
+                        .using(SizeTransform { _, _ -> tween(duration) })
+                },
+                label = "Period note",
+            ) { displayedNote ->
+                if (displayedNote != null) {
+                    Text(
+                        displayedNote.first,
+                        Modifier.padding(top = 12.dp).then(
+                            if (note == null) Modifier.clearAndSetSemantics {} else Modifier,
+                        ),
+                        color = displayedNote.second,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
         }
     }
     dateField?.let { field ->
