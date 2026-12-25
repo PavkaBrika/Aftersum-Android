@@ -38,9 +38,9 @@ def appMetricaTestApiKey = providers.environmentVariable('SIMPLEDEBT_APPMETRICA_
     .getOrElse(localProperties.getProperty('appMetricaTestApiKey', '')).trim()
 def inlineBannerId = providers.gradleProperty('simpleDebtInlineBannerId')
     .orElse(providers.environmentVariable('SIMPLEDEBT_INLINE_BANNER_ID'))
-    .getOrElse(localProperties.getProperty('simpleDebtInlineBannerId', '')).trim() ?: 'R-M-1753297-1'
-if (!(inlineBannerId ==~ /R-M-1753297-[1-9][0-9]*/) || inlineBannerId == 'R-M-1753297-2') {
-    throw new GradleException('Use a banner ID from Aftersum (1753297) for simpleDebtInlineBannerId.')
+    .getOrElse(localProperties.getProperty('simpleDebtInlineBannerId', '')).trim() ?: 'R-M-1753297-3'
+if (!(inlineBannerId ==~ /R-M-1753297-[1-9][0-9]*/) || inlineBannerId in ['R-M-1753297-1', 'R-M-1753297-2', 'R-M-1753297-4']) {
+    throw new GradleException('Use a dedicated Aftersum inline banner ID for simpleDebtInlineBannerId.')
 }
 def appMetricaKeyPattern = /(?i)[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/
 
@@ -85,7 +85,6 @@ android {
         buildConfigField 'String', 'APPMETRICA_API_KEY', '""'
         buildConfigField 'String', 'PAYMENTS_URL', '""'
         buildConfigField 'boolean', 'DEMO_ADS', 'false'
-        buildConfigField 'String', 'INLINE_BANNER_ID', groovy.json.JsonOutput.toJson(inlineBannerId)
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -107,6 +106,8 @@ android {
 
     buildTypes {
         debug {
+            buildConfigField 'String', 'INLINE_BANNER_ID', '"demo-banner-yandex"'
+            buildConfigField 'String', 'INLINE_NATIVE_ID', '"demo-native-content-yandex"'
             buildConfigField 'String', 'PAYMENTS_URL', groovy.json.JsonOutput.toJson(testPaymentsOrigin)
             buildConfigField 'String', 'APPMETRICA_API_KEY', groovy.json.JsonOutput.toJson(appMetricaTestApiKey)
             buildConfigField 'boolean', 'DEMO_ADS', providers.gradleProperty('demoAds').map {
@@ -114,6 +115,8 @@ android {
             }.orElse('false').get()
         }
         release {
+            buildConfigField 'String', 'INLINE_BANNER_ID', groovy.json.JsonOutput.toJson(inlineBannerId)
+            buildConfigField 'String', 'INLINE_NATIVE_ID', '"R-M-1753297-4"'
             buildConfigField 'String', 'PAYMENTS_URL', groovy.json.JsonOutput.toJson(livePaymentsOrigin)
             buildConfigField 'String', 'APPMETRICA_API_KEY', groovy.json.JsonOutput.toJson(appMetricaApiKey)
             // Compose brings in graphics-path, whose JNI keep rule retains unused native code.

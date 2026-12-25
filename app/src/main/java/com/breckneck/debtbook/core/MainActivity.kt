@@ -604,6 +604,10 @@ class MainActivity : AppCompatActivity() {
         super.onStop()
     }
 
+    internal fun inlineAllowed(screen: AdScreen): Boolean =
+        bannerPlacement.value.hasInlineAd && !fullscreenReserved && adsEnabled() &&
+            canAccessApp() && adScreen() == screen
+
     private fun adsEnabled() =
         adStage != AdStage.Quiet && !removeAdsPurchase.isAwaitingPaymentConfirmation && adsAllowed()
 

@@ -56,14 +56,15 @@ class AdLoadsTest {
         }
     }
 
-    @Test fun disablingAdsDuringBothLoadsRejectsLateAndRepeatedCallbacks() = runTest {
+    @Test fun disablingAdsDuringNetworkLoadsRejectsLateAndRepeatedCallbacks() = runTest {
         var placement = BannerPlacement.BottomAndInline
         val pending = mutableListOf<AdLoads.Request>()
         val bottom = AdLoads(this, analytics, AdFormat.Banner, { placement.hasBottomAd }) { pending += it }
         val inline = AdLoads(this, analytics, AdFormat.InlineBanner, { placement.hasInlineAd }) { pending += it }
-        val slots = listOf(bottom, inline)
+        val native = AdLoads(this, analytics, AdFormat.InlineNative, { placement.hasInlineAd }) { pending += it }
+        val slots = listOf(bottom, inline, native)
         slots.forEach { it.foreground(true); it.request() }
-        assertEquals(2, pending.size)
+        assertEquals(3, pending.size)
 
         placement = BannerPlacement.Hidden
         pending.forEach { request ->
@@ -78,7 +79,7 @@ class AdLoadsTest {
             assertFalse(it.busy)
         }
         advanceUntilIdle()
-        assertEquals(listOf("bottom", "inline"), events.map { it.second["placement"] })
+        assertEquals(listOf("bottom", "inline", "inline"), events.map { it.second["placement"] })
         assertTrue(events.all { it.first == "ad_load_requested" })
     }
 

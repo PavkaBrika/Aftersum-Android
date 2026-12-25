@@ -10,9 +10,9 @@ internal object InlinePlacement {
 
     fun goals(count: Int) = if (count >= 4) 2 else null
 
-    // Keep at least two 116 dp inline rows' worth of unobstructed space, plus a gap.
+    // Apply the native video width minimum before assigning either arm.
     fun fits(slotWidthDp: Float, windowHeightDp: Float, listHeightDp: Float) =
-        slotWidthDp >= 280f && windowHeightDp >= 600f && listHeightDp >= 240f
+        slotWidthDp >= 300f && windowHeightDp >= 600f && listHeightDp >= 240f
 
     fun supports(screen: AdScreen) = when (screen) {
         AdScreen.Debts, AdScreen.Person, AdScreen.Finances, AdScreen.Analytics, AdScreen.Goals, AdScreen.Goal -> true

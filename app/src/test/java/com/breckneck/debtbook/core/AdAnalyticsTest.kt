@@ -48,6 +48,7 @@ class AdAnalyticsTest {
             events.map { it.first })
         assertEquals(listOf("inline", "inline", "inline", "bottom", null), events.map { it.second["placement"] })
         assertEquals(mapOf("distribution" to com.breckneck.debtbook.BuildConfig.DISTRIBUTION, "source" to "yandex",
+            "experiment" to "inline_format_v1", "variant" to "banner",
             "ad_format" to "banner", "placement" to "inline", "screen" to "debts"), events[2].second)
     }
 
@@ -63,7 +64,8 @@ class AdAnalyticsTest {
         assertEquals("finance_analytics", events.last()["screen"])
         assertEquals(listOf("new", "existing", "existing", "existing"), events.map { it["ad_cohort"] })
         assertEquals(listOf("banner", "inline", "inline", "inline"), events.map { it["ad_stage"] })
-        assertEquals(setOf("distribution", "ad_format", "placement", "source", "screen", "ad_cohort", "ad_stage"),
+        assertEquals(setOf("distribution", "ad_format", "placement", "source", "screen", "ad_cohort", "ad_stage",
+            "experiment", "variant"),
             events.last().keys)
     }
 
