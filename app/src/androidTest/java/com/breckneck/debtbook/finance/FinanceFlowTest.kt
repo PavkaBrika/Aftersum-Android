@@ -653,6 +653,65 @@ class FinanceFlowTest {
         }
     }
 
+    @Test fun monthlyLimitsFollowTheSelectedMonthThroughDetailsAndNewExpense() {
+        val today = LedgerDate.today()
+        val current = FinancePeriod(FinanceInterval.MONTH, today)
+        val next = current.shifted(1)
+        val locale = context.regionalDateLocale()
+        val name = "Bistro"
+        val category = dao.insertFinanceCategory(
+            FinanceCategoryData(0, name, FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F37D)
+        ).toInt()
+        fun expense(day: String, sum: String) {
+            dao.insertFinance(FinanceData(0, sum.toBigDecimal(), requireNotNull(LedgerDate.localDate(day)),
+                null, category, "EUR", day))
+        }
+        expense(today, "125.40")
+        expense(today, "64.60")
+        expense(today, "309.99")
+        expense(next.day, "500.01")
+        dao.saveExpenseLimit(entity.ExpenseLimitData(category, "EUR", 500.toBigDecimal()))
+        val cent = "0.01".toBigDecimal().financeMoney("EUR")
+
+        act(LedgerDate.display(today, locale))
+        act(R.string.month)
+        act(R.string.finance_apply_period)
+        awaitText(current.label(locale))
+        currency("RUB", R.string.eur)
+        desc(R.string.finance_next)
+        awaitText(next.label(locale))
+        total("500.01", "EUR")
+        act(R.string.limits_title)
+        compose.awaitRoute("FinanceLimits")
+        awaitText(str(R.string.limits_available) + " · EUR")
+        node(hasTestTag("monthlyLimits")).assert(hasAnyDescendant(hasText(next.label(locale))))
+        awaitText(context.getString(R.string.limit_over, cent))
+        act(name)
+        awaitText(str(R.string.limit_excess))
+        awaitText(next.label(locale))
+        node(hasTestTag("monthlyLimits")).performScrollToNode(hasTestTag("dayTotal-${next.day}"))
+        compose.onNodeWithText(str(R.string.finance_today)).assertDoesNotExist()
+        act(R.string.finance_add_expense)
+        compose.awaitRoute("FinanceForm")
+        awaitText(context.getString(R.string.limit_already_over, cent))
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        node(hasText(str(R.string.finance_entry_date)) and hasClickAction())
+            .performScrollTo().assert(hasText(LedgerDate.display(next.day, locale)))
+        back()
+        compose.awaitRoute("FinanceLimits")
+        awaitText(str(R.string.limit_excess))
+        back()
+        awaitText(context.getString(R.string.limit_over, cent))
+        back()
+        compose.awaitRoute("Finances")
+        awaitText(next.label(locale))
+        desc(R.string.finance_previous)
+        awaitText(current.label(locale))
+        act(R.string.limits_title)
+        compose.awaitRoute("FinanceLimits")
+        awaitText(context.getString(R.string.limit_left, cent))
+    }
+
     @Test fun monthlyLimitSurvivesNavigationAndWarnsBeforeRecording() {
         val name = "Маршрут"
         addSearchEntry(name, 0x1F68C, LedgerDate.today(), 1850, "RUB", note)

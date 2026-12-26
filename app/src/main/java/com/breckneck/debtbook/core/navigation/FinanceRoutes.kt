@@ -61,6 +61,7 @@ import com.breckneck.debtbook.reminders.ReminderSection
 import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
+import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.reminders.ReminderKind
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
@@ -152,7 +153,11 @@ internal fun NavGraphBuilder.financeDestinations(
                 val period = summary.period
                 openFromUser(FinanceComparison(summary.currency, period.interval.name, period.day, period.endDay), activity)
             },
-            onLimits = { openFromUser(FinanceLimits(vm.summary.value.currency), activity) },
+            onLimits = {
+                val summary = vm.summary.value
+                val monthDay = summary.period.takeIf { it.interval == FinanceInterval.MONTH }?.day
+                openFromUser(FinanceLimits(summary.currency, monthDay = monthDay), activity)
+            },
             onAnalytics = { direction ->
                 val summary = vm.summary.value
                 val period = summary.period
@@ -234,9 +239,12 @@ internal fun NavGraphBuilder.financeDestinations(
         MonthlyLimitsScreen(
             vm, insets(), ::back, active,
             chooseCurrency = { openFromUser(Currencies(it), activity) },
-            open = { openFromUser(FinanceLimits(it.currency, it.categoryId), activity) },
-            add = { openFromUser(FinanceForm(FinanceCategoryState.EXPENSE.name,
-                it.currency, LedgerDate.today(), it.categoryId), activity) },
+            open = { openFromUser(FinanceLimits(it.currency, it.categoryId, vm.selectedMonth?.day), activity) },
+            add = {
+                val today = LedgerDate.today()
+                val day = vm.selectedMonth?.entryDay(today) ?: today
+                openFromUser(FinanceForm(FinanceCategoryState.EXPENSE.name, it.currency, day, it.categoryId), activity)
+            },
             edit = { row, action -> openFromUser(row.form(FinanceCategoryState.EXPENSE, action), activity) },
         )
     }
