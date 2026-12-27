@@ -67,7 +67,7 @@
     <string name="dev_ad_stage_quiet">Sem anúncios até voltar noutro dia após o primeiro registo.</string>
     <string name="dev_ad_stage_once">Banner e até 1 anúncio em ecrã inteiro por cada 24 h.</string>
     <string name="dev_ad_stage_twice">Banner e até 2 anúncios em ecrã inteiro por cada 24 h.</string>
-    <string name="dev_ad_stage_inline">Banners nas listas dos separadores principais e até 2 anúncios em ecrã inteiro por cada 24 h.</string>
+    <string name="dev_ad_stage_inline">Anúncios nas listas e até 4 anúncios em ecrã inteiro por arranque da aplicação.</string>
     <string name="dev_ads_stage_block">Anúncios em ecrã inteiro desativados nesta etapa.</string>
     <string name="dev_ads_quiet_time">Aguarde pelo menos 30 s após abrir a aplicação e 5 s após guardar.</string>
     <string name="dev_ads_low_memory">O limite de memória da aplicação é insuficiente para anúncios em ecrã inteiro.</string>

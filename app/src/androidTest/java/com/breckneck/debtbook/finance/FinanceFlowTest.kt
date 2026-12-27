@@ -26,6 +26,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
@@ -40,6 +41,7 @@ import com.breckneck.debtbook.app.EntryAnalytics
 import com.breckneck.debtbook.app.EntrySource
 import com.breckneck.debtbook.app.EntryType
 import com.breckneck.debtbook.common.regionalDateLocale
+import com.breckneck.debtbook.core.InterstitialPolicy
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.ui.awaitRoute
@@ -1436,6 +1438,39 @@ class FinanceFlowTest {
         compose.awaitRoute("Finances")
         awaitText(32000.toBigDecimal().financeMoney("RUB", signed = true))
         node(hasText(str(R.string.finance_all)) and isSelected())
+    }
+
+    @Test fun tenthActionSaveLeavesTheFeedVisibleUntilUserNavigation() {
+        val app = context.applicationContext as App
+        val preview = app.debugInterstitialPaywallEnabled.value
+        val counter = context.getSharedPreferences("interstitial_ads", Context.MODE_PRIVATE)
+        val count = counter.all["action_count"] as? Int
+        val legacy = counter.all["saved_records"] as? Int
+        val threshold = InterstitialPolicy.ACTIONS_REQUIRED
+        try {
+            act(R.string.finance_add_expense)
+            pickCategory(str(R.string.food))
+            input(R.string.sum, "17")
+            // Use the automatic panel as a deterministic stand-in for a loaded ad.
+            instrumentation.runOnMainSync { app.setDebugInterstitialPaywallEnabled(true) }
+            counter.edit { putInt("action_count", threshold - 1) }
+            act(R.string.finance_save_entry)
+            compose.awaitRoute("Finances")
+            total("17")
+            assertEquals(threshold, counter.getInt("action_count", -1))
+
+            act(R.string.goals)
+            compose.awaitRoute("RemoveAdsPaywall")
+            compose.waitUntil(5_000) { counter.getInt("action_count", -1) == 0 }
+            desc(R.string.remove_ads_promo_close)
+            compose.awaitRoute("Goals")
+        } finally {
+            instrumentation.runOnMainSync { app.setDebugInterstitialPaywallEnabled(preview) }
+            counter.edit {
+                if (count == null) remove("action_count") else putInt("action_count", count)
+                if (legacy == null) remove("saved_records") else putInt("saved_records", legacy)
+            }
+        }
     }
 
     @Test fun savingAnExpenseKeepsTheVisibleFeedInPlace() {
