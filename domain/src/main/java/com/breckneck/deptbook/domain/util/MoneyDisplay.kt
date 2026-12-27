@@ -2,7 +2,6 @@ package com.breckneck.deptbook.domain.util
 
 import java.math.BigDecimal
 import java.text.DecimalFormat
-import java.text.FieldPosition
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
@@ -16,6 +15,7 @@ object MoneyDisplay {
         init {
             if (known != null) money.currency = known
         }
+        val currencySymbol = money.decimalFormatSymbols.currencySymbol
     }
 
     private val formatters = ThreadLocal<Formatter>()
@@ -53,8 +53,8 @@ object MoneyDisplay {
             format.maximumFractionDigits = scale
             format.minimumFractionDigits = scale
         }
-        val field = FieldPosition(NumberFormat.Field.CURRENCY)
-        val buffer = format.format(amount, StringBuffer(), field)
+        // Android 11's ICU rejects java.text.NumberFormat.Field.CURRENCY for BigDecimal.
+        val buffer = StringBuilder(format.format(amount))
         var suffixLength = 0
         if (unit != UnitStyle.NONE) {
             val label = when {
@@ -62,14 +62,15 @@ object MoneyDisplay {
                 code == "RUB" -> "₽"
                 else -> formatter.known.getSymbol(locale)
             }
-            val start = field.beginIndex
-            val end = field.endIndex
-            if (end > start) {
+            val symbol = formatter.currencySymbol
+            val start = buffer.indexOf(symbol)
+            if (start >= 0 && symbol.isNotEmpty()) {
+                val end = start + symbol.length
                 // Codes adjacent to digits require a space even in locales with a tight symbol prefix.
                 val left = label.firstOrNull()?.isLetter() == true && buffer.getOrNull(start - 1)?.isDigit() == true
                 val right = label.lastOrNull()?.isLetter() == true && buffer.getOrNull(end)?.isDigit() == true
                 buffer.replace(start, end, (if (left) "\u00a0" else "") + label + (if (right) "\u00a0" else ""))
-                // Use the currency field, including for symbols which themselves contain digits.
+                // Split before the whole symbol, including symbols that contain digits.
                 var split = start
                 while (split > 0 && buffer[split - 1].isWhitespace()) split--
                 if (split > 0 && buffer[split - 1].isDigit()) suffixLength = buffer.length - split
