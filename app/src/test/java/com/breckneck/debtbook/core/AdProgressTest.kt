@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
@@ -73,7 +75,8 @@ class AdProgressTest {
         store.update(store.schedule.copy(progress = shown))
         val restarted = AdRemovalPromotionStore(preferences)
         assertEquals(shown, restarted.schedule.progress)
-        assertFalse(restarted.schedule.progress.canLoadFullscreen(1_700_000_060_000L))
+        assertTrue(restarted.schedule.progress.canLoadFullscreen(1_700_000_060_000L))
+        assertNull(restarted.schedule.progress.block(1_700_000_060_000L))
         values.clear()
         val olderApp = AdRemovalPromotionStore(preferences, existingInstallation = true)
         assertEquals(AdStage.Inline, olderApp.schedule.progress.stage)
@@ -89,6 +92,21 @@ class AdProgressTest {
         updated.update(dayTwo)
         assertEquals(AdStage.Banner, dayTwo.progress.stage)
         assertEquals(dayTwo, AdRemovalPromotionStore(preferences, existingInstallation = true).schedule)
+    }
+
+    @Test fun updatingMidProgressionKeepsTheRollingDailyLimit() {
+        val day = 86_400_000L
+        val first = 1_700_000_000_000L
+        val store = AdRemovalPromotionStore(preferences)
+        repeat(3) { store.update(store.schedule.enterVisit(first + it * day, hasEntries = true)) }
+        val shown = first + 2 * day + 30_000
+        store.update(store.schedule.copy(progress = store.schedule.progress.shown(shown)))
+
+        val updated = AdRemovalPromotionStore(preferences, existingInstallation = true)
+        val next = updated.schedule.enterVisit(first + 3 * day).progress
+        assertEquals(AdStage.OnceDaily, next.stage)
+        assertFalse(next.canLoadFullscreen(shown + day - 1))
+        assertTrue(next.canLoadFullscreen(shown + day))
     }
 
     @Test fun migrateOnceKeepingCurrentChoice() {

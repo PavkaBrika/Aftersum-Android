@@ -84,7 +84,7 @@
     <string name="dev_ads_interstitial_cooldown">विज्ञापन बंद करके 30 सेकंड रुकें। अगली पात्र कार्रवाई पर ऑफ़र दिख सकता है।</string>
     <string name="dev_ads_interstitial_limit">इस प्रोसेस में फ़ुल स्क्रीन की सीमा पूरी हुई।</string>
     <string name="dev_ads_interstitial_showing">फ़ुल स्क्रीन ऑफ़र या विज्ञापन खुला है।</string>
-    <string name="dev_ads_interstitial_ready">अगला काम पूरा होते ही तैयार।</string>
+    <string name="dev_ads_interstitial_ready">विज्ञापन दिखाने के लिए तैयार है।</string>
     <string name="dev_ads_interstitial_paywall_ready">अगले योग्य मौके पर टेस्ट ऑफ़र खुलेगा।</string>
     <string name="dev_ads_interstitial_pending">इंटरस्टीशियल विज्ञापन लोड हो रहा है।</string>
     <string name="dev_ads_autopaywall_ready">अगले पात्र फ़ुल स्क्रीन विज्ञापन की जगह दिखेगा।</string>
@@ -115,7 +115,7 @@
     <string name="dev_ad_stage_banner">सिर्फ़ निचला बैनर।</string>
     <string name="dev_ad_stage_once">बैनर और 24 घंटे में अधिकतम 1 फ़ुल स्क्रीन विज्ञापन।</string>
     <string name="dev_ad_stage_twice">बैनर और 24 घंटे में अधिकतम 2 फ़ुल स्क्रीन विज्ञापन।</string>
-    <string name="dev_ad_stage_inline">मुख्य टैब की फ़ीड में बैनर और 24 घंटे में अधिकतम 2 फ़ुल स्क्रीन विज्ञापन।</string>
+    <string name="dev_ad_stage_inline">सूचियों में विज्ञापन और ऐप के हर लॉन्च पर ज़्यादा से ज़्यादा 4 फ़ुल स्क्रीन विज्ञापन।</string>
     <string name="dev_ads_stage_block">इस स्तर पर फ़ुल स्क्रीन विज्ञापन बंद हैं।</string>
     <string name="dev_ads_frequency">सत्र या 24 घंटे की सीमा पूरी हुई या पिछले विज्ञापन से 4 घंटे नहीं हुए।</string>
     <string name="dev_ads_quiet_time">ऐप खोलने के बाद कम से कम 30 सेकंड और सहेजने के बाद 5 सेकंड रुकें।</string>
