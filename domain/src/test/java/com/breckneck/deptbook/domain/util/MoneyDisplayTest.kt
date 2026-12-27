@@ -6,6 +6,18 @@ import org.junit.jupiter.api.Test
 import java.util.Locale
 
 class MoneyDisplayTest {
+    @Test fun currencyPrefixAndPrecisionSurviveSwitchingToCodes() {
+        val amount = "9007199254740993.12345".toBigDecimal()
+        val digits = "9,007,199,254,740,993.12345"
+        repeat(2) {
+            val label = MoneyDisplay.symbolLabel(amount, "CAD", Locale.US, exact = true)
+            assertEquals("CA\$$digits", label.text)
+            assertEquals(label.text.length, label.suffixStart)
+            assertEquals("CAD\u00a0$digits", MoneyDisplay.withCode(amount, "CAD", Locale.US))
+        }
+        assertEquals("OLD\u00a0$digits", MoneyDisplay.withCode(amount, "OLD", Locale.US))
+    }
+
     @Test fun currencySuffixDoesNotSplitGroupedDigitsOrPrefixes() {
         val rubles = MoneyDisplay.symbolLabel("3529.76".toBigDecimal(), "RUB", Locale.forLanguageTag("ru-RU"), signed = true)
         assertEquals("+3\u00a0529,76", rubles.text.take(rubles.suffixStart))

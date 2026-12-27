@@ -25,4 +25,8 @@
     <string name="dev_ads_quiet_time">Mindestens 30 Sekunden nach dem Öffnen und 5 Sekunden nach dem Speichern warten.</string>
     <string name="dev_ads_webview">Diese Version von Android System WebView zeigt keine Werbebanner an.</string>
     <string name="dev_ads_low_memory">Das Speicherlimit der App ist für Vollbildanzeigen zu niedrig.</string>
+    <string name="dev_inline_format">Anzeigen in Listen</string>
+    <string name="dev_inline_auto">A/B-Test</string>
+    <string name="dev_inline_banner">Banner</string>
+    <string name="dev_inline_native">Nativ</string>
 </resources>

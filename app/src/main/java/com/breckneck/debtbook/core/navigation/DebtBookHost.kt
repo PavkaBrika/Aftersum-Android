@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.core.navigation
 
 import android.content.SharedPreferences
+import android.os.Build
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutLinearInEasing
@@ -52,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -61,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation.NavDestination
@@ -114,6 +117,18 @@ internal fun DebtBookHost(
     val forward = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     val animate = activity.screenAnimationsEnabled()
     val currentEntry by nav.currentBackStackEntryAsState()
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+        // A backported IME animation can leave its last frame on the next screen.
+        // Redispatch the actual window insets once the destination has resumed.
+        val view = LocalView.current
+        val ime = WindowInsets.ime
+        val density = LocalDensity.current
+        currentEntry?.let { entry ->
+            LifecycleEventEffect(Lifecycle.Event.ON_RESUME, entry) {
+                if (ime.getBottom(density) > 0) view.requestApplyInsets()
+            }
+        }
+    }
     val firstRunMotion = remember { FirstRunNavigationMotion() }
     val bannerHidden = firstRunMotion.isFinishingSkip ||
         (currentEntry?.let { it.destination.hidesBanner() || nav.onboardingRoot() != null } ?: startOnboarding)

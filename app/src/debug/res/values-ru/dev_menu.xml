@@ -126,4 +126,8 @@
     <string name="dev_ads_quiet_time">С начала визита нужно 30 секунд, с последней записи — 5 секунд.</string>
     <string name="dev_ads_webview">В этой версии Android System WebView рекламные баннеры не отображаются.</string>
     <string name="dev_ads_low_memory">Устройству не хватает памяти для полноэкранной рекламы.</string>
+    <string name="dev_inline_format">Реклама в списках</string>
+    <string name="dev_inline_auto">A/B-тест</string>
+    <string name="dev_inline_banner">Баннер</string>
+    <string name="dev_inline_native">Нативная</string>
 </resources>

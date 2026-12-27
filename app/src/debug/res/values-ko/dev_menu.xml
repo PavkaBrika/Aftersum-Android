@@ -119,4 +119,8 @@
     <string name="dev_ads_quiet_time">실행 후 30초, 저장 후 5초 이상 기다리세요.</string>
     <string name="dev_ads_webview">이 Android System WebView 버전에서는 배너 광고를 표시할 수 없어요.</string>
     <string name="dev_ads_low_memory">앱 메모리 한도가 낮아 전체 화면 광고를 표시할 수 없어요.</string>
+    <string name="dev_inline_format">목록의 광고</string>
+    <string name="dev_inline_auto">A/B 테스트</string>
+    <string name="dev_inline_banner">배너</string>
+    <string name="dev_inline_native">네이티브</string>
 </resources>

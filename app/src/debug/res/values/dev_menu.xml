@@ -122,4 +122,8 @@
     <string name="dev_ads_quiet_time">Wait at least 30 seconds after opening and 5 seconds after saving.</string>
     <string name="dev_ads_webview">This version of Android System WebView cannot display banner ads.</string>
     <string name="dev_ads_low_memory">The app memory limit is too low for fullscreen ads.</string>
+    <string name="dev_inline_format">Ads in lists</string>
+    <string name="dev_inline_auto">A/B test</string>
+    <string name="dev_inline_banner">Banner</string>
+    <string name="dev_inline_native">Native</string>
 </resources>

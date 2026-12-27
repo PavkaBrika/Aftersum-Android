@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,7 +22,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,15 +33,18 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.EntryAction
 import com.breckneck.debtbook.core.AdPromotionStatus
-import com.breckneck.debtbook.settings.main.settingsActionExposure
+import com.breckneck.debtbook.core.InlineAdMode
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import com.breckneck.debtbook.core.ui.components.BubbleButton
+import com.breckneck.debtbook.core.ui.components.BubbleDirectionTabs
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleScaffold
 import com.breckneck.debtbook.core.ui.components.BubbleSectionTitle
 import com.breckneck.debtbook.core.ui.components.BubbleTopBar
+import com.breckneck.debtbook.core.ui.components.MaxFirstTextAutoSize
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.settings.SettingsRow
+import com.breckneck.debtbook.settings.main.settingsActionExposure
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
@@ -142,6 +149,11 @@ internal fun DevMenuScreen(
                     }
                 }
                 HorizontalDivider(color = colors.border)
+                SettingsRow(
+                    stringResource(R.string.dev_inline_format),
+                    supportingContent = { InlineAdSelector(vm) },
+                )
+                HorizontalDivider(color = colors.border)
                 SettingsRow(stringResource(R.string.dev_show_paywall), onClick = onShowPaywall)
                 HorizontalDivider(color = colors.border)
                 SettingsRow(
@@ -234,6 +246,31 @@ internal fun DevMenuScreen(
             dismissButton = {
                 TextButton(onClick = { confirmDataChange = null }) { Text(stringResource(R.string.cancel)) }
             },
+        )
+    }
+}
+
+@Composable
+private fun InlineAdSelector(vm: DevMenuViewModel) {
+    val selected by vm.inlineAdMode.collectAsStateWithLifecycle()
+    val colors = bubbleColors()
+    BubbleDirectionTabs(
+        directions = InlineAdMode.entries,
+        selected = selected,
+        indicatorColor = colors.ink,
+        enabled = true,
+        onSelect = vm::selectInlineAdMode,
+    ) { mode, active ->
+        Text(
+            stringResource(mode.label),
+            modifier = Modifier.settingsActionExposure(vm.entryAnalytics, mode.action)
+                .padding(horizontal = 3.dp, vertical = 6.dp),
+            maxLines = 1,
+            autoSize = MaxFirstTextAutoSize(9.sp, 14.sp),
+            color = if (active) colors.paper else colors.muted,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+            textAlign = TextAlign.Center,
         )
     }
 }

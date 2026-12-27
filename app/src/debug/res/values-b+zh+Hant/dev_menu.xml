@@ -119,4 +119,8 @@
     <string name="dev_ads_quiet_time">開啟後至少等 30 秒，儲存後至少等 5 秒。</string>
     <string name="dev_ads_webview">這個版本的 Android System WebView 無法顯示橫幅廣告。</string>
     <string name="dev_ads_low_memory">應用程式記憶體上限不足以顯示全螢幕廣告。</string>
+    <string name="dev_inline_format">清單中的廣告</string>
+    <string name="dev_inline_auto">A/B 測試</string>
+    <string name="dev_inline_banner">橫幅</string>
+    <string name="dev_inline_native">原生</string>
 </resources>

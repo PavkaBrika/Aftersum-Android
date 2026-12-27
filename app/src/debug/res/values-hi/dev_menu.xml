@@ -121,4 +121,8 @@
     <string name="dev_ads_quiet_time">ऐप खोलने के बाद कम से कम 30 सेकंड और सहेजने के बाद 5 सेकंड रुकें।</string>
     <string name="dev_ads_webview">Android System WebView का यह वर्शन बैनर नहीं दिखा सकता।</string>
     <string name="dev_ads_low_memory">फ़ुल स्क्रीन विज्ञापन के लिए मेमोरी सीमा कम है।</string>
+    <string name="dev_inline_format">सूचियों में विज्ञापन</string>
+    <string name="dev_inline_auto">A/B टेस्ट</string>
+    <string name="dev_inline_banner">बैनर</string>
+    <string name="dev_inline_native">नेटिव</string>
 </resources>

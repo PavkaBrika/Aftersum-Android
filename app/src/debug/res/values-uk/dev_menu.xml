@@ -125,4 +125,8 @@
     <string name="dev_ads_quiet_time">Зачекайте щонайменше 30 с після відкриття й 5 с після збереження.</string>
     <string name="dev_ads_webview">Ця версія Android System WebView не підтримує банери.</string>
     <string name="dev_ads_low_memory">Замалий ліміт пам’яті для повноекранної реклами.</string>
+    <string name="dev_inline_format">Реклама у списках</string>
+    <string name="dev_inline_auto">A/B-тест</string>
+    <string name="dev_inline_banner">Банер</string>
+    <string name="dev_inline_native">Нативна</string>
 </resources>

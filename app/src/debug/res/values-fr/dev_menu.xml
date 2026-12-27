@@ -25,4 +25,8 @@
     <string name="dev_ads_quiet_time">Attendre au moins 30 secondes après l’ouverture et 5 secondes après l’enregistrement.</string>
     <string name="dev_ads_webview">Cette version d’Android System WebView ne peut pas afficher les bannières publicitaires.</string>
     <string name="dev_ads_low_memory">La mémoire disponible pour l’application est insuffisante pour les publicités plein écran.</string>
+    <string name="dev_inline_format">Publicité dans les listes</string>
+    <string name="dev_inline_auto">Test A/B</string>
+    <string name="dev_inline_banner">Bannière</string>
+    <string name="dev_inline_native">Native</string>
 </resources>
