@@ -58,8 +58,10 @@ class AdFrequencyTest {
         assertEquals(AdStage.Inline, restored.enterVisit(start + 13 * day).progress.stage)
     }
 
-    @Test fun visitAndSavingQuietTimesAreGatesOnly() {
-        val progress = AdProgress(existing = true).startVisit(start, false)
+    @Test fun visitAndSavingQuietTimesOnlyDelayPresentationDuringProgression() {
+        val progress = AdProgress(activeDays = 2, firstBannerDay = 1).startVisit(start, true)
+        assertEquals(AdStage.OnceDaily, progress.stage)
+        assertTrue(progress.canLoadFullscreen(start))
         assertEquals(InterstitialGate.QuietTime, progress.block(start + 29_999))
         assertNull(progress.block(start + 30_000))
         val saved = progress.copy(lastSaveAt = start + 35_000)
@@ -71,7 +73,8 @@ class AdFrequencyTest {
 
     @Test fun aSecondAdNeedsAnotherVisitAndFourHoursAndTheThirdNeeds24Hours() {
         val shown = start + 30_000
-        val first = AdProgress(existing = true).startVisit(start, false).shown(shown)
+        val first = AdProgress(activeDays = 4, firstBannerDay = 1).startVisit(start, true).shown(shown)
+        assertEquals(AdStage.TwiceDaily, first.stage)
         assertFalse(first.canLoadFullscreen(shown + day))
         val later = first.startVisit(start + hour, true)
         assertFalse(later.canLoadFullscreen(shown + 4 * hour - 1))
@@ -82,5 +85,38 @@ class AdFrequencyTest {
         assertFalse(next.canLoadFullscreen(shown + day - 1))
         assertTrue(next.canLoadFullscreen(shown + day))
         assertFalse(next.canLoadFullscreen(shown + 3 * hour))
+    }
+
+    @Test fun tenthActiveDayReleasesVisitAndDailyLimitsEvenAfterTwoRecentShows() {
+        val ninth = AdProgress(activeDays = 8, firstBannerDay = 1)
+            .startVisit(start, true).shown(start + 8 * hour)
+            .startVisit(start + 13 * hour, true).shown(start + 13 * hour)
+        val nextMorning = start + 15 * hour
+        assertEquals(InterstitialGate.Frequency, ninth.block(nextMorning))
+        val tenth = ninth.startVisit(nextMorning, true).copy(lastSaveAt = nextMorning)
+        assertEquals(AdStage.Inline, tenth.stage)
+        assertTrue(tenth.canLoadFullscreen(nextMorning))
+        assertNull(tenth.block(nextMorning))
+        assertNull(tenth.shown(nextMorning).block(nextMorning))
+        assertEquals(InterstitialGate.Frequency, tenth.block(nextMorning, AdStage.TwiceDaily))
+    }
+
+    @Test fun maxStageBypassesOnlyProgressionAndKeepsTheProcessPolicy() {
+        var now = start
+        var progress = AdProgress(existing = true).startVisit(now, false).copy(lastSaveAt = now)
+        val policy = InterstitialPolicy { now }
+        repeat(4) {
+            assertTrue(progress.canLoadFullscreen(now))
+            assertNull(progress.block(now))
+            assertNull(policy.tryStart(9))
+            val attempt = checkNotNull(policy.tryStart(10))
+            assertTrue(policy.recordShow(attempt))
+            progress = progress.shown(now)
+            assertTrue(policy.finish(attempt, dismissed = true))
+            now += 29_999
+            assertNull(policy.tryStart(10))
+            now++
+        }
+        assertEquals(InterstitialGate.SessionLimit, policy.gate(10))
     }
 }

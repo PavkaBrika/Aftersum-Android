@@ -2,6 +2,7 @@ package com.breckneck.debtbook.goal.details
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,14 +31,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.AdScreen
@@ -54,6 +57,7 @@ import com.breckneck.debtbook.core.ui.components.BubbleSectionTitle
 import com.breckneck.debtbook.core.ui.components.BubbleTopBar
 import com.breckneck.debtbook.core.ui.components.BubbleValueRow
 import com.breckneck.debtbook.core.ui.components.ConfirmationBottomSheet
+import com.breckneck.debtbook.core.ui.components.MaxFirstTextAutoSize
 import com.breckneck.debtbook.core.ui.components.ShimmerListPlaceholder
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
@@ -268,7 +272,8 @@ private fun GoalHistoryRow(
     val colors = bubbleColors()
     val top = if (first) 24.dp else 0.dp
     val bottom = if (last) 24.dp else 0.dp
-    val largeText = LocalDensity.current.fontScale >= 1.3f
+    val amount = row.amount
+    val amountStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = colors.paper,
@@ -276,34 +281,40 @@ private fun GoalHistoryRow(
         shape = RoundedCornerShape(top, top, bottom, bottom),
     ) {
         Column {
-            BubbleListRow(
-                modifier = Modifier
+            BoxWithConstraints(
+                Modifier
+                    .fillMaxWidth()
                     .clickable(role = Role.Button, onClickLabel = stringResource(row.type.deleteLabel)) {
                         onDeleteDeposit(row)
                     }
                     .padding(horizontal = 14.dp, vertical = 10.dp),
-                leading = {
-                    val (icon, background, tint) = when (row.type) {
-                        GoalMovementType.OPENING_ADJUSTMENT -> Triple(Icons.Outlined.Tune, colors.background, colors.muted)
-                        GoalMovementType.WITHDRAWAL -> Triple(Icons.AutoMirrored.Outlined.CallMade, colors.outgoingContainer, colors.outgoingOnPaper)
-                        else -> Triple(Icons.AutoMirrored.Outlined.CallReceived, colors.mint, colors.onMint)
-                    }
-                    Icon(icon, null, Modifier.size(36.dp).background(background, CircleShape).padding(10.dp), tint = tint)
-                },
-                trailing = {
-                    if (!largeText) {
-                        Column(Modifier.weight(0.9f), horizontalAlignment = Alignment.End) { GoalMovementAmount(row) }
-                    }
-                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp), tint = colors.muted)
-                },
             ) {
-                Text(
-                    stringResource(row.type.label),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-                row.date?.let { Text(regionalDate(it), style = MaterialTheme.typography.bodySmall, color = colors.muted) }
-                if (largeText) GoalMovementAmount(row)
+                val stackAmount = LocalDensity.current.fontScale >= 1.3f ||
+                    rememberTextMeasurer().measure(amount, amountStyle).size.width > constraints.maxWidth * 0.4f
+                Column {
+                    BubbleListRow(
+                        leading = {
+                            val (icon, background, tint) = when (row.type) {
+                                GoalMovementType.OPENING_ADJUSTMENT -> Triple(Icons.Outlined.Tune, colors.background, colors.muted)
+                                GoalMovementType.WITHDRAWAL -> Triple(Icons.AutoMirrored.Outlined.CallMade, colors.outgoingContainer, colors.outgoingOnPaper)
+                                else -> Triple(Icons.AutoMirrored.Outlined.CallReceived, colors.mint, colors.onMint)
+                            }
+                            Icon(icon, null, Modifier.size(36.dp).background(background, CircleShape).padding(10.dp), tint = tint)
+                        },
+                        trailing = {
+                            if (!stackAmount) GoalMovementAmount(row, amount)
+                            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp), tint = colors.muted)
+                        },
+                    ) {
+                        Text(
+                            stringResource(row.type.label),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        row.date?.let { Text(regionalDate(it), style = MaterialTheme.typography.bodySmall, color = colors.muted) }
+                    }
+                    if (stackAmount) GoalMovementAmount(row, amount, Modifier.fillMaxWidth())
+                }
             }
             if (!last) HorizontalDivider(color = colors.border)
         }
@@ -311,10 +322,15 @@ private fun GoalHistoryRow(
 }
 
 @Composable
-private fun GoalMovementAmount(row: GoalMovement) {
+private fun GoalMovementAmount(row: GoalMovement, amount: String, modifier: Modifier = Modifier) {
     val colors = bubbleColors()
     Text(
-        row.amount,
+        amount,
+        modifier = modifier,
+        style = MaterialTheme.typography.bodyLarge,
+        textAlign = TextAlign.End,
+        maxLines = 1,
+        autoSize = MaxFirstTextAutoSize(8.sp, MaterialTheme.typography.bodyLarge.fontSize),
         color = if (row.type == GoalMovementType.WITHDRAWAL) colors.outgoingOnPaper else colors.ink,
         fontWeight = FontWeight.SemiBold,
     )

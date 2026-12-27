@@ -55,6 +55,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import androidx.core.os.ConfigurationCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
@@ -72,6 +73,7 @@ import com.breckneck.debtbook.testing.startFirstEntry
 import entity.GoalDepositData
 import entity.GoalData
 import java.util.Date
+import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
 import database.AppDataBase
 import org.junit.After
@@ -97,7 +99,8 @@ class GoalsFlowTest {
     private val finalName = "Bubble QA · Details"
     private val historyName = "Путешествие по городам Японии · Bubble QA"
     private val scrollGoals = (1..7).map { "Bubble QA · Plan $it" }
-    private val goalNames = listOf(initialName, editedName, finalName, historyName) + scrollGoals
+    private val longGoalName = "Alexandra Montgomery Studio Polar 2027"
+    private val goalNames = listOf(longGoalName, initialName, editedName, finalName, historyName) + scrollGoals
     private lateinit var oldPrefs: Map<String, *>
 
     @Before fun launch() {
@@ -333,6 +336,44 @@ class GoalsFlowTest {
         compose.awaitRoute("Goals")
         awaitText(R.string.first_entry_goal_title)
         assertTrue(dao.getAllGoals().none { it.name == finalName })
+    }
+
+    @Test fun longSignedHistoryAmountsStayOnOneLineAfterWithdrawalAndReopening() {
+        prefs.edit().putString("default_currency", "USD").commit()
+        val locale = checkNotNull(ConfigurationCompat.getLocales(context.resources.configuration)[0])
+        val separator = DecimalFormatSymbols.getInstance(locale).decimalSeparator
+        addGoalButton().performClick()
+        compose.awaitRoute("GoalForm")
+        textField(R.string.name).performTextReplacement(longGoalName)
+        textField(R.string.goal_target_amount).performTextReplacement("12345678901234${separator}56")
+        textField(R.string.already_saved_sum).performTextReplacement("12345678901234${separator}55")
+        click(R.string.goal_create)
+        compose.awaitRoute("GoalDetails")
+        scrollToGoalContent(R.string.goal_withdraw).performClick()
+        textField(R.string.sum).performTextReplacement("12345678901234${separator}54")
+        compose.onNodeWithTag("goal_adjustment_confirm").performSemanticsAction(SemanticsActions.OnClick)
+        awaitGoalContent(R.string.goal_withdrawal)
+        assertBalance(longGoalName, "0.01", 2)
+
+        val amounts = listOf("-12345678901234.54", "12345678901234.55").map {
+            it.toBigDecimal().formatGoalMoney("USD", showPlus = true)
+        }
+        val layouts = mutableListOf<TextLayoutResult>()
+        repeat(2) { visit ->
+            if (visit == 1) {
+                ordinaryBack("Goals")
+                openGoal(longGoalName)
+            }
+            for (amount in amounts) {
+                scrollToGoalContent(amount).assertIsDisplayed()
+                compose.onNodeWithText(amount, useUnmergedTree = true)
+                    .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            }
+            capture("long-history-$visit")
+        }
+        assertEquals(4, layouts.size)
+        assertEquals(listOf(1, 1, 1, 1), layouts.map { it.lineCount })
+        assertTrue(layouts.none { it.hasVisualOverflow })
     }
 
     @Test fun changingToYenKeepsFractionalSavingsInDollars() {

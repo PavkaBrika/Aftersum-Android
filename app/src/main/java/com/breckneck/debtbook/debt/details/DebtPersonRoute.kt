@@ -75,7 +75,6 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
     val scope = rememberCoroutineScope()
     val deleted by vm.humanDeleted.observeAsState(false)
     val failed by vm.operationFailed.observeAsState(false)
-    val journalDraft by vm.journalDraft.observeAsState()
     val repaymentDebtId by vm.repaymentDebtId.observeAsState()
     val snackbar = remember { SnackbarHostState() }
     val toRestore by vm.repaymentToRestore.observeAsState()
@@ -144,16 +143,7 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
     }
 
     WhileResumed {
-        vm.usefulActionSaved.collect { save ->
-            if (save == DebtSave.FINAL_REPAYMENT) {
-                // Give the repayment shortcut time on the person's card before showing an interstitial.
-                activity.onRecordSaved(entry)
-            } else {
-                activity.onRecordSaved(entry) {
-                    snapshotFlow { journalDraft == null && repaymentDebtId == null }.first { it }
-                }
-            }
-        }
+        vm.usefulActionSaved.collect { activity.onRecordSaved(entry) }
     }
 
     var initialSheet by rememberSaveable { mutableStateOf(DebtSheet.ACTIONS) }
