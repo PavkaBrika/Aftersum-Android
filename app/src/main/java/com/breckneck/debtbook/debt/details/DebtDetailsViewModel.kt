@@ -78,7 +78,6 @@ internal data class JournalDraft(
 ) : Serializable
 
 internal enum class JournalSaveError { AMOUNT, FAILED }
-internal enum class DebtSave { JOURNAL_ENTRY, PARTIAL_REPAYMENT, FINAL_REPAYMENT }
 
 @HiltViewModel(assistedFactory = DebtDetailsViewModel.Factory::class)
 class DebtDetailsViewModel @AssistedInject internal constructor(
@@ -295,7 +294,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
                 // hit Add entry or a row underneath. Time spent writing counts towards the timeout.
                 delay(doubleTapTimeoutMillis - started.elapsedNow().inWholeMilliseconds)
                 _journalDraft.value = null
-                if (isSave) usefulAction.tryEmit(DebtSave.JOURNAL_ENTRY)
+                if (isSave) usefulAction.tryEmit(Unit)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -370,7 +369,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     val repaymentSaved: LiveData<Boolean> = _repaymentSaved
     private val feedback = MutableSharedFlow<RepaymentFeedback>(extraBufferCapacity = 1)
     val repaymentFeedback = feedback.asSharedFlow()
-    private val usefulAction = MutableSharedFlow<DebtSave>(extraBufferCapacity = 1)
+    private val usefulAction = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     internal val usefulActionSaved = usefulAction.asSharedFlow()
     val repaymentRemaining = MutableLiveData<BigDecimal>()
 
@@ -486,10 +485,8 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
                     if (repayment == RecordRepaymentUseCase.Result.SETTLED) {
                         _settledRepaymentRequest.value = request
                         feedback.tryEmit(RepaymentFeedback.SETTLED)
-                        usefulAction.tryEmit(DebtSave.FINAL_REPAYMENT)
-                    } else if (repayment == RecordRepaymentUseCase.Result.RECORDED) {
-                        usefulAction.tryEmit(DebtSave.PARTIAL_REPAYMENT)
                     }
+                    if (repayment != RecordRepaymentUseCase.Result.ALREADY_RECORDED) usefulAction.tryEmit(Unit)
                 }
                 _repaymentSaved.value = true
                 _debtDeleted.value = Unit

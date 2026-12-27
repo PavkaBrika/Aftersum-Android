@@ -10,7 +10,6 @@ import com.breckneck.debtbook.app.App
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.selectTab
 import com.breckneck.debtbook.core.ui.awaitRoute
-import kotlinx.coroutines.awaitCancellation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,7 +19,7 @@ import org.junit.Test
 class InterstitialOpportunityTest {
     @get:Rule val compose = createEmptyComposeRule()
 
-    @Test fun navigationSupersedesASavedSheetWithoutConsumingTheThreshold() {
+    @Test fun savingNeitherQueuesAnAdNorKeepsAPendingNavigationAd() {
         val app = ApplicationProvider.getApplicationContext<App>()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val ads = app.testAdsEnabled.value
@@ -51,22 +50,17 @@ class InterstitialOpportunityTest {
                     // turn, before the asynchronous network support check can start a load.
                     app.setTestAdsEnabled(true)
                     try {
-                        var awaitingSheet = false
-                        activity.onRecordSaved(entry) {
-                            awaitingSheet = true
-                            try {
-                                awaitCancellation()
-                            } finally {
-                                awaitingSheet = false
-                            }
-                        }
-                        assertTrue(awaitingSheet)
+                        activity.onRecordSaved(entry)
                         assertFalse(activity.fullscreenReserved)
 
+                        // A programmatic transition after saving must not reserve the next screen.
                         assertTrue(nav.selectTab(MainTab.SETTINGS))
-                        activity.onUserNavigation(checkNotNull(nav.currentBackStackEntry))
-                        assertFalse(awaitingSheet)
+                        val target = checkNotNull(nav.currentBackStackEntry)
+                        assertFalse(activity.fullscreenReserved)
+                        activity.onUserNavigation(target)
                         assertTrue(activity.fullscreenReserved)
+                        activity.onRecordSaved(entry)
+                        assertFalse(activity.fullscreenReserved)
                     } finally {
                         app.setTestAdsEnabled(false)
                     }
