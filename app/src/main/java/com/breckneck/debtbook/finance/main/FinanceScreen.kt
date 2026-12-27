@@ -1,6 +1,5 @@
 package com.breckneck.debtbook.finance.main
 
-import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -49,7 +48,7 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.EntryAction
 import com.breckneck.debtbook.app.EntryAnalytics
 import com.breckneck.debtbook.app.EntryScreen
-import com.breckneck.debtbook.common.regionalDate
+import com.breckneck.debtbook.common.dayHeading
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.AdScreen
 import com.breckneck.debtbook.core.navigation.LocalEntrySearchMotion
@@ -70,7 +69,6 @@ import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
-import java.text.SimpleDateFormat
 import kotlinx.coroutines.launch
 
 @Composable
@@ -391,19 +389,6 @@ internal fun FinanceScreen(
 internal fun EmptyFinancePeriod() {
     Text(stringResource(R.string.finance_empty_period), Modifier.fillMaxWidth().padding(22.dp),
         textAlign = TextAlign.Center, color = bubbleColors().muted)
-}
-
-@Composable
-private fun dayHeading(day: String, today: String): String {
-    if (day == today) return stringResource(R.string.finance_today)
-    val yesterday = remember(today) { FinancePeriod(FinanceInterval.DAY, today).shifted(-1).day }
-    if (day == yesterday) return stringResource(R.string.finance_yesterday)
-    if (day.take(4) != today.take(4)) return regionalDate(day)
-    val locale = regionalDateLocale()
-    return remember(day, locale) {
-        SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "MMMMd"), locale)
-            .format(requireNotNull(LedgerDate.localDate(day)))
-    }
 }
 
 internal fun LazyListScope.financeDays(
