@@ -33,7 +33,7 @@ class GoalHistoryGroupTest {
         GoalMovement(index, 1.toBigDecimal(), "USD", day, GoalMovementType.DEPOSIT)
     }
 
-    private fun List<GoalMovement>.groups(start: Int = 0, count: Int = size) = buildList {
-        forEachHistoryGroup(start, count) { offset, size, day -> add(Group(offset, size, day)) }
+    private fun List<GoalMovement>.groups(start: Int = 0, count: Int = size) = buildList<Group> {
+        this@groups.forEachHistoryGroup(start, count) { offset, size, day -> add(Group(offset, size, day)) }
     }
 }
