@@ -1,26 +1,47 @@
-name: Submit Aftersum 7.1.3 for RuStore moderation
+name: Restore 7.1.3 packages and request RuStore moderation
 on:
   push:
     branches: [codex/rustore-713-draft]
     paths: ['.github/workflows/rustore-713-draft.yml']
 
 permissions:
+  actions: read
   contents: read
 concurrency:
   group: aftersum-manual-release
   cancel-in-progress: false
 
 jobs:
-  moderate:
+  restore:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: 37d014894c2ebbef9b298b48191a3ede9088d740
           sparse-checkout: |
             .github
+            .agents/skills/verify-release
           persist-credentials: false
       - uses: ./.github/actions/store-tools
+      - name: Verify the two original archives from release run 52155417837
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for id in 17994418405 17994424279; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$id.zip"
+          done
+          sha256sum -c <<'DIGESTS'
+          79499177486955b3688f6fd28e98b56d7e7fcbdc4e8df83a4adcca481d1fbce9  17994418405.zip
+          f6fe0710103d4493a667919867c3dc5e30e8cdb3bdeb7b1a8a5b22dbe467f9bd  17994424279.zip
+          DIGESTS
+          unzip 17994418405.zip
+          unzip 17994424279.zip
+          sha256sum *.apk *.aab
+          python .agents/skills/verify-release/scripts/check_apk.py Aftersum-64-play.apk \
+            --tools "$ANDROID_HOME/build-tools/36.0.0" --package com.breckneck.debtbook \
+            --code 64 --name 7.1.3 --certificate a39b25d55c8dd87cdbacd357d219dece94ab5f8fad628b488da14f0effe63318
       - name: Verify the saved draft and send 7.1.3 for review with manual publication
         env:
           RUSTORE_KEY_ID: ${{ secrets.RUSTORE_KEY_ID }}
@@ -49,7 +70,7 @@ jobs:
           v, = versions['content']
           identity = (v['versionId'], v['versionName'], v['versionCode'], v['publishType'])
           print('Selected version:', identity, v['versionStatus'], flush=True)
-          if identity != (draft, '7.1.3', 64, 'MANUAL'):
+          if identity != (draft, None, -1, 'MANUAL') or v['versionStatus'] != 'DRAFT':
               raise RuntimeError('Unexpected version or publication mode')
           detail = ru.manual_version(draft, headers)
           if v['versionStatus'] != detail['versionStatus']:
@@ -60,6 +81,25 @@ jobs:
           if not uid:
               raise RuntimeError('Missing mobile icon')
           print('Saved icon:', uid, flush=True)
+          from pathlib import Path
+          if detail.get('packages'):
+              raise RuntimeError('Unexpected package in empty draft')
+          for file in [Path('SimpleDebtBook-v7.1.3(64)-rustore-release.aab'), Path('Aftersum-64-play.apk')]:
+              ru.upload_ru(draft, file, 64)
+              print('Upload confirmed:', file.name, flush=True)
+          for wait in (0, 5, 10, 20):
+              time.sleep(wait)
+              headers = ru.ru_headers()
+              versions = ru.ru_request('GET', ru.VERSIONS, headers=headers, params={'ids': draft})
+              v, = versions['content']
+              identity = (v['versionId'], v['versionName'], v['versionCode'], v['publishType'], v['versionStatus'])
+              print('Selected version:', identity, flush=True)
+              if identity == (draft, '7.1.3', 64, 'MANUAL', 'DRAFT'):
+                  break
+          else:
+              raise RuntimeError('Unexpected version after uploading')
+          if ru.manual_version(draft, headers).get('iconUid') != uid:
+              raise RuntimeError('Icon has changed')
           ru.submit_for_moderation(draft)
           for delay in (0, 5, 10, 15):
               time.sleep(delay)
