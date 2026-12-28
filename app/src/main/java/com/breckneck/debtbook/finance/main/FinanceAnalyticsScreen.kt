@@ -13,10 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.AdScreen
 import com.breckneck.debtbook.core.navigation.InlinePlacement
@@ -46,6 +48,7 @@ internal fun FinanceAnalyticsScreen(
     ) { padding ->
         val layout = LocalLayoutDirection.current
         val density = LocalDensity.current
+        val stackAmounts = with(density) { LocalWindowInfo.current.containerSize.width.toDp() < 340.dp * fontScale }
         var headerHeight by remember { mutableIntStateOf(0) }
         val activePage = pager.settledPage
         val after = InlinePlacement.categories(state.totalsFor(financeDirections[activePage]).categories.size)
@@ -87,15 +90,27 @@ internal fun FinanceAnalyticsScreen(
                                 }
                             }
                             item {
-                                BubbleSectionTitle(stringResource(R.string.finance_categories), Modifier.padding(vertical = 8.dp)) {
-                                    Text(totals.total.financeMoney(state.currency), fontWeight = FontWeight.SemiBold)
+                                val total: @Composable () -> Unit = {
+                                    Text(
+                                        totals.total.financeMoney(state.currency), fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1, autoSize = MaxFirstTextAutoSize(8.sp, 16.sp),
+                                    )
+                                }
+                                Column(Modifier.padding(vertical = 8.dp)) {
+                                    BubbleSectionTitle(
+                                        stringResource(R.string.finance_categories),
+                                        trailing = if (stackAmounts) null else total,
+                                    )
+                                    if (stackAmounts) total()
                                 }
                             }
                             adSections(totals.categories.size, after, if (page == activePage) banner else null) { start, count ->
                                 items(count, key = { totals.categories[start + it].category.id }) { index ->
                                     val row = totals.categories[start + index]
                                     BubbleGroupedRow(index, count) {
-                                        FinanceCategoryRow(row, state.currency, compact = true, onClick = { onCategory(row.category) })
+                                        FinanceCategoryRow(row, state.currency, compact = true, stackAmount = stackAmounts) {
+                                            onCategory(row.category)
+                                        }
                                     }
                                 }
                             }

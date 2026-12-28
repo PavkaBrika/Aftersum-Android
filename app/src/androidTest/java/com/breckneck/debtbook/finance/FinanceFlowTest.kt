@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
@@ -60,6 +61,7 @@ import com.breckneck.debtbook.testing.recreateLauncherActivity
 import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
+import entity.ExpenseLimitData
 import entity.FinanceCategoryData
 import entity.FinanceData
 import java.io.File
@@ -652,6 +654,78 @@ class FinanceFlowTest {
             checkEvents()
         } finally {
             app.entryAnalytics = original
+        }
+    }
+
+    @Test fun analyticsKeepsCategoryAmountsOnOneLine() {
+        val name = "Mercado Central Internacional San Sebastian"
+        val day = LedgerDate.today()
+        fun category(label: String) = dao.insertFinanceCategory(FinanceCategoryData(
+            0, label, FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA,
+        )).toInt()
+        fun expense(id: Int, amount: String, comment: String? = null) {
+            dao.insertFinance(FinanceData(0, amount.toBigDecimal(), Date(), comment, id, "EUR", day))
+        }
+        val food = category("Comida")
+        expense(food, "125.40")
+        expense(food, "64.60")
+        val market = category(name)
+        val amount = "1234567890.98"
+        expense(market, amount, "Ticket 430")
+        act(R.string.debts)
+        act(R.string.finances)
+        currency("RUB", R.string.eur)
+        act(LedgerDate.display(day))
+        act(R.string.month)
+        act(R.string.finance_apply_period)
+        act(R.string.finance_analytics)
+        compose.awaitRoute("FinanceAnalytics")
+        val row = hasText(name) and hasClickAction()
+        summaryList().performScrollToNode(row)
+        node(row).performScrollTo()
+        capture("list")
+        val layouts = mutableListOf<TextLayoutResult>()
+        fun collectLines(matcher: SemanticsMatcher) {
+            val texts = compose.onAllNodes(
+                matcher and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
+                useUnmergedTree = true,
+            )
+            val count = texts.fetchSemanticsNodes().size
+            assertTrue("No text layout for $matcher", count > 0)
+            repeat(count) { index ->
+                texts[index].performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            }
+        }
+        val price = hasText(amount.toBigDecimal().financeMoney("EUR"))
+        collectLines(price and hasAnyAncestor(hasClickAction()))
+        node(row).performClick()
+        compose.awaitRoute("FinanceHistory")
+        total(amount, "EUR")
+        awaitText("Ticket 430")
+        capture("details")
+        collectLines(hasAnyAncestor(price))
+        desc(R.string.finance_previous)
+        total("0", "EUR")
+        act(R.string.finance_current_period)
+        total(amount, "EUR")
+        back()
+        compose.awaitRoute("FinanceAnalytics")
+        back()
+        compose.awaitRoute("Finances")
+        kotlinx.coroutines.runBlocking { dao.deleteFinance(dao.getAllFinances().single { it.financeCategoryId == market }) }
+        val limit = "1234567890.99".toBigDecimal()
+        dao.saveExpenseLimit(ExpenseLimitData(market, "EUR", limit))
+        act(R.string.limits_title)
+        compose.awaitRoute("FinanceLimits")
+        node(hasTestTag("monthlyLimits")).performScrollToNode(hasText(name))
+        act(name)
+        awaitText(str(R.string.limit_remaining))
+        awaitText(limit.financeMoney("EUR"))
+        capture("limit")
+        collectLines(hasAnyAncestor(hasText(limit.financeMoney("EUR"))))
+        layouts.forEach {
+            assertEquals(it.layoutInput.text.text, 1, it.lineCount)
+            assertFalse(it.layoutInput.text.text, it.hasVisualOverflow)
         }
     }
 
