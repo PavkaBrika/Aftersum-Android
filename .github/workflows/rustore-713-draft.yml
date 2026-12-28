@@ -21,7 +21,7 @@ jobs:
             .github
           persist-credentials: false
       - uses: ./.github/actions/store-tools
-      - name: Set the holiday icon and send 7.1.3 for review with manual publication
+      - name: Verify the saved draft and send 7.1.3 for review with manual publication
         env:
           RUSTORE_KEY_ID: ${{ secrets.RUSTORE_KEY_ID }}
           RUSTORE_PRIVATE_KEY: ${{ secrets.RUSTORE_PRIVATE_KEY }}
@@ -56,27 +56,10 @@ jobs:
               raise RuntimeError('Status changed during preflight')
           if detail['versionStatus'] == 'DRAFT' and os.environ['GITHUB_RUN_ATTEMPT'] != '1':
               raise RuntimeError('Refusing to repeat a moderation request')
-          if detail['versionStatus'] != 'DRAFT':
-              raise RuntimeError('Cannot replace an icon outside a draft')
-          from pathlib import Path
-          import hashlib
-          icon = Path('.github/01-hat-512.png')
-          data = icon.read_bytes()
-          if hashlib.sha256(data).hexdigest() != 'ec1aebbe013210e7b0885f0edca365596b3d013461b0b4124db64708fcfc496a':
-              raise RuntimeError('Wrong icon file')
-          previous = detail.get('iconUid')
-          ru.ru_request('POST', f'{ru.VERSIONS}/{draft}/image/icon', headers=headers,
-                        files={'file': (icon.name, data, 'image/png')})
-          print('RuStore accepted', icon.name, 'previous icon:', previous, flush=True)
-          for wait in (0, 3, 6, 12, 20):
-              time.sleep(wait)
-              updated = ru.manual_version(draft, headers)
-              uid = updated.get('iconUid')
-              if uid and uid != previous:
-                  print('New icon:', uid, flush=True)
-                  break
-          else:
-              raise RuntimeError('Icon change not yet visible in draft')
+          uid = detail.get('iconUid')
+          if not uid:
+              raise RuntimeError('Missing mobile icon')
+          print('Saved icon:', uid, flush=True)
           ru.submit_for_moderation(draft)
           for delay in (0, 5, 10, 15):
               time.sleep(delay)
