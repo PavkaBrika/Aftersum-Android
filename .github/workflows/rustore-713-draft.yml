@@ -1,0 +1,90 @@
+name: Restore RuStore draft for Aftersum 7.1.3
+on:
+  push:
+    branches: [codex/rustore-713-draft]
+    paths: ['.github/workflows/rustore-713-draft.yml']
+
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: aftersum-manual-release
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    if: github.event.created
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 37d014894c2ebbef9b298b48191a3ede9088d740
+          sparse-checkout: |
+            .github
+            .agents/skills/verify-release
+          persist-credentials: false
+      - uses: ./.github/actions/store-tools
+      - name: Verify the two original archives from release run 52155417837
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for id in 17994418405 17994424279; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$id.zip"
+          done
+          sha256sum -c <<'DIGESTS'
+          79499177486955b3688f6fd28e98b56d7e7fcbdc4e8df83a4adcca481d1fbce9  17994418405.zip
+          f6fe0710103d4493a667919867c3dc5e30e8cdb3bdeb7b1a8a5b22dbe467f9bd  17994424279.zip
+          DIGESTS
+          unzip 17994418405.zip
+          unzip 17994424279.zip
+          sha256sum *.apk *.aab
+          python .agents/skills/verify-release/scripts/check_apk.py Aftersum-64-play.apk \
+            --tools "$ANDROID_HOME/build-tools/36.0.0" --package com.breckneck.debtbook \
+            --code 64 --name 7.1.3 --certificate a39b25d55c8dd87cdbacd357d219dece94ab5f8fad628b488da14f0effe63318
+      - name: Create a manual draft, upload both packages and check status
+        env:
+          RUSTORE_KEY_ID: ${{ secrets.RUSTORE_KEY_ID }}
+          RUSTORE_PRIVATE_KEY: ${{ secrets.RUSTORE_PRIVATE_KEY }}
+          PYTHONPATH: .github/scripts
+        shell: python
+        run: |
+          import os, time
+          from pathlib import Path
+          import store_drafts as ru
+
+          aab = Path('SimpleDebtBook-v7.1.3(64)-rustore-release.aab')
+          apk = Path('Aftersum-64-play.apk')
+          assert aab.is_file() and apk.is_file()
+          ru.verify_apk(apk, 64)
+          if os.environ['GITHUB_RUN_ATTEMPT'] != '1':
+              raise RuntimeError('Do not recreate a draft on rerun')
+          # Only retry a connection timeout before a request could be sent.
+          request = ru.ru_request
+          def on_connect_timeout(*args, **kwargs):
+              try:
+                  return request(*args, **kwargs)
+              except ru.requests.exceptions.ConnectTimeout:
+                  time.sleep(5)
+                  return request(*args, **kwargs)
+          ru.ru_request = on_connect_timeout
+          ru.create_draft()
+          draft, = [int(s[6:]) for s in Path(os.environ['GITHUB_OUTPUT']).read_text().splitlines()
+                    if s.startswith('draft=')]
+          for file in (aab, apk):
+              ru.upload_ru(draft, file, 64)
+              print('Upload confirmed:', file.name, flush=True)
+          for delay in (0, 5, 15, 30):
+              time.sleep(delay)
+              v = ru.manual_version(draft, ru.ru_headers())
+              packages = v.get('packages') or []
+              print('RuStore', draft, v['versionStatus'], v['publishType'], flush=True)
+              assert v['versionStatus'] == 'DRAFT'
+              actual = {(p.get('fileName'), int(p['verCode']), int(p['size']), p.get('isMainApk'))
+                        for p in packages}
+              print('Packages:', actual, flush=True)
+              if actual == {(f.name, 64, f.stat().st_size, f == aab) for f in (aab, apk)}:
+                  break
+          else:
+              raise RuntimeError('Both uploads acknowledged, check package listing separately')
