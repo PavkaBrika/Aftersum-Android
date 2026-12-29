@@ -1317,7 +1317,7 @@ class FinanceFlowTest {
     }
 
     @Test fun chartModesKeepTabsAndOpenWeekHistory() {
-        // Match the December sample in finance-analytics/03, including the 0.01% parking charge.
+        // Use real picker icons with the December amounts from design 03, including 0.01% for parking.
         fun record(name: String, glyph: String, color: String, vararg payments: Pair<Int, Int>, income: Boolean = false): Int {
             val type = if (income) FinanceCategoryStateData.INCOME else FinanceCategoryStateData.EXPENSE
             val id = dao.insertFinanceCategory(FinanceCategoryData(0, name, type, color, glyph.codePointAt(0))).toInt()
@@ -1341,17 +1341,17 @@ class FinanceFlowTest {
         record("Связь", "📱", "#FFCE61", 1 to 1100)
         record("Такси", "🚕", "#FFD268", 12 to 900)
         record("Обучение", "🎓", "#A7B7FF", 23 to 820)
-        record("Дом", "🪴", "#B5DC83", 5 to 750)
+        record("Дом", "🛋", "#B5DC83", 5 to 750)
         record("Кофе", "☕", "#DAB18D", 16 to 600)
         record("Игры", "🎮", "#AD9DF9", 27 to 500)
         record("Красота", "💅", "#EF9CDA", 9 to 450)
-        record("Подписки", "🎧", "#A6AFFD", 20 to 350)
+        record("Подписки", "🎵", "#A6AFFD", 20 to 350)
         record("Книги", "📚", "#F59180", 2 to 250)
-        record("Цветы", "🌷", "#ACD68E", 13 to 190)
+        record("Цветы", "🌻", "#ACD68E", 13 to 190)
         record("Доставка", "📦", "#F5BA73", 24 to 140)
-        record("Прачечная", "🧺", "#85D6CC", 6 to 90)
+        record("Прачечная", "🧹", "#85D6CC", 6 to 90)
         record("Канцтовары", "✏️", "#FF938D", 17 to 60)
-        record("Почта", "✉️", "#ECCA79", 28 to 40)
+        record("Почта", "📝", "#ECCA79", 28 to 40)
         val parking = record("Парковка", "🅿️", "#67BDF9", 10 to 10)
         record("Зарплата", "💼", "#BADA93", 4 to 36000, 17 to 26500, 21 to 20000, income = true)
         record("Подработка", "💻", "#8EC9FC", 11 to 10000, 29 to 7000, income = true)

@@ -64,8 +64,10 @@ internal fun RingMarkers(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) {
-                layout.small.take(3).forEach { CategoryBadge(it.category, Modifier.size(27.dp).clearAndSetSemantics {}) }
+            if (LocalDensity.current.fontScale <= 1.15f) {
+                Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) {
+                    layout.small.take(3).forEach { CategoryBadge(it.category, Modifier.size(27.dp).clearAndSetSemantics {}) }
+                }
             }
             Text(pluralStringResource(R.plurals.finance_chart_more, size, size) + " · " + share,
                 Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleSmall, color = colors.ink,
@@ -92,7 +94,8 @@ internal fun RingMarkers(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(pluralStringResource(R.plurals.finance_chart_categories, size, size),
-                    Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.bubbleHeading(), color = colors.ink)
+                    Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.bubbleHeading(), color = colors.ink,
+                    autoSize = MaxFirstTextAutoSize(11.sp, 16.sp), maxLines = 2)
                 Text(layout.smallTotal.financeMoney(currency) + " · " + share,
                     Modifier.widthIn(max = 155.dp), style = MaterialTheme.typography.labelMedium,
                     maxLines = 2, color = colors.muted, autoSize = MaxFirstTextAutoSize(9.sp, 12.sp))
