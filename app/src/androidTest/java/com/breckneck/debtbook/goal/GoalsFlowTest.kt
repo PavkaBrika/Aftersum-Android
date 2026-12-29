@@ -74,6 +74,7 @@ import com.breckneck.debtbook.testing.resetFirstRun
 import com.breckneck.debtbook.testing.startFirstEntry
 import entity.GoalDepositData
 import entity.GoalData
+import java.util.Calendar
 import java.util.Date
 import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
@@ -201,6 +202,7 @@ class GoalsFlowTest {
             assertDisplayedAmount("3700")
             scrollToGoalContent(R.string.already_saved_sum).assertIsDisplayed()
             node(R.string.goal_withdrawal).assertDoesNotExist()
+            scrollToGoalContent(R.string.finance_today).assertIsDisplayed()
             capture("deposit-after")
             ordinaryBack("Goals")
             awaitGoal("300".toBigDecimal().formatGoalMoney("RUB"))
@@ -338,6 +340,33 @@ class GoalsFlowTest {
         compose.awaitRoute("Goals")
         awaitText(R.string.first_entry_goal_title)
         assertTrue(dao.getAllGoals().none { it.name == finalName })
+    }
+
+    @Test fun singleMovementDaysHaveTheirOwnHeadingsBesideMultipleMovements() {
+        val calendar = Calendar.getInstance()
+        val today = calendar.time
+        calendar.add(Calendar.DATE, -1)
+        val yesterday = calendar.time
+        calendar.add(Calendar.DATE, -1)
+        val opening = calendar.time
+        val id = dao.insertGoal(GoalData(
+            0, initialName, 1000.toBigDecimal(), 700.toBigDecimal(), "USD", null, opening, null,
+            openingAdjustment = 0.toBigDecimal(),
+        )).toInt()
+        listOf(400 to opening, 100 to yesterday, -50 to today, 250 to today).forEachIndexed { index, (amount, date) ->
+            dao.insertGoalDeposit(GoalDepositData(0, amount.toBigDecimal(), date, id, isInitial = index == 0))
+        }
+        launchGoalsFromLauncher()
+        openGoal(initialName)
+        awaitGoalContent(R.string.finance_today)
+        scrollToGoalContent(R.string.finance_yesterday).assertIsDisplayed()
+        val amount = 100.toBigDecimal().formatGoalMoney("USD", showPlus = true)
+        val row = scrollToGoalContent(amount).fetchSemanticsNode().config
+        val fullDate = LedgerDate.display(LedgerDate.fromDate(yesterday), context.regionalDateLocale())
+        assertEquals(fullDate, row[SemanticsProperties.StateDescription])
+        assertTrue(row[SemanticsProperties.Text].none { it.text == fullDate })
+        scrollToGoalContent(R.string.already_saved_sum).assertIsDisplayed()
+        capture("history-days")
     }
 
     @Test fun sameDayHistoryHasOneHeadingAndSeparateDatedActions() {

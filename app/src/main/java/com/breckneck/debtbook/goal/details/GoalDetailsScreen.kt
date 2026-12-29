@@ -268,7 +268,7 @@ private fun GoalDetailsContent(
                     items(size, key = { state.history[offset + it].id ?: "openingAdjustment" }) { index ->
                         val gap = if (day == null && offset != start && index == 0) 8.dp else 0.dp
                         BubbleGroupedRow(index, size, Modifier.animateItem().padding(top = gap)) {
-                            GoalHistoryRow(state.history[offset + index], day != null, onDeleteDeposit)
+                            GoalHistoryRow(state.history[offset + index], onDeleteDeposit)
                         }
                     }
                 }
@@ -277,36 +277,25 @@ private fun GoalDetailsContent(
     }
 }
 
-// Keep consecutive singletons in one compact card. A banner starts a fresh section,
-// even if its first movement continues the previous day.
 internal inline fun List<GoalMovement>.forEachHistoryGroup(
     start: Int,
     count: Int,
     emit: (offset: Int, size: Int, day: String?) -> Unit,
 ) {
     val end = start + count
-    var singles = start
     var index = start
     while (index < end) {
         val day = this[index].date
         var next = index + 1
         while (next < end && day != null && this[next].date == day) next++
-        val acrossBanner = (index == start && getOrNull(start - 1)?.date == day) ||
-            (next == end && getOrNull(end)?.date == day)
-        if (day != null && (next - index > 1 || acrossBanner)) {
-            if (singles < index) emit(singles, index - singles, null)
-            emit(index, next - index, day)
-            singles = next
-        }
+        emit(index, next - index, day)
         index = next
     }
-    if (singles < end) emit(singles, end - singles, null)
 }
 
 @Composable
 private fun GoalHistoryRow(
     row: GoalMovement,
-    grouped: Boolean,
     onDeleteDeposit: (GoalMovement) -> Unit,
 ) {
     val colors = bubbleColors()
@@ -316,7 +305,7 @@ private fun GoalHistoryRow(
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
-            .semantics { if (grouped && date != null) stateDescription = date }
+            .semantics { if (date != null) stateDescription = date }
             .clickable(role = Role.Button, onClickLabel = stringResource(row.type.deleteLabel)) {
                 onDeleteDeposit(row)
             }
@@ -344,9 +333,6 @@ private fun GoalHistoryRow(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                 )
-                if (!grouped && date != null) {
-                    Text(date, style = MaterialTheme.typography.bodySmall, color = colors.muted)
-                }
             }
             if (stackAmount) GoalMovementAmount(row, amount, Modifier.fillMaxWidth())
         }

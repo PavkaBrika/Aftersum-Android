@@ -7,10 +7,16 @@ class GoalHistoryGroupTest {
     private val today = "2027-01-01"
     private val yesterday = "2026-12-31"
 
-    @Test fun consecutiveSingleDaysStayCompactBetweenGroups() {
+    @Test fun eachDayHasAHeadingEvenWithOneMovement() {
         val history = history(today, today, yesterday, "2026-12-30", "2026-12-29", "2026-12-29", null)
         assertEquals(
-            listOf(Group(0, 2, today), Group(2, 2, null), Group(4, 2, "2026-12-29"), Group(6, 1, null)),
+            listOf(
+                Group(0, 2, today),
+                Group(2, 1, yesterday),
+                Group(3, 1, "2026-12-30"),
+                Group(4, 2, "2026-12-29"),
+                Group(6, 1, null),
+            ),
             history.groups(),
         )
     }
@@ -18,7 +24,7 @@ class GoalHistoryGroupTest {
     @Test fun bannerRepeatsTheHeadingEvenForOneRemainingMovement() {
         val history = history(today, today, today, yesterday, null)
         assertEquals(listOf(Group(0, 2, today)), history.groups(0, 2))
-        assertEquals(listOf(Group(2, 1, today), Group(3, 2, null)), history.groups(2, 3))
+        assertEquals(listOf(Group(2, 1, today), Group(3, 1, yesterday), Group(4, 1, null)), history.groups(2, 3))
     }
 
     @Test fun adjacentDaysAndUndatedRowsNeverShareAHeading() {
