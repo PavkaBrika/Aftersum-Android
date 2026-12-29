@@ -86,5 +86,6 @@
     <string name="this_debt_time">Godzina dla tego długu</string>
     <string name="reset_debt_reminder">Użyj domyślnej godziny · %1$s</string>
     <string name="reminder_repeat">Powtarzaj</string>
+    <string name="reminder_short_month_title">Krótsze miesiące</string>
     <string name="reminder_short_month">Jeśli w miesiącu brakuje wybranych dni, przypomnimy o nich raz, w ostatnim dniu miesiąca.</string>
 </resources>

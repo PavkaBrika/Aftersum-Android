@@ -52,7 +52,7 @@ import org.junit.Rule
 import org.junit.Test
 import util.FinanceCategoryStateData
 
-/** Run with -e localReminderJourney labels|offer|visits|currency|quick-expense|warm-finance|allow|deny|goals|weekly|goal-settings|goal-due|debts|goal-copy|expense-pause|income-pause, on a clean disposable install each time. */
+/** Run with -e localReminderJourney labels|offer|visits|currency|quick-expense|warm-finance|allow|deny|goals|grid|weekly|goal-settings|goal-due|debts|goal-copy|expense-pause|income-pause, on a clean disposable install each time. */
 @SdkSuppress(minSdkVersion = 23)
 class LocalReminderJourneyTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -127,8 +127,8 @@ class LocalReminderJourneyTest {
 
     @Test fun fromCleanLauncherToNotificationSettingsAndProtectedDestination() {
         val mode = InstrumentationRegistry.getArguments().getString("localReminderJourney")
-        assumeTrue(mode in listOf("currency", "quick-expense", "warm-finance", "visits", "offer", "allow", "deny", "goals", "weekly", "goal-settings", "goal-due", "debts", "goal-copy", "expense-pause", "income-pause"))
-        assumeTrue(Build.VERSION.SDK_INT >= 33 || mode in listOf("currency", "quick-expense", "warm-finance", "visits", "offer", "goals", "weekly", "goal-settings", "goal-due", "goal-copy", "allow"))
+        assumeTrue(mode in listOf("currency", "quick-expense", "warm-finance", "visits", "offer", "allow", "deny", "goals", "grid", "weekly", "goal-settings", "goal-due", "debts", "goal-copy", "expense-pause", "income-pause"))
+        assumeTrue(Build.VERSION.SDK_INT >= 33 || mode in listOf("currency", "quick-expense", "warm-finance", "visits", "offer", "goals", "grid", "weekly", "goal-settings", "goal-due", "goal-copy", "allow"))
         if (mode == "goal-due") assumeTrue(context.resources.configuration.screenWidthDp < 380)
         check(dao.getAllFinances().isEmpty() && dao.getAllDebts().isEmpty() && dao.getAllGoals().isEmpty()) {
             "Use a clean install, not a personal ledger"
@@ -164,6 +164,7 @@ class LocalReminderJourneyTest {
             "visits" -> financeOfferJourney(checkVisits = true)
             "offer" -> financeOfferJourney()
             "goals" -> goalsOnly()
+            "grid" -> goalsOnly(gridOnly = true)
             "weekly" -> weeklySchedules()
             "goal-settings" -> editGoalFromSettings()
             "goal-due" -> goalDeadline()
@@ -330,7 +331,7 @@ class LocalReminderJourneyTest {
 
     }
 
-    private fun goalsOnly() {
+    private fun goalsOnly(gridOnly: Boolean = false) {
         addGoal()
         val id = dao.getAllGoals().single().id
         openGoalEditor()
@@ -344,6 +345,15 @@ class LocalReminderJourneyTest {
         compose.awaitTag("monthDay15").performClick().assertIsOn()
         compose.awaitTag("monthDay1").performClick().assertIsOff()
         compose.awaitTag("reminderDaySummary").assertTextEquals("15, 31")
+        val before = compose.awaitTag("monthDay30").scrollIntoViewIfNeeded().fetchSemanticsNode().boundsInRoot
+        compose.awaitTag("monthDay31").performClick().assertIsOff()
+        compose.waitForIdle()
+        assertEquals(before, compose.awaitTag("monthDay30").fetchSemanticsNode().boundsInRoot)
+        compose.awaitTag("monthDay30").performClick().assertIsOn()
+        compose.awaitTag("reminderDaySummary").assertTextEquals("15, 30")
+        compose.awaitTag("monthDay30").performClick().assertIsOff()
+        compose.awaitTag("monthDay31").performClick().assertIsOn()
+        if (gridOnly) return
         compose.offerCapture("month")
         for (day in 1..3) compose.awaitTag("monthDay$day").performClick()
         compose.awaitTag("reminderDaySummary").assertTextEquals(context.getString(R.string.reminder_month_selection, 5))

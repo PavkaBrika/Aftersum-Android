@@ -86,5 +86,6 @@
     <string name="this_debt_time">Ora per questo debito</string>
     <string name="reset_debt_reminder">Usa ora predefinita · %1$s</string>
     <string name="reminder_repeat">Ripeti</string>
+    <string name="reminder_short_month_title">Mesi brevi</string>
     <string name="reminder_short_month">Se nel mese mancano alcuni dei giorni scelti, riceverai un unico promemoria per quei giorni l’ultimo giorno del mese.</string>
 </resources>

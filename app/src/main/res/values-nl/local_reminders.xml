@@ -86,5 +86,6 @@
     <string name="this_debt_time">Tijd voor deze schuld</string>
     <string name="reset_debt_reminder">Standaardtijd gebruiken · %1$s</string>
     <string name="reminder_repeat">Herhalen</string>
+    <string name="reminder_short_month_title">Korte maanden</string>
     <string name="reminder_short_month">Vallen er gekozen dagen buiten de maand? Dan krijg je daarvoor één melding op de laatste dag van de maand.</string>
 </resources>

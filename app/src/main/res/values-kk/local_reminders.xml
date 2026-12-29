@@ -86,5 +86,6 @@
     <string name="this_debt_time">Осы қарыз туралы еске салу уақыты</string>
     <string name="reset_debt_reminder">Әдепкі уақытты қолдану · %1$s</string>
     <string name="reminder_repeat">Қайталау</string>
+    <string name="reminder_short_month_title">Күн саны аз айлар</string>
     <string name="reminder_short_month">Таңдалған күндер осы айда болмаса, айдың соңғы күні бір рет еске саламыз.</string>
 </resources>

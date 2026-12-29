@@ -88,4 +88,5 @@
     <string name="reset_debt_reminder">Use default time · %1$s</string>
     <string name="reminder_repeat">Repeat</string>
     <string name="reminder_short_month">Missing dates share one reminder on the last day of the month.</string>
+    <string name="reminder_short_month_title">Short months</string>
 </resources>

@@ -86,5 +86,6 @@
     <string name="this_debt_time">Velkakohtainen aika</string>
     <string name="reset_debt_reminder">Käytä oletusaikaa · %1$s</string>
     <string name="reminder_repeat">Toista</string>
+    <string name="reminder_short_month_title">Lyhyet kuukaudet</string>
     <string name="reminder_short_month">Jos kuukaudesta puuttuu valittuja päiviä, saat niistä yhden yhteisen muistutuksen kuun viimeisenä päivänä.</string>
 </resources>

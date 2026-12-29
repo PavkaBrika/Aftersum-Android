@@ -86,5 +86,6 @@
     <string name="this_debt_time">這筆借款的提醒時間</string>
     <string name="reset_debt_reminder">使用預設時間 · %1$s</string>
     <string name="reminder_repeat">重複</string>
+    <string name="reminder_short_month_title">天數較少的月份</string>
     <string name="reminder_short_month">如果當月沒有選定的日期，這些提醒會合併在當月最後一天發送一次。</string>
 </resources>

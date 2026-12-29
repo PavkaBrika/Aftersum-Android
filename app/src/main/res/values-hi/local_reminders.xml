@@ -86,5 +86,6 @@
     <string name="this_debt_time">इस उधार के रिमाइंडर का समय</string>
     <string name="reset_debt_reminder">डिफ़ॉल्ट समय रखें · %1$s</string>
     <string name="reminder_repeat">दोहराएँ</string>
+    <string name="reminder_short_month_title">कम दिनों वाले महीने</string>
     <string name="reminder_short_month">महीने में न आने वाली तारीखों के लिए आखिरी दिन एक ही रिमाइंडर मिलेगा।</string>
 </resources>

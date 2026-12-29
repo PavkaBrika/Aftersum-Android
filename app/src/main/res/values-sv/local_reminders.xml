@@ -86,5 +86,6 @@
     <string name="this_debt_time">Tid för den här skulden</string>
     <string name="reset_debt_reminder">Använd standardtid · %1$s</string>
     <string name="reminder_repeat">Upprepa</string>
+    <string name="reminder_short_month_title">Korta månader</string>
     <string name="reminder_short_month">Om valda datum saknas i månaden får du en gemensam påminnelse för dem den sista dagen i månaden.</string>
 </resources>

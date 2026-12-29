@@ -86,5 +86,6 @@
     <string name="this_debt_time">Час нагадування про цей борг</string>
     <string name="reset_debt_reminder">Використати типовий час · %1$s</string>
     <string name="reminder_repeat">Повторювати</string>
+    <string name="reminder_short_month_title">Короткі місяці</string>
     <string name="reminder_short_month">Якщо вибраних дат немає в цьому місяці, ви отримаєте одне нагадування в останній день місяця.</string>
 </resources>

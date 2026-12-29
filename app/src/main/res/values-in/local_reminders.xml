@@ -86,5 +86,6 @@
     <string name="this_debt_time">Waktu pengingat utang ini</string>
     <string name="reset_debt_reminder">Pakai waktu default · %1$s</string>
     <string name="reminder_repeat">Ulangi</string>
+    <string name="reminder_short_month_title">Bulan yang lebih pendek</string>
     <string name="reminder_short_month">Jika tanggal yang dipilih tidak ada dalam bulan itu, Anda akan menerima satu pengingat pada hari terakhir bulan tersebut.</string>
 </resources>
