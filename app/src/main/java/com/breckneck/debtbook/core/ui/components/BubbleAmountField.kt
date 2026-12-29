@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.byValue
@@ -31,6 +32,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -71,13 +73,16 @@ internal fun BubbleAmountField(
     label: String = stringResource(R.string.sum),
     imeAction: ImeAction = ImeAction.Done,
     verticalPadding: Dp = 14.dp,
+    alternate: BigDecimal? = null,
+    onKeyboardAction: KeyboardActionHandler? = null,
+    textStyle: TextStyle = MaterialTheme.typography.displaySmall,
     currencyContent: @Composable () -> Unit = {
         Text(currency, fontSize = 16.sp, color = contentColor, fontWeight = FontWeight.Bold)
     },
 ) {
-    val amountStyle = MaterialTheme.typography.displaySmall.copy(textDirection = TextDirection.Ltr, color = contentColor, fontWeight = FontWeight.SemiBold)
+    val amountStyle = textStyle.copy(textDirection = TextDirection.Ltr, color = contentColor, fontWeight = FontWeight.SemiBold)
     val shape = RoundedCornerShape(25.dp)
-    val ambiguity = ambiguousAmountMessage(state.text.toString(), currency, previous)
+    val ambiguity = ambiguousAmountMessage(state.text.toString(), currency, previous, alternate)
     val error = ambiguity ?: errorMessage
     BasicTextField(
         state = state,
@@ -90,6 +95,7 @@ internal fun BubbleAmountField(
         lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = amountStyle,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction),
+        onKeyboardAction = onKeyboardAction,
         cursorBrush = SolidColor(contentColor),
         decorator = { editor ->
             Column(Modifier.padding(horizontal = 18.dp, vertical = verticalPadding)) {

@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.window.DialogWindowProvider
@@ -158,14 +159,20 @@ fun DebtBookBottomSheet(
 private fun Modifier.protectLegacyNavigationButtons(background: Color): Modifier {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O || background.luminance() <= .5f) return this
     val bars = WindowInsets.navigationBars
+    val window = LocalWindowInfo.current
     return drawWithContent {
         drawContent()
+        // Material offsets the surface inside this modifier. Its local height ends
+        // in the middle of a compact sheet, while the system buttons stay at the window edge.
+        val viewport = window.containerSize
+        val height = viewport.height.toFloat()
+        val sideMargin = (viewport.width - size.width) / 2f
         val scrim = Color(0x99000000)
         val bottom = bars.getBottom(this).toFloat()
-        val left = bars.getLeft(this, layoutDirection).toFloat()
-        val right = bars.getRight(this, layoutDirection).toFloat()
-        if (bottom > 0) drawRect(scrim, Offset(0f, size.height - bottom), Size(size.width, bottom))
-        if (left > 0) drawRect(scrim, size = Size(left, size.height))
-        if (right > 0) drawRect(scrim, Offset(size.width - right, 0f), Size(right, size.height))
+        val left = bars.getLeft(this, layoutDirection) - sideMargin
+        val right = bars.getRight(this, layoutDirection) - sideMargin
+        if (bottom > 0) drawRect(scrim, Offset(0f, height - bottom), Size(size.width, bottom))
+        if (left > 0) drawRect(scrim, size = Size(left, height))
+        if (right > 0) drawRect(scrim, Offset(size.width - right, 0f), Size(right, height))
     }
 }
