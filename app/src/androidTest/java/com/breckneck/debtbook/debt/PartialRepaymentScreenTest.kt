@@ -1,6 +1,5 @@
 package com.breckneck.debtbook.debt
 
-import com.breckneck.debtbook.core.ui.awaitRoute
 import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
@@ -25,6 +24,8 @@ import androidx.test.espresso.matcher.ViewMatchers.*
 import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
+import com.breckneck.debtbook.core.ui.awaitRoute
+import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.debt.details.*
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.testing.markIntroComplete
@@ -407,7 +408,7 @@ class PartialRepaymentScreenTest {
             compose.awaitTag("deleteButton").performClick()
             compose.onNode(confirming and hasText(textbookNote, substring = true)).assertIsDisplayed()
             screenshot("cancel-linked-textbooks")
-            compose.onNode(hasText(dismiss) and hasClickAction()).performScrollTo().performClick()
+            compose.onNode(hasText(dismiss) and hasClickAction()).scrollIntoViewIfNeeded().performClick()
             compose.awaitTag("debtActionsCancel").performClick()
             assertEquals(before, dao.getAllDebtsById(humanId))
 
@@ -418,14 +419,14 @@ class PartialRepaymentScreenTest {
             val compactMessage = compose.onNode(confirming and hasText(blankContext, substring = true))
                 .fetchSemanticsNode().config[SemanticsProperties.Text].single().text
             assertEquals(3, compactMessage.lines().size)
-            compose.onNode(hasText(dismiss) and hasClickAction()).performScrollTo().performClick()
+            compose.onNode(hasText(dismiss) and hasClickAction()).scrollIntoViewIfNeeded().performClick()
             compose.awaitTag("debtActionsCancel").performClick()
 
             compose.record(groceriesPayment.id).performClick()
             compose.awaitTag("deleteButton").performClick()
             compose.onNode(confirming and hasText(groceriesNote, substring = true)).assertIsDisplayed()
             screenshot("cancel-linked-groceries")
-            compose.onNode(hasText(deleteAction) and hasClickAction()).performScrollTo().performClick()
+            compose.onNode(hasText(deleteAction) and hasClickAction()).scrollIntoViewIfNeeded().performClick()
             await("the selected repayment was not cancelled") {
                 dao.getAllDebtsById(humanId).single { it.id == groceriesPayment.id }.cancelled
             }
