@@ -105,7 +105,7 @@ internal fun FinanceDetailsScreen(
                     if (history.loading || history.loadFailed) {
                         Text("…", style = style)
                     } else {
-                        AnimatedAmount(operations.total, operations.total.moneyLabel(vm.currency), style = style)
+                        AnimatedAmount(operations.total, operations.total.moneyLabel(vm.currency), style = style, singleLine = true)
                     }
                 }
             }

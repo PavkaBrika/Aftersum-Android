@@ -3,6 +3,7 @@ package com.breckneck.debtbook.common
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
+import android.text.format.DateFormat
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerFormatter
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -10,8 +11,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.core.os.ConfigurationCompat
+import com.breckneck.debtbook.R
 import com.breckneck.deptbook.domain.util.LedgerDate
+import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -33,6 +38,25 @@ internal fun regionalDate(day: String): String = LedgerDate.display(day, regiona
 
 @Composable
 internal fun regionalDate(date: Date): String = regionalDate(LedgerDate.fromDate(date))
+
+@Composable
+internal fun dayHeading(day: String, today: String): String {
+    if (day == today) return stringResource(R.string.finance_today)
+    val yesterday = remember(today) {
+        val calendar = Calendar.getInstance().apply {
+            time = requireNotNull(LedgerDate.localDate(today))
+            add(Calendar.DATE, -1)
+        }
+        LedgerDate.fromDate(calendar.time)
+    }
+    if (day == yesterday) return stringResource(R.string.finance_yesterday)
+    if (day.take(4) != today.take(4)) return regionalDate(day)
+    val locale = regionalDateLocale()
+    return remember(day, locale) {
+        SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "MMMMd"), locale)
+            .format(requireNotNull(LedgerDate.localDate(day)))
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

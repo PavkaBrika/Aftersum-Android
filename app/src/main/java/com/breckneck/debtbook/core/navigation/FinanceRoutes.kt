@@ -111,7 +111,7 @@ internal fun NavGraphBuilder.financeDestinations(
                     vm.applyEntryResult(result)
                     vm.refresh()
                     activity.onboarding.recordCreated(FirstEntrySection.FINANCES)
-                    activity.onRecordSaved(entry, ReminderKind.valueOf(result.direction.name), newFinanceEntry = true) {}
+                    activity.onRecordSaved(entry, ReminderKind.valueOf(result.direction.name), newFinanceEntry = true)
                 }
             })
         }

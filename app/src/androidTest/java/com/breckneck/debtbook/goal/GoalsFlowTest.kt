@@ -18,6 +18,8 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
@@ -55,6 +57,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import androidx.core.os.ConfigurationCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
@@ -71,7 +74,9 @@ import com.breckneck.debtbook.testing.resetFirstRun
 import com.breckneck.debtbook.testing.startFirstEntry
 import entity.GoalDepositData
 import entity.GoalData
+import java.util.Calendar
 import java.util.Date
+import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
 import database.AppDataBase
 import org.junit.After
@@ -97,7 +102,8 @@ class GoalsFlowTest {
     private val finalName = "Bubble QA · Details"
     private val historyName = "Путешествие по городам Японии · Bubble QA"
     private val scrollGoals = (1..7).map { "Bubble QA · Plan $it" }
-    private val goalNames = listOf(initialName, editedName, finalName, historyName) + scrollGoals
+    private val longGoalName = "Alexandra Montgomery Studio Polar 2027"
+    private val goalNames = listOf(longGoalName, initialName, editedName, finalName, historyName) + scrollGoals
     private lateinit var oldPrefs: Map<String, *>
 
     @Before fun launch() {
@@ -196,6 +202,7 @@ class GoalsFlowTest {
             assertDisplayedAmount("3700")
             scrollToGoalContent(R.string.already_saved_sum).assertIsDisplayed()
             node(R.string.goal_withdrawal).assertDoesNotExist()
+            scrollToGoalContent(R.string.finance_today).assertIsDisplayed()
             capture("deposit-after")
             ordinaryBack("Goals")
             awaitGoal("300".toBigDecimal().formatGoalMoney("RUB"))
@@ -333,6 +340,112 @@ class GoalsFlowTest {
         compose.awaitRoute("Goals")
         awaitText(R.string.first_entry_goal_title)
         assertTrue(dao.getAllGoals().none { it.name == finalName })
+    }
+
+    @Test fun singleMovementDaysHaveTheirOwnHeadingsBesideMultipleMovements() {
+        val calendar = Calendar.getInstance()
+        val today = calendar.time
+        calendar.add(Calendar.DATE, -1)
+        val yesterday = calendar.time
+        calendar.add(Calendar.DATE, -1)
+        val opening = calendar.time
+        val id = dao.insertGoal(GoalData(
+            0, initialName, 1000.toBigDecimal(), 700.toBigDecimal(), "USD", null, opening, null,
+            openingAdjustment = 0.toBigDecimal(),
+        )).toInt()
+        listOf(400 to opening, 100 to yesterday, -50 to today, 250 to today).forEachIndexed { index, (amount, date) ->
+            dao.insertGoalDeposit(GoalDepositData(0, amount.toBigDecimal(), date, id, isInitial = index == 0))
+        }
+        launchGoalsFromLauncher()
+        openGoal(initialName)
+        awaitGoalContent(R.string.finance_today)
+        scrollToGoalContent(R.string.finance_yesterday).assertIsDisplayed()
+        val amount = 100.toBigDecimal().formatGoalMoney("USD", showPlus = true)
+        val row = scrollToGoalContent(amount).fetchSemanticsNode().config
+        val fullDate = LedgerDate.display(LedgerDate.fromDate(yesterday), context.regionalDateLocale())
+        assertEquals(fullDate, row[SemanticsProperties.StateDescription])
+        assertTrue(row[SemanticsProperties.Text].none { it.text == fullDate })
+        scrollToGoalContent(R.string.already_saved_sum).assertIsDisplayed()
+        capture("history-days")
+    }
+
+    @Test fun sameDayHistoryHasOneHeadingAndSeparateDatedActions() {
+        val name = "Kyoto"
+        require(dao.getAllGoals().none { it.name == name })
+        val day = LedgerDate.today()
+        val date = requireNotNull(LedgerDate.localDate(day))
+        val id = dao.insertGoal(GoalData(
+            0, name, 1000.toBigDecimal(), 600.toBigDecimal(), "USD", null, date, null,
+            openingAdjustment = 0.toBigDecimal(),
+        )).toInt()
+        val goal = dao.getAllGoals().single { it.id == id }
+        try {
+            listOf(400, -50, 250).forEachIndexed { index, amount ->
+                dao.insertGoalDeposit(GoalDepositData(0, amount.toBigDecimal(), date, id, isInitial = index == 0))
+            }
+            launchGoalsFromLauncher()
+            openGoal(name)
+            awaitGoalContent(R.string.already_saved_sum)
+            capture("history-day")
+            compose.onAllNodesWithText(context.getString(R.string.finance_today)).assertCountEquals(1)
+            val fullDate = LedgerDate.display(day, context.regionalDateLocale())
+            for ((amount, action) in listOf(
+                250 to R.string.goal_delete_deposit,
+                -50 to R.string.goal_delete_withdrawal,
+                400 to R.string.goal_delete_initial,
+            )) {
+                val text = amount.toBigDecimal().formatGoalMoney("USD", showPlus = true)
+                val row = scrollToGoalContent(text).assertHeightIsAtLeast(56.dp)
+                val semantics = row.fetchSemanticsNode().config
+                assertEquals(fullDate, semantics[SemanticsProperties.StateDescription])
+                assertTrue(semantics[SemanticsProperties.Text].none { it.text == fullDate })
+                row.performClick()
+                awaitText(action)
+                click(R.string.cancel)
+                compose.waitUntil(8000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
+            }
+            assertBalance(name, "600", 3)
+        } finally {
+            dao.deleteGoal(goal)
+        }
+    }
+
+    @Test fun longSignedHistoryAmountsStayOnOneLineAfterWithdrawalAndReopening() {
+        prefs.edit().putString("default_currency", "USD").commit()
+        val locale = checkNotNull(ConfigurationCompat.getLocales(context.resources.configuration)[0])
+        val separator = DecimalFormatSymbols.getInstance(locale).decimalSeparator
+        addGoalButton().performClick()
+        compose.awaitRoute("GoalForm")
+        textField(R.string.name).performTextReplacement(longGoalName)
+        textField(R.string.goal_target_amount).performTextReplacement("12345678901234${separator}56")
+        textField(R.string.already_saved_sum).performTextReplacement("12345678901234${separator}55")
+        click(R.string.goal_create)
+        compose.awaitRoute("GoalDetails")
+        scrollToGoalContent(R.string.goal_withdraw).performClick()
+        textField(R.string.sum).performTextReplacement("12345678901234${separator}54")
+        compose.onNodeWithTag("goal_adjustment_confirm").performSemanticsAction(SemanticsActions.OnClick)
+        awaitGoalContent(R.string.goal_withdrawal)
+        assertBalance(longGoalName, "0.01", 2)
+
+        val amounts = listOf("-12345678901234.54", "12345678901234.55").map {
+            it.toBigDecimal().formatGoalMoney("USD", showPlus = true)
+        }
+        val layouts = mutableListOf<TextLayoutResult>()
+        repeat(2) { visit ->
+            if (visit == 1) {
+                ordinaryBack("Goals")
+                openGoal(longGoalName)
+            }
+            for (amount in amounts) {
+                scrollToGoalContent(amount).assertIsDisplayed()
+                compose.onNodeWithText(amount, useUnmergedTree = true)
+                    .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            }
+            capture("long-history-$visit")
+        }
+        assertEquals(4, layouts.size)
+        assertEquals(listOf(1, 1, 1, 1), layouts.map { it.lineCount })
+        assertTrue(layouts.none { it.hasVisualOverflow })
     }
 
     @Test fun changingToYenKeepsFractionalSavingsInDollars() {

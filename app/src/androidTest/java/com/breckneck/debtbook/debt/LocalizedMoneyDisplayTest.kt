@@ -22,6 +22,17 @@ class LocalizedMoneyDisplayTest {
         Configuration(context.resources.configuration).apply { setLocale(locale) }
     ).resources
 
+    @Test fun rublesKeepTheAmountSeparateFromTheCurrencyOnAndroid() {
+        // Android 11 rejects FieldPosition(NumberFormat.Field.CURRENCY) for BigDecimal.
+        val locale = Locale.forLanguageTag("ru-RU")
+        val amount = "123.45".toBigDecimal()
+        assertEquals("123,45", MoneyDisplay.format(amount, "RUB", locale))
+        val label = MoneyDisplay.symbolLabel(amount, "RUB", locale, signed = true, exact = true)
+        assertEquals("+123,45", label.text.take(label.suffixStart))
+        assertEquals("\u00a0₽", label.text.drop(label.suffixStart))
+        assertEquals("123,45\u00a0RUB", MoneyDisplay.withCode(amount, "RUB", locale))
+    }
+
     @Test fun arabicDigitGroupsStayInVisualOrderInCardsAndStatements() {
         val locale = Locale.forLanguageTag("ar-EG-u-nu-arab")
         val ar = resources(locale)

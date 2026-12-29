@@ -619,6 +619,8 @@ class MainActivity : AppCompatActivity() {
     private fun interstitialPaywallPreviewEnabled(): Boolean =
         BuildConfig.DEBUG && (application as App).debugInterstitialPaywallEnabled.value
 
+    private val standardInterstitials get() = adStage == AdStage.Inline || interstitialPaywallPreviewEnabled()
+
     private fun updateAds() {
         if (!adsEnabled()) {
             stopAds()
@@ -669,7 +671,6 @@ class MainActivity : AppCompatActivity() {
         entry: NavBackStackEntry,
         financeKind: ReminderKind? = null,
         newFinanceEntry: Boolean = false,
-        awaitSheetDismissal: (suspend () -> Unit)? = null,
     ) {
         val section = when {
             financeKind != null -> ReminderSection.FINANCE
@@ -687,30 +688,21 @@ class MainActivity : AppCompatActivity() {
             actionCompletedInVisit = true,
             progress = visit.progress.copy(lastSaveAt = System.currentTimeMillis()),
         ))
-        // The user must see the result first. Only a developer preview may interrupt a save.
+        // A save counts towards the threshold, but its result must stay visible.
         cancelInterstitialRequest()
-        if (!interstitialPaywallPreviewEnabled()) return
-        requestInterstitial { nav ->
-            if (awaitSheetDismissal == null) {
-                nav.currentBackStackEntryFlow.first { it != entry }
-            } else {
-                awaitSheetDismissal()
-                entry
-            }
-        }
     }
 
     internal fun onUserNavigation(entry: NavBackStackEntry) {
         interstitialActions.recordAction()
-        if (interstitialPaywallPreviewEnabled() ||
+        if (standardInterstitials ||
             (promotions.schedule.actionCompletedInVisit && entry.destination.mainTab() != null &&
                 !entry.destination.isScreen<Settings>())
-        ) requestInterstitial { entry }
+        ) requestInterstitial(entry)
         else cancelInterstitialRequest()
     }
 
     internal fun onRecordReviewFinished(entry: NavBackStackEntry) {
-        if (!interstitialPaywallPreviewEnabled()) requestInterstitial { entry }
+        if (!standardInterstitials) requestInterstitial(entry)
     }
 
     internal fun adScreen(): AdScreen = navController?.currentDestination?.adScreen() ?: AdScreen.Other
@@ -737,7 +729,7 @@ class MainActivity : AppCompatActivity() {
         pendingOpportunity = false
     }
 
-    private fun requestInterstitial(resolveTarget: suspend (NavHostController) -> NavBackStackEntry) {
+    private fun requestInterstitial(target: NavBackStackEntry) {
         cancelInterstitialRequest()
         if (interstitialActions.actionCount < InterstitialPolicy.ACTIONS_REQUIRED ||
             (!interstitialPaywallPreviewEnabled() && !adsEnabled())
@@ -746,12 +738,12 @@ class MainActivity : AppCompatActivity() {
         blocked()?.let { return skip(it) }
         if (lifecycle.currentState != Lifecycle.State.RESUMED) return skip(SkipReason.Busy)
         val nav = navController ?: return skip(SkipReason.Busy)
+        if (nav.currentBackStackEntry != target) return skip(SkipReason.Changed)
+        if (!target.destination.allowsInterstitial()) return skip(SkipReason.Screen)
         interstitialRequestJob = lifecycleScope.launch {
-            val target = resolveTarget(nav)
-            if (nav.currentBackStackEntry != target || !target.awaitVisible() || nav.currentBackStackEntry != target) {
+            if (!target.awaitVisible() || nav.currentBackStackEntry != target) {
                 return@launch skip(SkipReason.Changed)
             }
-            if (!target.destination.allowsInterstitial()) return@launch skip(SkipReason.Screen)
             interstitialTarget = target
             if (hasWindowFocus()) showInterstitialIfReady()
         }

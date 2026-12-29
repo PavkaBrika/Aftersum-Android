@@ -42,7 +42,6 @@ import com.breckneck.debtbook.goal.main.GoalsViewModel
 import com.breckneck.debtbook.goal.main.screen.GoalsScreen
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import org.orbitmvi.orbit.compose.collectAsState
 
@@ -58,9 +57,7 @@ internal fun NavGraphBuilder.goalDestinations(
         WhileResumed {
             vm.container.sideEffectFlow.collect { effect ->
                 when (effect) {
-                    GoalsSideEffect.DepositSaved -> activity.onRecordSaved(entry) {
-                        vm.container.stateFlow.first { it.adjustment == null }
-                    }
+                    GoalsSideEffect.DepositSaved -> activity.onRecordSaved(entry)
                     GoalsSideEffect.GoalReached ->
                         ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.CONFIRM)
                 }
@@ -97,9 +94,7 @@ internal fun NavGraphBuilder.goalDestinations(
                     GoalDetailsEffect.WithdrawalRejected ->
                         ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.REJECT)
                     is GoalDetailsEffect.BalanceChanged -> {
-                        activity.onRecordSaved(entry) {
-                            vm.container.stateFlow.first { it.adjustment == null }
-                        }
+                        activity.onRecordSaved(entry)
                         if (effect.goal.savedSum >= effect.goal.sum) {
                             ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.CONFIRM)
                         }
