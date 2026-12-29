@@ -36,7 +36,6 @@ import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.debt.reminders.formatMinute
-import java.text.DateFormatSymbols
 
 @Composable
 internal fun ReminderTime(minute: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
@@ -77,26 +76,20 @@ internal fun WeekdayPicker(
     enabled: Boolean = true,
 ) {
     val locale = reminderLocale()
-    val names = remember(locale) { DateFormatSymbols(locale) }
-    val labels = remember(locale) {
-        (1..7).map { day ->
-            names.shortWeekdays[day % 7 + 1].trimEnd('.').replaceFirstChar { it.titlecase(locale) }
-        }
-    }
-    val selected = labels.filterIndexed { i, _ -> selectedDays and (1 shl i) != 0 }
+    val week = reminderWeek()
+    val selected = week.filter { it.selected(selectedDays) }
     val summary = when (selected.size) {
         7 -> stringResource(R.string.reminder_every_day)
-        1 -> weekday(selectedDays.countTrailingZeroBits() + 1).replaceFirstChar { it.titlecase(locale) }
-        else -> selected.joinToString(", ")
+        1 -> selected.single().name.replaceFirstChar { it.titlecase(locale) }
+        else -> selected.joinToString(", ") { it.shortName }
     }
     Column(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp)) {
         DayHeading(stringResource(heading), summary)
         Row {
-            for (day in 1..7) {
-                val index = day % 7 + 1
-                DayCell(labels[day - 1], day, selectedDays, onChange, enabled, outlined = true,
-                    modifier = Modifier.weight(1f).testTag("weekday$day")
-                        .semantics { contentDescription = names.weekdays[index] })
+            for (day in week) {
+                DayCell(day.shortName, day.isoDay, selectedDays, onChange, enabled, outlined = true,
+                    modifier = Modifier.weight(1f).testTag("weekday${day.isoDay}")
+                        .semantics { contentDescription = day.name })
             }
         }
     }
