@@ -86,5 +86,6 @@
     <string name="this_debt_time">Čas pro tento dluh</string>
     <string name="reset_debt_reminder">Použít výchozí čas · %1$s</string>
     <string name="reminder_repeat">Opakovat</string>
+    <string name="reminder_short_month_title">Kratší měsíce</string>
     <string name="reminder_short_month">Pokud v daném měsíci některé vybrané dny chybí, dostanete za ně jedno připomenutí poslední den v měsíci.</string>
 </resources>

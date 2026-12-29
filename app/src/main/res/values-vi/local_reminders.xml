@@ -86,5 +86,6 @@
     <string name="this_debt_time">Giờ nhắc cho khoản nợ này</string>
     <string name="reset_debt_reminder">Dùng giờ mặc định · %1$s</string>
     <string name="reminder_repeat">Lặp lại</string>
+    <string name="reminder_short_month_title">Tháng có ít ngày</string>
     <string name="reminder_short_month">Các ngày không có trong tháng được nhắc chung một lần vào ngày cuối tháng.</string>
 </resources>

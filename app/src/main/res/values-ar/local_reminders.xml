@@ -86,5 +86,6 @@
     <string name="this_debt_time">وقت تذكير هذا الدين</string>
     <string name="reset_debt_reminder">استخدام الوقت الافتراضي · \u2068%1$s\u2069</string>
     <string name="reminder_repeat">تكرار</string>
+    <string name="reminder_short_month_title">الأشهر القصيرة</string>
     <string name="reminder_short_month">إذا لم يتضمّن الشهر بعض الأيام التي اخترتها، فسيصلك بدلًا منها تذكير واحد في آخر يوم منه.</string>
 </resources>

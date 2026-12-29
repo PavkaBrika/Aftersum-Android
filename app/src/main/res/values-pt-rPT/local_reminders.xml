@@ -37,5 +37,6 @@
     <string name="default_debt_time">Hora predefinida</string>
     <string name="this_debt_time">Hora para esta dívida</string>
     <string name="reset_debt_reminder">Usar hora predefinida · %1$s</string>
+    <string name="reminder_short_month_title">Meses curtos</string>
     <string name="reminder_short_month">Se o mês não tiver um ou mais dos dias escolhidos, receberá um único lembrete para esses dias no último dia do mês.</string>
 </resources>

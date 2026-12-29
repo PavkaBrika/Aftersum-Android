@@ -86,5 +86,6 @@
     <string name="this_debt_time">Horário desta dívida</string>
     <string name="reset_debt_reminder">Usar horário padrão · %1$s</string>
     <string name="reminder_repeat">Repetir</string>
+    <string name="reminder_short_month_title">Meses curtos</string>
     <string name="reminder_short_month">Se o mês não tiver um ou mais dos dias escolhidos, você receberá um único lembrete para eles no último dia do mês.</string>
 </resources>

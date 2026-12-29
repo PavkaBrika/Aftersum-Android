@@ -86,5 +86,6 @@
     <string name="this_debt_time">Tid for denne gæld</string>
     <string name="reset_debt_reminder">Brug standardtid · %1$s</string>
     <string name="reminder_repeat">Gentag</string>
+    <string name="reminder_short_month_title">Korte måneder</string>
     <string name="reminder_short_month">For datoer, der ikke findes i måneden, får du én samlet påmindelse den sidste dag.</string>
 </resources>
