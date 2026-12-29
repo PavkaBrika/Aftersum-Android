@@ -1,0 +1,28 @@
+<resources>
+    <string name="finance_chart_weekly">Według tygodni</string>
+    <string name="finance_chart_ring">Wykres pierścieniowy według kategorii</string>
+    <string name="finance_chart_small">Małe kategorie</string>
+    <string name="finance_chart_all">Wszystkie kategorie</string>
+    <string name="finance_chart_collapse">Zwiń grupę</string>
+    <string name="finance_chart_all_period">Cały okres</string>
+    <string name="finance_chart_expense_share">%1$s wydatków</string>
+    <string name="finance_chart_income_share">%1$s przychodów</string>
+    <plurals name="finance_chart_more">
+        <item quantity="one">Jeszcze %1$d kategoria</item>
+        <item quantity="few">Jeszcze %1$d kategorie</item>
+        <item quantity="many">Jeszcze %1$d kategorii</item>
+        <item quantity="other">Jeszcze %1$d kategorii</item>
+    </plurals>
+    <plurals name="finance_chart_categories">
+        <item quantity="one">%1$d kategoria</item>
+        <item quantity="few">%1$d kategorie</item>
+        <item quantity="many">%1$d kategorii</item>
+        <item quantity="other">%1$d kategorii</item>
+    </plurals>
+    <plurals name="finance_chart_operations">
+        <item quantity="one">%1$d operacja</item>
+        <item quantity="few">%1$d operacje</item>
+        <item quantity="many">%1$d operacji</item>
+        <item quantity="other">%1$d operacji</item>
+    </plurals>
+</resources>

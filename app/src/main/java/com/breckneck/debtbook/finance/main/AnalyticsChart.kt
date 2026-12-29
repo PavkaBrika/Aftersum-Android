@@ -1,271 +1,243 @@
 package com.breckneck.debtbook.finance.main
 
-import android.graphics.Paint
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.text
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.app.EntryAction
+import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.AnimatedAmount
+import com.breckneck.debtbook.core.ui.components.MaxFirstTextAutoSize
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
-import com.breckneck.debtbook.finance.categoryGlyph
-import com.breckneck.debtbook.finance.localizedName
-import com.breckneck.debtbook.finance.moneyLabel
+import com.breckneck.debtbook.finance.*
+import com.breckneck.deptbook.domain.model.FinanceCategory
+import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import java.text.NumberFormat
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.math.sqrt
+
+internal class RingSelection {
+    var expanded by mutableStateOf(false)
+    var categoryId by mutableStateOf<Int?>(null)
+}
 
 @Composable
-internal fun AnalyticsChart(totals: FinanceTotals, currency: String, modifier: Modifier = Modifier) {
-    val sectors = remember(totals) { totals.categorySectors().distinguishNeighbours() }
-    if (sectors.isEmpty()) return
+internal fun rememberRingSelection(vararg keys: Any) = rememberSaveable(
+    *keys,
+    saver = androidx.compose.runtime.saveable.listSaver<RingSelection, Any?>(
+        save = { listOf(it.expanded, it.categoryId) },
+        restore = { RingSelection().apply { expanded = it[0] as Boolean; categoryId = it[1] as Int? } },
+    ),
+) { RingSelection() }
+
+@Composable
+internal fun AnalyticsChart(
+    totals: FinanceTotals,
+    currency: String,
+    tracking: FinanceTracking,
+    onCategory: (FinanceCategory) -> Unit,
+    modifier: Modifier = Modifier,
+    selection: RingSelection = rememberRingSelection(totals),
+) {
     val colors = bubbleColors()
-    val formatter = remember(LocalConfiguration.current) {
-        NumberFormat.getPercentInstance().apply { maximumFractionDigits = 1 }
+    val haptic = LocalHapticFeedback.current
+    val locale = regionalDateLocale()
+    val percent = remember(locale) { NumberFormat.getPercentInstance(locale).apply { maximumFractionDigits = 2 } }
+    val overview = remember(totals, colors.muted) { totals.ringLayout(false, colors.muted) }
+    if (overview.slices.isEmpty()) return
+    val operationCount = remember(totals) { totals.categories.sumOf { it.operationCount } }
+    val expanded = overview.grouped && selection.expanded
+    fun changeGroup(show: Boolean, action: EntryAction) {
+        if (show == selection.expanded) return
+        tracking.pressed(action)
+        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        selection.categoryId = null
+        selection.expanded = show
     }
-    val names = sectors.map { it.row.category.localizedName() }
-    val shares = remember(sectors, formatter) {
-        sectors.map {
-            if (it.row.percent.signum() == 0) "<" + formatter.format(.001)
-            else formatter.format(it.row.percent.movePointLeft(2))
+    fun select(row: CategoryTotal, marker: Boolean) {
+        val clear = row.category.id == selection.categoryId
+        tracking.pressed(chartCategoryAction(marker, clear))
+        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        selection.categoryId = if (clear) null else row.category.id
+    }
+    AnimatedContent(
+        targetState = expanded,
+        modifier = modifier,
+        transitionSpec = {
+            (fadeIn(tween(200)) + scaleIn(tween(210), .96f)) togetherWith
+                (fadeOut(tween(125)) + scaleOut(tween(150), .96f))
+        },
+        label = "Small categories",
+    ) { detail ->
+        val layout = if (detail) remember(overview) { totals.ringLayout(true, colors.muted) } else overview
+        val selected = layout.slices.firstOrNull { it.row != null && it.row.category.id == selection.categoryId }?.row
+        val visibleTracking = tracking.forPage(detail == expanded)
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            RingDisk(
+                layout, selected, visibleTracking,
+                onSlice = { row ->
+                    if (row == null) changeGroup(true, EntryAction.EXPAND_CATEGORIES_RING)
+                    else select(row, false)
+                },
+            ) {
+                val expenses = totals.categories.first().category.state == FinanceCategoryState.EXPENSE
+                val amount = selected?.amount ?: if (detail) layout.smallTotal else totals.total
+                val title = selected?.category?.localizedName() ?: if (detail) {
+                    pluralStringResource(R.plurals.finance_chart_categories, layout.small.size, layout.small.size)
+                } else stringResource(if (expenses) R.string.expenses else R.string.revenues)
+                val caption = if (selected == null && !detail) {
+                    pluralStringResource(R.plurals.finance_chart_operations, operationCount, operationCount)
+                } else stringResource(
+                    if (expenses) R.string.finance_chart_expense_share else R.string.finance_chart_income_share,
+                    percent.chartShare(amount, totals.total),
+                )
+                val label = amount.moneyLabel(currency)
+                val style = MaterialTheme.typography.titleLarge.copy(
+                    color = colors.ink, fontSize = 21.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold,
+                )
+                val minWidth = rememberTextMeasurer().measure(label.text, style.copy(fontSize = 8.sp)).size.width
+                val wrap = with(LocalDensity.current) { minWidth.toDp() > 114.dp }
+                val showBadge = detail && selected != null && !wrap && LocalDensity.current.fontScale <= 1.15f
+                if (showBadge) CategoryBadge(selected.category, Modifier.size(28.dp).clearAndSetSemantics {})
+                Text(title, color = colors.ink, style = MaterialTheme.typography.titleSmall, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, autoSize = MaxFirstTextAutoSize(10.sp, 14.sp))
+                if (wrap) {
+                    Text(label.text, style = style.copy(lineHeight = 15.sp), textAlign = TextAlign.Center,
+                        maxLines = 2, autoSize = MaxFirstTextAutoSize(8.sp, 13.sp))
+                } else AnimatedAmount(amount, label, singleLine = true, style = style)
+                Text(caption, color = colors.muted, style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center, maxLines = 1, autoSize = MaxFirstTextAutoSize(9.sp, 12.sp))
+            }
+            if (layout.small.isNotEmpty()) {
+                RingMarkers(
+                    layout, detail, selected, totals.total, percent, currency, visibleTracking,
+                    onGroup = ::changeGroup, onPick = { select(it, true) }, onCategory = onCategory,
+                )
+            }
         }
     }
-    var selectedId by rememberSaveable { mutableIntStateOf(sectors.first().row.category.id) }
-    val index = sectors.indexOfFirst { it.row.category.id == selectedId }.coerceAtLeast(0)
-    val selected = sectors[index].row
+}
+
+private const val InnerRatio = .66f
+
+@Composable
+private fun RingDisk(
+    layout: AnalyticsRingLayout,
+    selected: CategoryTotal?,
+    tracking: FinanceTracking,
+    onSlice: (CategoryTotal?) -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val ink = bubbleColors().ink
+    val background = bubbleColors().background
     val title = stringResource(R.string.finance_category_shares)
     val next = stringResource(R.string.finance_next_sector)
-    val measurer = rememberTextMeasurer()
-    val style = MaterialTheme.typography.labelSmall.copy(
-        fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-    )
-    BoxWithConstraints(
-        modifier.semantics(mergeDescendants = true) {
-            text = AnnotatedString(title)
-            if (sectors.size > 1) customActions = listOf(CustomAccessibilityAction(next) {
-                selectedId = sectors[(index + 1) % sectors.size].row.category.id
-                true
-            })
-        },
+    val slices = layout.slices
+    val group = slices.lastOrNull()?.takeIf { it.row == null }
+    val offset = (group?.sweep ?: 0f) / 2f
+    val current = slices.indexOfFirst { it.row != null && it.row.category.id == selected?.category?.id }
+    val pick by rememberUpdatedState(onSlice)
+    val diameter = if (layout.small.isEmpty()) 256.dp else 222.dp
+    Box(
+        Modifier.size(diameter)
+            .then(tracking.visible(EntryAction.EXPAND_CATEGORIES_RING, group != null))
+            .then(tracking.visible(EntryAction.SELECT_RING_CATEGORY, slices.any { it.row != null && it.row != selected }))
+            .then(tracking.visible(EntryAction.CLEAR_RING_CATEGORY, selected != null))
+            .semantics(mergeDescendants = true) {
+                text = AnnotatedString(title)
+                liveRegion = LiveRegionMode.Polite
+                customActions = listOf(CustomAccessibilityAction(next) {
+                    pick(slices[(current + 1) % slices.size].row)
+                    true
+                })
+            }
+            .pointerInput(slices) {
+                detectTapGestures { tap ->
+                    val p = tap - Offset(size.width / 2f, size.height / 2f)
+                    val radius = minOf(size.width, size.height) / 2f - 9.dp.toPx()
+                    if (p.getDistance() !in (radius * InnerRatio - 5.dp.toPx())..(radius + 5.dp.toPx())) {
+                        return@detectTapGestures
+                    }
+                    val angle = (atan2(p.y, p.x) * 180f / PI.toFloat() + 450f - offset) % 360f
+                    val slice = slices.firstOrNull { angle < it.start + it.sweep } ?: slices.last()
+                    pick(slice.row)
+                }
+            },
         contentAlignment = Alignment.Center,
     ) {
-        val diameter = minOf(232.dp, maxWidth * .68f)
-        val height = diameter + 32.dp
-        val density = LocalDensity.current
-        val radius = with(density) { diameter.toPx() / 2 }
-        val stroke = radius * .4f
-        val labels = remember(sectors, names, shares, measurer, style, density, maxWidth) {
-            with(density) {
-                ringLabels(sectors, names, shares, measurer, style, radius, stroke,
-                    maxWidth.toPx() / 2, height.toPx() / 2, 4.dp.toPx())
+        val focus by androidx.compose.animation.core.animateFloatAsState(
+            if (current >= 0) 1f else 0f, tween(160), label = "Sector focus",
+        )
+        Canvas(Modifier.fillMaxSize()) {
+            val radius = size.minDimension / 2 - 9.dp.toPx()
+            val stroke = radius * (1 - InnerRatio)
+            val mid = radius - stroke / 2
+            val origin = center - Offset(mid, mid)
+            val bounds = Size(mid * 2, mid * 2)
+            slices.forEachIndexed { index, slice ->
+                // Keep the exact angle of narrow slices. A decorative gap must never consume one.
+                val previous = slices[(index + slices.lastIndex) % slices.size]
+                val following = slices[(index + 1) % slices.size]
+                val gap = if (slices.size > 1 && slice.sweep >= 18f) .85f else 0f
+                val left = if (previous.sweep >= 18f) gap else 0f
+                val right = if (following.sweep >= 18f) gap else 0f
+                val color = if (index == current) slice.color else slice.color.copy(alpha = 1f - .22f * focus)
+                drawArc(color, slice.start + offset - 90f + left, slice.sweep - left - right,
+                    false, origin, bounds, style = Stroke(stroke))
             }
-        }
-        Canvas(Modifier.fillMaxWidth().height(height).pointerInput(sectors, labels) {
-            detectTapGestures { tap ->
-                val point = tap - Offset(size.width / 2f, size.height / 2f)
-                val label = labels.firstOrNull { it.anchor != null && point in it.bounds.inflate(6.dp.toPx()) }
-                val sector = when {
-                    label != null -> label.sector
-                    point.getDistance() in (radius - stroke)..radius -> {
-                        val angle = point.clockwiseDegrees()
-                        sectors.firstOrNull { angle < it.start + it.sweep } ?: sectors.last()
-                    }
-                    else -> return@detectTapGestures
+            if (current >= 0) rotate(slices[current].middle + offset) {
+                val y = center.y - radius
+                val arrow = Path().apply {
+                    moveTo(center.x - 5.dp.toPx(), y - 8.dp.toPx())
+                    lineTo(center.x + 5.dp.toPx(), y - 8.dp.toPx())
+                    lineTo(center.x, y)
+                    close()
                 }
-                selectedId = sector.row.category.id
-            }
-        }) {
-            val r = radius - stroke / 2
-            val origin = center - Offset(r, r)
-            val bounds = Size(2 * r, 2 * r)
-            // The underpaint keeps antialiased radial joins opaque without changing sector angles.
-            drawCircle(sectors.first().color, r, style = Stroke(stroke))
-            for (i in 1 until sectors.size) {
-                val sector = sectors[i]
-                drawArc(sector.color, sector.start - 90f, sector.sweep, false, origin, bounds, style = Stroke(stroke))
-            }
-            for (label in labels) {
-                val anchor = label.anchor
-                if (anchor != null) {
-                    val end = center + Offset(
-                        if (anchor.x < 0) label.bounds.right + 3.dp.toPx() else label.bounds.left - 3.dp.toPx(),
-                        label.bounds.center.y,
-                    )
-                    val elbow = center + anchor * 1.05f
-                    val ink = colors.muted.copy(alpha = .72f)
-                    drawLine(ink, center + anchor, elbow, 1.dp.toPx())
-                    drawLine(ink, elbow, end, 1.dp.toPx())
-                    drawCircle(ink, 1.6.dp.toPx(), center + anchor)
-                }
-                val ink = when {
-                    anchor != null -> colors.ink
-                    label.sector.color.luminance() > .18f -> Color.Black
-                    else -> Color.White
-                }
-                val top = center + label.bounds.topCenter
-                drawText(label.name, color = ink, topLeft = top - Offset(label.name.size.width / 2f, 0f))
-                drawText(label.share, color = ink.copy(alpha = .8f),
-                    topLeft = top + Offset(-label.share.size.width / 2f, label.name.size.height.toFloat()))
+                drawPath(arrow, ink)
             }
         }
-        Column(Modifier.width(diameter * .49f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(names[index], color = colors.ink, style = MaterialTheme.typography.titleSmall,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                autoSize = TextAutoSize.StepBased(10.sp, 14.sp))
-            Text(shares[index], color = colors.ink, style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold, maxLines = 1, autoSize = TextAutoSize.StepBased(14.sp, 32.sp))
-            AnimatedAmount(selected.amount, selected.amount.moneyLabel(currency),
-                style = MaterialTheme.typography.titleSmall.copy(color = colors.ink), singleLine = true)
+        val distance = (diameter / 2 - 9.dp) * ((1 + InnerRatio) / 2)
+        val glyphSize = with(LocalDensity.current) { 17.dp.toSp() }
+        for (slice in slices) {
+            if (slice.sweep * PI / 180 * distance.value < 26) continue
+            val angle = (slice.middle + offset - 90) * PI / 180
+            Text(
+                slice.row?.let { categoryGlyph(it.category.image) } ?: "•••",
+                Modifier.absoluteOffset(distance * cos(angle).toFloat(), distance * sin(angle).toFloat())
+                    .clearAndSetSemantics {},
+                fontSize = glyphSize, lineHeight = glyphSize, color = if (slice.row == null) background else ink,
+                fontWeight = FontWeight.Bold,
+            )
         }
-    }
-}
-
-// The first and last sectors are neighbours, too. Keep the saved colours outside this chart.
-internal fun List<CategorySector>.distinguishNeighbours(): List<CategorySector> {
-    if (size < 2) return this
-    val result = mutableListOf<CategorySector>()
-    forEachIndexed { index, sector ->
-        val previous = result.lastOrNull()?.color
-        val next = if (index == lastIndex) result.first().color else null
-        val color = sector.color
-        val darker = color.luminance() > .35f
-        val alternate = lerp(color, if (darker) Color.Black else Color.White, .18f)
-        result += when {
-            color != previous && color != next -> sector
-            alternate != previous && alternate != next -> sector.copy(color = alternate)
-            else -> sector.copy(color = lerp(color, if (darker) Color.Black else Color.White, .36f))
-        }
-    }
-    return result
-}
-
-private data class RingLabel(
-    val sector: CategorySector,
-    val name: TextLayoutResult,
-    val share: TextLayoutResult,
-    val bounds: Rect,
-    val anchor: Offset? = null,
-)
-
-private fun Offset.clockwiseDegrees() = (atan2(y, x) * 180f / PI.toFloat() + 450f) % 360f
-
-// Work in coordinates relative to the ring centre so drawing and hit testing share the same layout.
-private fun ringLabels(
-    sectors: List<CategorySector>,
-    names: List<String>,
-    shares: List<String>,
-    measurer: TextMeasurer,
-    style: TextStyle,
-    radius: Float,
-    stroke: Float,
-    halfWidth: Float,
-    halfHeight: Float,
-    gap: Float,
-): List<RingLabel> {
-    val glyphs by lazy(LazyThreadSafetyMode.NONE) { Paint() }
-    val shareStyle = style.copy(fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium)
-    fun measure(text: String, textStyle: TextStyle, maxWidth: Int = Constraints.Infinity) = measurer.measure(
-        text, textStyle, overflow = TextOverflow.Ellipsis, maxLines = 1, softWrap = false,
-        constraints = Constraints(maxWidth = maxWidth),
-    )
-    fun label(i: Int, center: Offset, anchor: Offset? = null, width: Int = Constraints.Infinity): RingLabel {
-        val title = measure(names[i], style, width)
-        val name = if (title.isLineEllipsized(0)) {
-            val symbol = categoryGlyph(sectors[i].row.category.image)
-            if (glyphs.hasGlyph(symbol)) measure(symbol, style, width) else title
-        } else title
-        val percent = measure(shares[i], shareStyle)
-        val share = if (percent.size.width > width) {
-            measure(shares[i], shareStyle.copy(fontSize = shareStyle.fontSize * (width.toFloat() / percent.size.width)))
-        } else percent
-        val size = Size(maxOf(name.size.width, share.size.width).toFloat(), (name.size.height + share.size.height).toFloat())
-        return RingLabel(sectors[i], name, share, Rect(center - Offset(size.width / 2, size.height / 2), size), anchor)
-    }
-    val labels = mutableListOf<RingLabel>()
-    val outside = mutableListOf<Pair<Int, Offset>>()
-    val lineHeight = label(0, Offset.Zero).bounds.height
-    sectors.forEachIndexed { i, sector ->
-        val angle = (sector.start + sector.sweep / 2 - 90) * PI / 180
-        val unit = Offset(cos(angle).toFloat(), sin(angle).toFloat())
-        val layout = label(i, unit * (radius - stroke / 2))
-        val padded = layout.bounds.inflate(gap / 2)
-        val nearest = Offset(0f.coerceIn(padded.left, padded.right), 0f.coerceIn(padded.top, padded.bottom))
-        val fits = nearest.getDistance() >= radius - stroke &&
-            listOf(padded.topLeft, padded.topRight, padded.bottomLeft, padded.bottomRight).all {
-                it.getDistance() <= radius && (it.clockwiseDegrees() - sector.start + 360) % 360 <= sector.sweep
-            }
-        if (fits) labels += layout
-        else outside += i to unit * radius
-    }
-    for ((left, group) in outside.groupBy { it.second.x < 0 }) {
-        val spacing = lineHeight + gap
-        val capacity = ((2 * halfHeight + gap) / spacing).toInt()
-        val side = group.take(capacity).sortedBy { it.second.y }
-        val ys = labelPositions(side.map { it.second.y }, halfHeight - lineHeight / 2, spacing)
-        side.forEachIndexed { n, (i, anchor) ->
-            val y = ys[n]
-            val edgeY = (abs(y) - lineHeight / 2).coerceAtLeast(0f)
-            val edgeX = sqrt((radius * radius - edgeY * edgeY).coerceAtLeast(0f))
-            val inner = maxOf(abs(anchor.x), edgeX) + 2.5f * gap
-            val width = (halfWidth - inner).toInt()
-            if (width < 4 * gap) return@forEachIndexed
-            val callout = label(i, Offset.Zero, anchor, width)
-            val x = (inner + callout.bounds.width / 2f) * if (left) -1 else 1
-            labels += callout.copy(bounds = callout.bounds.translate(Offset(x, y)))
-        }
-    }
-    return labels
-}
-
-internal fun labelPositions(anchors: List<Float>, limit: Float, spacing: Float): List<Float> {
-    var previous = -limit - spacing
-    return anchors.mapIndexed { i, anchor ->
-        val last = limit - (anchors.lastIndex - i) * spacing
-        anchor.coerceAtLeast(previous + spacing).coerceAtMost(last).also { previous = it }
+        Column(Modifier.fillMaxWidth(.52f), horizontalAlignment = Alignment.CenterHorizontally, content = content)
     }
 }

@@ -251,11 +251,15 @@ internal fun NavGraphBuilder.financeDestinations(
 
     destination<FinanceAnalytics>(nav) {
         val vm = hiltViewModel<FinanceAnalyticsViewModel>(entry)
-        val summary by vm.summary.collectAsState()
+        val report by vm.report.collectAsState()
+        val active = LocalRouteActive.current && isResumed() && activity.canAccessApp()
         RefreshOnStart(vm::refresh)
-        FinanceAnalyticsScreen(summary, insets(), ::back, vm::refresh, vm::step, vm::select) {
-            openFromUser(FinanceHistory(it.id, it.name, it.state.name, summary.currency,
-                summary.period.day, summary.period.interval.name, summary.period.endDay), activity)
+        FinanceAnalyticsScreen(
+            report.summary, insets(), ::back, vm::refresh, vm::step, vm::select,
+            report.weeks, activity.entryAnalytics, active,
+        ) { category, period ->
+            openFromUser(FinanceHistory(category.id, category.name, category.state.name, report.summary.currency,
+                period.day, period.interval.name, period.endDay), activity)
         }
     }
 

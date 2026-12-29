@@ -1,0 +1,22 @@
+<resources>
+    <string name="finance_chart_weekly">Haftalara göre</string>
+    <string name="finance_chart_ring">Kategorilere göre halka grafik</string>
+    <string name="finance_chart_small">Küçük kategoriler</string>
+    <string name="finance_chart_all">Tüm kategoriler</string>
+    <string name="finance_chart_collapse">Grubu daralt</string>
+    <string name="finance_chart_all_period">Tüm dönem</string>
+    <string name="finance_chart_expense_share">Giderlerin %1$s kadarı</string>
+    <string name="finance_chart_income_share">Gelirlerin %1$s kadarı</string>
+    <plurals name="finance_chart_more">
+        <item quantity="one">%1$d kategori daha</item>
+        <item quantity="other">%1$d kategori daha</item>
+    </plurals>
+    <plurals name="finance_chart_categories">
+        <item quantity="one">%1$d kategori</item>
+        <item quantity="other">%1$d kategori</item>
+    </plurals>
+    <plurals name="finance_chart_operations">
+        <item quantity="one">%1$d işlem</item>
+        <item quantity="other">%1$d işlem</item>
+    </plurals>
+</resources>

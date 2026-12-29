@@ -1,10 +1,33 @@
 package com.breckneck.debtbook.app
 
 import com.breckneck.debtbook.finance.main.FinanceDialState
+import com.breckneck.debtbook.finance.main.chartCategoryAction
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class EntryAnalyticsTest {
+    @Test fun chartImpressionsDistinguishTheControlWithoutIdentifyingTheDataPoint() {
+        val screen = EntryScreen.FINANCE_ANALYTICS
+        val actions = EntryAction.entries.filter { it.screen == screen }
+        assertEquals(actions.size, actions.distinctBy { it.impressionKey }.size)
+        val events = mutableListOf<Pair<String, Map<String, String>>>()
+        val analytics = EntryAnalytics(true) { name, params -> events += name to params }
+        for (marker in listOf(false, true)) {
+            for (selected in listOf(false, true)) {
+                val action = chartCategoryAction(marker, selected)
+                analytics.actionShown(action)
+                analytics.actionPressed(action)
+                val expected = mapOf(
+                    "screen" to "finance_analytics",
+                    "action" to if (selected) "clear_category" else "select_category",
+                    "placement" to if (marker) "marker" else "ring",
+                )
+                assertEquals(listOf("action_shown" to expected, "action_pressed" to expected), events)
+                events.clear()
+            }
+        }
+    }
+
     @Test fun pinningCountsAnAcceptedTapOnlyOnceAndWaitsForSystemConfirmation() {
         val events = mutableListOf<Pair<String, Map<String, String>>>()
         val analytics = EntryAnalytics(true) { name, params -> events += name to params }

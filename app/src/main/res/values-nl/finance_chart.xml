@@ -1,0 +1,22 @@
+<resources>
+    <string name="finance_chart_weekly">Per week</string>
+    <string name="finance_chart_ring">Ringdiagram per categorie</string>
+    <string name="finance_chart_small">Kleine categorieën</string>
+    <string name="finance_chart_all">Alle categorieën</string>
+    <string name="finance_chart_collapse">Groep inklappen</string>
+    <string name="finance_chart_all_period">Hele periode</string>
+    <string name="finance_chart_expense_share">%1$s van de uitgaven</string>
+    <string name="finance_chart_income_share">%1$s van de inkomsten</string>
+    <plurals name="finance_chart_more">
+        <item quantity="one">Nog %1$d categorie</item>
+        <item quantity="other">Nog %1$d categorieën</item>
+    </plurals>
+    <plurals name="finance_chart_categories">
+        <item quantity="one">%1$d categorie</item>
+        <item quantity="other">%1$d categorieën</item>
+    </plurals>
+    <plurals name="finance_chart_operations">
+        <item quantity="one">%1$d transactie</item>
+        <item quantity="other">%1$d transacties</item>
+    </plurals>
+</resources>

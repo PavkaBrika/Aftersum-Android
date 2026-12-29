@@ -1316,6 +1316,121 @@ class FinanceFlowTest {
         compose.onNodeWithContentDescription(str(R.string.finance_current_period)).assertDoesNotExist()
     }
 
+    @Test fun chartModesKeepTabsAndOpenWeekHistory() {
+        // Match the December sample in finance-analytics/03, including the 0.01% parking charge.
+        fun record(name: String, glyph: String, color: String, vararg payments: Pair<Int, Int>, income: Boolean = false): Int {
+            val type = if (income) FinanceCategoryStateData.INCOME else FinanceCategoryStateData.EXPENSE
+            val id = dao.insertFinanceCategory(FinanceCategoryData(0, name, type, color, glyph.codePointAt(0))).toInt()
+            for ((date, amount) in payments) {
+                val day = "2026-12-" + date.toString().padStart(2, '0')
+                dao.insertFinance(FinanceData(0, amount.toBigDecimal(), requireNotNull(LedgerDate.localDate(day)),
+                    null, id, "RUB", day))
+            }
+            return id
+        }
+        record("Жильё", "🏠", "#FFBF80", 3 to 31000, 19 to 4000)
+        record("Продукты", "🛒", "#BADA93", 2 to 5300, 8 to 4200, 14 to 7200, 22 to 4900, 29 to 2400)
+        record("Транспорт", "🚌", "#8EC9FC", 1 to 1350, 11 to 2450, 17 to 3900, 25 to 2350, 29 to 1950)
+        record("Кафе", "🍽️", "#F89EB5", 5 to 1260, 9 to 2150, 16 to 1640, 23 to 1810, 28 to 1140)
+        record("Досуг", "🎬", "#CEB0F8", 6 to 1650, 13 to 2350, 27 to 2000)
+        record("Здоровье", "💊", "#7ED4C2", 4 to 2700)
+        record("Одежда", "👕", "#7DC5F6", 15 to 1850)
+        record("Спорт", "🏋️", "#93D690", 26 to 1600)
+        record("Питомцы", "🐾", "#EAB189", 8 to 1400)
+        record("Подарки", "🎁", "#F99FBA", 19 to 1200)
+        record("Связь", "📱", "#FFCE61", 1 to 1100)
+        record("Такси", "🚕", "#FFD268", 12 to 900)
+        record("Обучение", "🎓", "#A7B7FF", 23 to 820)
+        record("Дом", "🪴", "#B5DC83", 5 to 750)
+        record("Кофе", "☕", "#DAB18D", 16 to 600)
+        record("Игры", "🎮", "#AD9DF9", 27 to 500)
+        record("Красота", "💅", "#EF9CDA", 9 to 450)
+        record("Подписки", "🎧", "#A6AFFD", 20 to 350)
+        record("Книги", "📚", "#F59180", 2 to 250)
+        record("Цветы", "🌷", "#ACD68E", 13 to 190)
+        record("Доставка", "📦", "#F5BA73", 24 to 140)
+        record("Прачечная", "🧺", "#85D6CC", 6 to 90)
+        record("Канцтовары", "✏️", "#FF938D", 17 to 60)
+        record("Почта", "✉️", "#ECCA79", 28 to 40)
+        val parking = record("Парковка", "🅿️", "#67BDF9", 10 to 10)
+        record("Зарплата", "💼", "#BADA93", 4 to 36000, 17 to 26500, 21 to 20000, income = true)
+        record("Подработка", "💻", "#8EC9FC", 11 to 10000, 29 to 7000, income = true)
+        record("Инвестиции", "📈", "#CEB0F8", 23 to 10300, income = true)
+        record("Подарки", "🎁", "#F89EB5", 27 to 7700, income = true)
+        record("Кешбэк", "💳", "#FFBF80", 24 to 2400, income = true)
+        record("Проценты", "🏦", "#7ED4C2", 28 to 100, income = true)
+
+        act(R.string.debts)
+        act(R.string.finances)
+        act(LedgerDate.display(LedgerDate.today()))
+        act(R.string.month)
+        act(R.string.finance_period_month_day)
+        chooseCalendarDay("2026-12-03")
+        act(R.string.finance_apply_period)
+        direction(R.string.expenses)
+        act(R.string.finance_analytics)
+        compose.awaitRoute("FinanceAnalytics")
+        val group = node(hasTestTag("financeSmallGroup"))
+        val marker = hasTestTag("financeMarker-$parking")
+        fun tabs() = listOf(R.string.expenses, R.string.revenues).map {
+            compose.onNode(hasText(str(it)) and isSelectable()).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        }
+        val initial = tabs()
+        fun switchMode(label: Int) {
+            val button = node(hasContentDescription(str(label)))
+            compose.mainClock.autoAdvance = false
+            try {
+                button.performClick()
+                compose.mainClock.advanceTimeBy(96)
+                assertEquals(initial, tabs())
+            } finally {
+                compose.mainClock.autoAdvance = true
+            }
+            compose.waitForIdle()
+            assertEquals(initial, tabs())
+        }
+        fun shot(label: String) {
+            compose.waitForIdle()
+            instrumentation.uiAutomation.waitForIdle(400, 4000)
+            capture("chart-$label")
+        }
+
+        compose.onNode(marker).assertDoesNotExist()
+        shot("ring")
+        group.performClick()
+        node(marker).performScrollTo().performClick()
+        node(marker).assertIsSelected()
+        node(hasTestTag("financeGroupHistory")).scrollIntoViewIfNeeded()
+        shot("parking")
+
+        summaryList().performScrollToIndex(0)
+        switchMode(R.string.finance_chart_weekly)
+        val first = FinancePeriod(FinanceInterval.DATE_RANGE, "2026-12-01", "2026-12-06")
+        val week = hasTestTag("financeWeek-${first.day}")
+        node(week).assertIsNotSelected().assertIsDisplayed()
+        shot("weekly")
+        node(week).performClick()
+        node(week).assertIsSelected()
+        val housing = hasText("Жильё") and hasText(31000.toBigDecimal().financeMoney("RUB")) and hasClickAction()
+        summaryList().performScrollToNode(housing)
+        node(housing).performClick()
+        compose.awaitRoute("FinanceHistory")
+        node(hasText(first.label(context.regionalDateLocale())) and hasClickAction()).assertIsDisplayed()
+        total("31000")
+        node(hasTestTag("dayTotal-2026-12-03")).assertIsDisplayed()
+        compose.onNodeWithTag("dayTotal-2026-12-19").assertDoesNotExist()
+        back()
+        compose.awaitRoute("FinanceAnalytics")
+        summaryList().performScrollToIndex(0)
+        node(week).assertIsSelected()
+        node(hasTestTag("financeWeekReset")).assertIsDisplayed()
+        switchMode(R.string.finance_chart_ring)
+        node(marker).performScrollTo().assertIsSelected()
+        group.performScrollTo().performClick()
+        compose.onNode(marker).assertDoesNotExist()
+        assertEquals(initial, tabs())
+    }
+
     @Test fun octoberReportEditsStaySeparateFromNovemberFeed() {
         fun category(name: String, color: String, emoji: Int) = dao.insertFinanceCategory(
             FinanceCategoryData(0, name, FinanceCategoryStateData.EXPENSE, color, emoji)).toInt()

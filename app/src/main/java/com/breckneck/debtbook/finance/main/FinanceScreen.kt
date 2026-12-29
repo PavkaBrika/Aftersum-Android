@@ -490,6 +490,7 @@ internal fun FinanceCategoryRow(
     compact: Boolean,
     status: String? = null,
     stackAmount: Boolean = false,
+    shareNumber: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = bubbleColors()
@@ -513,7 +514,7 @@ internal fun FinanceCategoryRow(
         Text(row.category.localizedName(), fontWeight = FontWeight.Medium)
         if (stackAmount) amount()
         val locale = regionalDateLocale()
-        val percent = remember(locale, row.percent) { java.text.NumberFormat.getInstance(locale).format(row.percent) }
+        val percent = shareNumber ?: remember(locale, row.percent) { java.text.NumberFormat.getInstance(locale).format(row.percent) }
         val share = stringResource(R.string.finance_share_of_total, percent)
         Text(
             if (status == null) share else "$share · $status",

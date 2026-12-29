@@ -1,0 +1,25 @@
+<resources>
+    <string name="finance_chart_weekly">Par semaine</string>
+    <string name="finance_chart_ring">Diagramme en anneau par catégorie</string>
+    <string name="finance_chart_small">Petites catégories</string>
+    <string name="finance_chart_all">Toutes les catégories</string>
+    <string name="finance_chart_collapse">Réduire le groupe</string>
+    <string name="finance_chart_all_period">Toute la période</string>
+    <string name="finance_chart_expense_share">%1$s des dépenses</string>
+    <string name="finance_chart_income_share">%1$s des revenus</string>
+    <plurals name="finance_chart_more">
+        <item quantity="one">%1$d autre catégorie</item>
+        <item quantity="many">%1$d d’autres catégories</item>
+        <item quantity="other">%1$d autres catégories</item>
+    </plurals>
+    <plurals name="finance_chart_categories">
+        <item quantity="one">%1$d catégorie</item>
+        <item quantity="many">%1$d de catégories</item>
+        <item quantity="other">%1$d catégories</item>
+    </plurals>
+    <plurals name="finance_chart_operations">
+        <item quantity="one">%1$d opération</item>
+        <item quantity="many">%1$d d’opérations</item>
+        <item quantity="other">%1$d opérations</item>
+    </plurals>
+</resources>

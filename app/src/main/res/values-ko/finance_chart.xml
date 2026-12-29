@@ -1,0 +1,19 @@
+<resources>
+    <string name="finance_chart_weekly">주별</string>
+    <string name="finance_chart_ring">카테고리별 도넛 차트</string>
+    <string name="finance_chart_small">비중이 작은 카테고리</string>
+    <string name="finance_chart_all">전체 카테고리</string>
+    <string name="finance_chart_collapse">그룹 접기</string>
+    <string name="finance_chart_all_period">전체 기간</string>
+    <string name="finance_chart_expense_share">지출의 %1$s</string>
+    <string name="finance_chart_income_share">수입의 %1$s</string>
+    <plurals name="finance_chart_more">
+        <item quantity="other">카테고리 %1$d개 더 보기</item>
+    </plurals>
+    <plurals name="finance_chart_categories">
+        <item quantity="other">카테고리 %1$d개</item>
+    </plurals>
+    <plurals name="finance_chart_operations">
+        <item quantity="other">거래 %1$d건</item>
+    </plurals>
+</resources>

@@ -1,0 +1,22 @@
+<resources>
+    <string name="finance_chart_weekly">Апталар бойынша</string>
+    <string name="finance_chart_ring">Санаттар бойынша сақиналы диаграмма</string>
+    <string name="finance_chart_small">Үлесі аз санаттар</string>
+    <string name="finance_chart_all">Барлық санаттар</string>
+    <string name="finance_chart_collapse">Топты жию</string>
+    <string name="finance_chart_all_period">Бүкіл кезең</string>
+    <string name="finance_chart_expense_share">Шығыс үлесі %1$s</string>
+    <string name="finance_chart_income_share">Кіріс үлесі %1$s</string>
+    <plurals name="finance_chart_more">
+        <item quantity="one">Тағы %1$d санат</item>
+        <item quantity="other">Тағы %1$d санат</item>
+    </plurals>
+    <plurals name="finance_chart_categories">
+        <item quantity="one">%1$d санат</item>
+        <item quantity="other">%1$d санат</item>
+    </plurals>
+    <plurals name="finance_chart_operations">
+        <item quantity="one">%1$d операция</item>
+        <item quantity="other">%1$d операция</item>
+    </plurals>
+</resources>

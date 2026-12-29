@@ -1,0 +1,22 @@
+<resources>
+    <string name="finance_chart_weekly">By week</string>
+    <string name="finance_chart_ring">Donut chart by category</string>
+    <string name="finance_chart_small">Small categories</string>
+    <string name="finance_chart_all">All categories</string>
+    <string name="finance_chart_collapse">Collapse group</string>
+    <string name="finance_chart_all_period">Full period</string>
+    <string name="finance_chart_expense_share">%1$s of expenses</string>
+    <string name="finance_chart_income_share">%1$s of income</string>
+    <plurals name="finance_chart_more">
+        <item quantity="one">%1$d more category</item>
+        <item quantity="other">%1$d more categories</item>
+    </plurals>
+    <plurals name="finance_chart_categories">
+        <item quantity="one">%1$d category</item>
+        <item quantity="other">%1$d categories</item>
+    </plurals>
+    <plurals name="finance_chart_operations">
+        <item quantity="one">%1$d transaction</item>
+        <item quantity="other">%1$d transactions</item>
+    </plurals>
+</resources>

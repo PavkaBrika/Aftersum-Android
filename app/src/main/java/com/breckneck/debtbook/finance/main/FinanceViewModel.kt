@@ -36,7 +36,12 @@ internal const val LAST_FINANCE_ENTRY_DIRECTION = "last_finance_entry_direction"
 internal const val FINANCE_FEED_INTERVAL = "finance_feed_interval"
 private const val FINANCE_RESULT_VERSION = "finance_result_version"
 
-internal data class CategoryTotal(val category: FinanceCategory, val amount: BigDecimal, val percent: BigDecimal = BigDecimal.ZERO)
+internal data class CategoryTotal(
+    val category: FinanceCategory,
+    val amount: BigDecimal,
+    val percent: BigDecimal = BigDecimal.ZERO,
+    val operationCount: Int = 0,
+)
 
 internal data class FinanceTotals(
     val categories: List<CategoryTotal> = emptyList(),
@@ -149,7 +154,7 @@ internal fun summarizeFinances(
             rows += FinanceRow(entry, group.financeCategory, day)
             amount += entry.sum
         }
-        if (before == rows.size) null else CategoryTotal(group.financeCategory, amount)
+        if (before == rows.size) null else CategoryTotal(group.financeCategory, amount, operationCount = rows.size - before)
     }.groupBy { it.category.state }
     val totals = FinanceCategoryState.entries.associateWith { direction ->
         summarizeCategoryAmounts(byDirection[direction].orEmpty(), decimals = 1)

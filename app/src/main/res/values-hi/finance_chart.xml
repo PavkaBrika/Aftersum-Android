@@ -1,0 +1,22 @@
+<resources>
+    <string name="finance_chart_weekly">हफ़्ते के हिसाब से</string>
+    <string name="finance_chart_ring">श्रेणी के हिसाब से डोनट चार्ट</string>
+    <string name="finance_chart_small">कम हिस्से वाली श्रेणियाँ</string>
+    <string name="finance_chart_all">सभी श्रेणियाँ</string>
+    <string name="finance_chart_collapse">समूह समेटें</string>
+    <string name="finance_chart_all_period">पूरी अवधि</string>
+    <string name="finance_chart_expense_share">खर्च का %1$s</string>
+    <string name="finance_chart_income_share">आय का %1$s</string>
+    <plurals name="finance_chart_more">
+        <item quantity="one">%1$d और श्रेणी</item>
+        <item quantity="other">%1$d और श्रेणियाँ</item>
+    </plurals>
+    <plurals name="finance_chart_categories">
+        <item quantity="one">%1$d श्रेणी</item>
+        <item quantity="other">%1$d श्रेणियाँ</item>
+    </plurals>
+    <plurals name="finance_chart_operations">
+        <item quantity="one">%1$d लेन-देन</item>
+        <item quantity="other">%1$d लेन-देन</item>
+    </plurals>
+</resources>

@@ -29,6 +29,11 @@ internal class FinanceTracking(
 ) {
     fun pressed(action: EntryAction) = analytics.actionPressed(action)
 
+    // Ignore impressions on prefetched pages and outgoing charts. Keep the same visit on return.
+    @Composable
+    fun forPage(visible: Boolean): FinanceTracking =
+        if (visible || !active) this else remember(this) { FinanceTracking(analytics, screen, false, shown) }
+
     @Composable
     fun visible(action: EntryAction? = null, enabled: Boolean = true): Modifier = observe(action, enabled, shown)
 
@@ -46,8 +51,8 @@ internal class FinanceTracking(
                 shown.add(screen.eventValue)
                 analytics.screenShown(screen)
             }
-            if (action != null && action.eventValue !in actions) {
-                actions.add(action.eventValue)
+            if (action != null && action.impressionKey !in actions) {
+                actions.add(action.impressionKey)
                 analytics.actionShown(action)
             }
         }
