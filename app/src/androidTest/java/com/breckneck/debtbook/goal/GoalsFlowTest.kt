@@ -18,6 +18,8 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
@@ -72,6 +74,7 @@ import com.breckneck.debtbook.testing.resetFirstRun
 import com.breckneck.debtbook.testing.startFirstEntry
 import entity.GoalDepositData
 import entity.GoalData
+import java.util.Calendar
 import java.util.Date
 import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
@@ -199,6 +202,7 @@ class GoalsFlowTest {
             assertDisplayedAmount("3700")
             scrollToGoalContent(R.string.already_saved_sum).assertIsDisplayed()
             node(R.string.goal_withdrawal).assertDoesNotExist()
+            scrollToGoalContent(R.string.finance_today).assertIsDisplayed()
             capture("deposit-after")
             ordinaryBack("Goals")
             awaitGoal("300".toBigDecimal().formatGoalMoney("RUB"))
@@ -336,6 +340,74 @@ class GoalsFlowTest {
         compose.awaitRoute("Goals")
         awaitText(R.string.first_entry_goal_title)
         assertTrue(dao.getAllGoals().none { it.name == finalName })
+    }
+
+    @Test fun singleMovementDaysHaveTheirOwnHeadingsBesideMultipleMovements() {
+        val calendar = Calendar.getInstance()
+        val today = calendar.time
+        calendar.add(Calendar.DATE, -1)
+        val yesterday = calendar.time
+        calendar.add(Calendar.DATE, -1)
+        val opening = calendar.time
+        val id = dao.insertGoal(GoalData(
+            0, initialName, 1000.toBigDecimal(), 700.toBigDecimal(), "USD", null, opening, null,
+            openingAdjustment = 0.toBigDecimal(),
+        )).toInt()
+        listOf(400 to opening, 100 to yesterday, -50 to today, 250 to today).forEachIndexed { index, (amount, date) ->
+            dao.insertGoalDeposit(GoalDepositData(0, amount.toBigDecimal(), date, id, isInitial = index == 0))
+        }
+        launchGoalsFromLauncher()
+        openGoal(initialName)
+        awaitGoalContent(R.string.finance_today)
+        scrollToGoalContent(R.string.finance_yesterday).assertIsDisplayed()
+        val amount = 100.toBigDecimal().formatGoalMoney("USD", showPlus = true)
+        val row = scrollToGoalContent(amount).fetchSemanticsNode().config
+        val fullDate = LedgerDate.display(LedgerDate.fromDate(yesterday), context.regionalDateLocale())
+        assertEquals(fullDate, row[SemanticsProperties.StateDescription])
+        assertTrue(row[SemanticsProperties.Text].none { it.text == fullDate })
+        scrollToGoalContent(R.string.already_saved_sum).assertIsDisplayed()
+        capture("history-days")
+    }
+
+    @Test fun sameDayHistoryHasOneHeadingAndSeparateDatedActions() {
+        val name = "Kyoto"
+        require(dao.getAllGoals().none { it.name == name })
+        val day = LedgerDate.today()
+        val date = requireNotNull(LedgerDate.localDate(day))
+        val id = dao.insertGoal(GoalData(
+            0, name, 1000.toBigDecimal(), 600.toBigDecimal(), "USD", null, date, null,
+            openingAdjustment = 0.toBigDecimal(),
+        )).toInt()
+        val goal = dao.getAllGoals().single { it.id == id }
+        try {
+            listOf(400, -50, 250).forEachIndexed { index, amount ->
+                dao.insertGoalDeposit(GoalDepositData(0, amount.toBigDecimal(), date, id, isInitial = index == 0))
+            }
+            launchGoalsFromLauncher()
+            openGoal(name)
+            awaitGoalContent(R.string.already_saved_sum)
+            capture("history-day")
+            compose.onAllNodesWithText(context.getString(R.string.finance_today)).assertCountEquals(1)
+            val fullDate = LedgerDate.display(day, context.regionalDateLocale())
+            for ((amount, action) in listOf(
+                250 to R.string.goal_delete_deposit,
+                -50 to R.string.goal_delete_withdrawal,
+                400 to R.string.goal_delete_initial,
+            )) {
+                val text = amount.toBigDecimal().formatGoalMoney("USD", showPlus = true)
+                val row = scrollToGoalContent(text).assertHeightIsAtLeast(56.dp)
+                val semantics = row.fetchSemanticsNode().config
+                assertEquals(fullDate, semantics[SemanticsProperties.StateDescription])
+                assertTrue(semantics[SemanticsProperties.Text].none { it.text == fullDate })
+                row.performClick()
+                awaitText(action)
+                click(R.string.cancel)
+                compose.waitUntil(8000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
+            }
+            assertBalance(name, "600", 3)
+        } finally {
+            dao.deleteGoal(goal)
+        }
     }
 
     @Test fun longSignedHistoryAmountsStayOnOneLineAfterWithdrawalAndReopening() {
