@@ -72,6 +72,7 @@ internal fun BubbleTopBar(
     titleContent: (@Composable (Dp) -> Unit)? = null,
     subtitle: String? = null,
     confirmation: String? = null,
+    singleLineTitle: Boolean = false,
     action: @Composable (Dp) -> Unit = { Spacer(Modifier.size(it)) },
 ) {
     val colors = bubbleColors()
@@ -146,8 +147,9 @@ internal fun BubbleTopBar(
                         title,
                         color = colors.ink,
                         style = titleStyle,
-                        maxLines = 2,
+                        maxLines = if (singleLineTitle) 1 else 2,
                         overflow = TextOverflow.Ellipsis,
+                        autoSize = if (singleLineTitle) MaxFirstTextAutoSize(12.sp, titleStyle.fontSize) else null,
                     )
                 }
             }
