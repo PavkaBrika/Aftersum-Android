@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -29,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -43,6 +45,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.MoneyRegion
 import com.breckneck.debtbook.common.dayHeading
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.AdScreen
@@ -199,6 +202,7 @@ private fun GoalDetailsContent(
             AdScreen.Goal, padding,
             eligible = !state.isLoading && !state.loadFailed && after != null,
         )
+        val widths = rememberHistoryWidths(state.history)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = padding,
@@ -268,7 +272,7 @@ private fun GoalDetailsContent(
                     items(size, key = { state.history[offset + it].id ?: "openingAdjustment" }) { index ->
                         val gap = if (day == null && offset != start && index == 0) 8.dp else 0.dp
                         BubbleGroupedRow(index, size, Modifier.animateItem().padding(top = gap)) {
-                            GoalHistoryRow(state.history[offset + index], onDeleteDeposit)
+                            GoalHistoryRow(state.history[offset + index], widths, onDeleteDeposit)
                         }
                     }
                 }
@@ -293,39 +297,82 @@ internal inline fun List<GoalMovement>.forEachHistoryGroup(
     }
 }
 
+private val historyIconSize = 36.dp
+private val historyChevronSize = 18.dp
+private val historySpacing = 10.dp
+
+// Share the decision across lazy items, including days outside the viewport.
+internal class GoalHistoryWidths(
+    private val history: List<GoalMovement>,
+    private val textWidth: (GoalMovement) -> Int,
+) {
+    private val iconsByWidth = mutableMapOf<Int, Boolean>()
+
+    enum class Layout { WITH_ICONS, INLINE, STACKED }
+
+    fun layout(row: GoalMovement, available: Int, iconSpace: Int): Layout {
+        val withIcon = available - iconSpace
+        val showIcons = iconsByWidth.getOrPut(withIcon) {
+            history.all { textWidth(it) <= withIcon }
+        }
+        return when {
+            showIcons -> Layout.WITH_ICONS
+            textWidth(row) <= available -> Layout.INLINE
+            else -> Layout.STACKED
+        }
+    }
+}
+
+@Composable
+private fun rememberHistoryWidths(history: List<GoalMovement>): GoalHistoryWidths {
+    val measurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+    val amountStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
+    val labels = GoalMovementType.entries.map { stringResource(it.label) }
+    return remember(history, labels, measurer, labelStyle, amountStyle, MoneyRegion.locale) {
+        val labelWidths = labels.map { measurer.measure(it, labelStyle).size.width }
+        GoalHistoryWidths(history) { row ->
+            labelWidths[row.type.ordinal] + measurer.measure(row.amount, amountStyle).size.width
+        }
+    }
+}
+
 @Composable
 private fun GoalHistoryRow(
     row: GoalMovement,
+    widths: GoalHistoryWidths,
     onDeleteDeposit: (GoalMovement) -> Unit,
 ) {
     val colors = bubbleColors()
     val date = row.date?.let { regionalDate(it) }
     val amount = row.amount
-    val amountStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
+            .heightIn(min = 56.dp)
             .semantics { if (date != null) stateDescription = date }
             .clickable(role = Role.Button, onClickLabel = stringResource(row.type.deleteLabel)) {
                 onDeleteDeposit(row)
             }
             .padding(horizontal = 14.dp, vertical = 10.dp),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        val stackAmount = LocalDensity.current.fontScale >= 1.3f ||
-            rememberTextMeasurer().measure(amount, amountStyle).size.width > constraints.maxWidth * 0.4f
+        val layout = with(LocalDensity.current) {
+            val gap = historySpacing.roundToPx()
+            widths.layout(
+                row,
+                available = constraints.maxWidth - historyChevronSize.roundToPx() - 2 * gap,
+                iconSpace = historyIconSize.roundToPx() + gap,
+            )
+        }
+        val stackAmount = layout == GoalHistoryWidths.Layout.STACKED
         Column {
             BubbleListRow(
-                leading = {
-                    val (icon, background, tint) = when (row.type) {
-                        GoalMovementType.OPENING_ADJUSTMENT -> Triple(Icons.Outlined.Tune, colors.background, colors.muted)
-                        GoalMovementType.WITHDRAWAL -> Triple(Icons.AutoMirrored.Outlined.CallMade, colors.outgoingContainer, colors.outgoingOnPaper)
-                        else -> Triple(Icons.AutoMirrored.Outlined.CallReceived, colors.mint, colors.onMint)
-                    }
-                    Icon(icon, null, Modifier.size(36.dp).background(background, CircleShape).padding(10.dp), tint = tint)
-                },
+                spacing = historySpacing,
+                leading = { if (layout == GoalHistoryWidths.Layout.WITH_ICONS) GoalMovementIcon(row.type) },
                 trailing = {
                     if (!stackAmount) GoalMovementAmount(row, amount)
-                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp), tint = colors.muted)
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(historyChevronSize), tint = colors.muted)
                 },
             ) {
                 Text(
@@ -337,6 +384,17 @@ private fun GoalHistoryRow(
             if (stackAmount) GoalMovementAmount(row, amount, Modifier.fillMaxWidth())
         }
     }
+}
+
+@Composable
+private fun GoalMovementIcon(type: GoalMovementType) {
+    val colors = bubbleColors()
+    val (icon, background, tint) = when (type) {
+        GoalMovementType.OPENING_ADJUSTMENT -> Triple(Icons.Outlined.Tune, colors.background, colors.muted)
+        GoalMovementType.WITHDRAWAL -> Triple(Icons.AutoMirrored.Outlined.CallMade, colors.outgoingContainer, colors.outgoingOnPaper)
+        else -> Triple(Icons.AutoMirrored.Outlined.CallReceived, colors.mint, colors.onMint)
+    }
+    Icon(icon, null, Modifier.size(historyIconSize).background(background, CircleShape).padding(10.dp), tint = tint)
 }
 
 @Composable
