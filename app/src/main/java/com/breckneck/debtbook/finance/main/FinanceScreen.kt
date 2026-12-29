@@ -489,23 +489,29 @@ internal fun FinanceCategoryRow(
     currency: String,
     compact: Boolean,
     status: String? = null,
+    stackAmount: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = bubbleColors()
+    val amount: @Composable () -> Unit = {
+        Text(
+            row.amount.financeMoney(currency),
+            if (stackAmount) Modifier else Modifier.widthIn(max = 144.dp),
+            maxLines = if (stackAmount) 1 else Int.MAX_VALUE, autoSize = MaxFirstTextAutoSize(8.sp, 14.sp),
+            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+        )
+    }
     val click = if (onClick == null) Modifier else Modifier.clickable(onClick = onClick)
     BubbleListRow(
         click.padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 12.dp),
         leading = { CategoryBadge(row.category) },
         trailing = {
-            Text(
-                row.amount.financeMoney(currency),
-                Modifier.widthIn(max = 144.dp), autoSize = MaxFirstTextAutoSize(10.sp, 14.sp),
-                style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
-            )
+            if (!stackAmount) amount()
             if (onClick != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = colors.muted)
         },
     ) {
         Text(row.category.localizedName(), fontWeight = FontWeight.Medium)
+        if (stackAmount) amount()
         val locale = regionalDateLocale()
         val percent = remember(locale, row.percent) { java.text.NumberFormat.getInstance(locale).format(row.percent) }
         val share = stringResource(R.string.finance_share_of_total, percent)

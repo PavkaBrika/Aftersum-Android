@@ -83,6 +83,7 @@ internal fun BubbleBalanceCard(
     onCurrencyClick: (() -> Unit)? = null,
     showCoins: Boolean = false,
     balanceValue: java.math.BigDecimal? = null,
+    singleLineAmount: Boolean = false,
     palette: BubbleBalancePalette = bubbleBalancePalette(),
     artwork: (@Composable (Modifier) -> Unit)? = null,
     artworkExpansion: Float = 0f,
@@ -144,7 +145,7 @@ internal fun BubbleBalanceCard(
                         )
                         val balanceModifier = Modifier.padding(end = balanceInset)
                         if (balanceValue == null) Text(balance.text, balanceModifier, style = balanceStyle)
-                        else AnimatedAmount(balanceValue, balance, balanceModifier, balanceStyle)
+                        else AnimatedAmount(balanceValue, balance, balanceModifier, balanceStyle, singleLine = singleLineAmount)
                     }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(if (compact) spacing.space4 else spacing.space8)) {

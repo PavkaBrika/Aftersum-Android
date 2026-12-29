@@ -226,7 +226,8 @@ private fun LazyListScope.limitDetails(
             else bubbleBalancePalette()
         BubbleBalanceCard(
             title = stringResource(if (over) R.string.limit_excess else R.string.limit_remaining),
-            balance = row.remaining.abs().moneyLabel(code), balanceValue = row.remaining.abs(), palette = palette,
+            balance = row.remaining.abs().moneyLabel(code), balanceValue = row.remaining.abs(),
+            singleLineAmount = true, palette = palette,
         ) {
             Text(stringResource(R.string.limit_progress, row.spent.financeMoney(code), row.limit.amount.financeMoney(code)),
                 color = palette.content)
