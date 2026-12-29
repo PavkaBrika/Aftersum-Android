@@ -1,0 +1,22 @@
+<resources>
+    <string name="finance_chart_weekly">Nach Wochen</string>
+    <string name="finance_chart_ring">Ringdiagramm nach Kategorien</string>
+    <string name="finance_chart_small">Kleine Kategorien</string>
+    <string name="finance_chart_all">Alle Kategorien</string>
+    <string name="finance_chart_collapse">Gruppe schließen</string>
+    <string name="finance_chart_all_period">Gesamter Zeitraum</string>
+    <string name="finance_chart_expense_share">%1$s der Ausgaben</string>
+    <string name="finance_chart_income_share">%1$s der Einnahmen</string>
+    <plurals name="finance_chart_more">
+        <item quantity="one">%1$d weitere Kategorie</item>
+        <item quantity="other">%1$d weitere Kategorien</item>
+    </plurals>
+    <plurals name="finance_chart_categories">
+        <item quantity="one">%1$d Kategorie</item>
+        <item quantity="other">%1$d Kategorien</item>
+    </plurals>
+    <plurals name="finance_chart_operations">
+        <item quantity="one">%1$d Buchung</item>
+        <item quantity="other">%1$d Buchungen</item>
+    </plurals>
+</resources>

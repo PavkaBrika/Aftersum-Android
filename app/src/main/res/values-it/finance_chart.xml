@@ -1,0 +1,25 @@
+<resources>
+    <string name="finance_chart_weekly">Per settimana</string>
+    <string name="finance_chart_ring">Grafico ad anello per categoria</string>
+    <string name="finance_chart_small">Categorie minori</string>
+    <string name="finance_chart_all">Tutte le categorie</string>
+    <string name="finance_chart_collapse">Comprimi gruppo</string>
+    <string name="finance_chart_all_period">Intero periodo</string>
+    <string name="finance_chart_expense_share">%1$s delle uscite</string>
+    <string name="finance_chart_income_share">%1$s delle entrate</string>
+    <plurals name="finance_chart_more">
+        <item quantity="one">%1$d altra categoria</item>
+        <item quantity="many">Altre %1$d di categorie</item>
+        <item quantity="other">Altre %1$d categorie</item>
+    </plurals>
+    <plurals name="finance_chart_categories">
+        <item quantity="one">%1$d categoria</item>
+        <item quantity="many">%1$d di categorie</item>
+        <item quantity="other">%1$d categorie</item>
+    </plurals>
+    <plurals name="finance_chart_operations">
+        <item quantity="one">%1$d movimento</item>
+        <item quantity="many">%1$d di movimenti</item>
+        <item quantity="other">%1$d movimenti</item>
+    </plurals>
+</resources>

@@ -1,0 +1,19 @@
+<resources>
+    <string name="finance_chart_weekly">Per minggu</string>
+    <string name="finance_chart_ring">Diagram donat per kategori</string>
+    <string name="finance_chart_small">Kategori kecil</string>
+    <string name="finance_chart_all">Semua kategori</string>
+    <string name="finance_chart_collapse">Ciutkan grup</string>
+    <string name="finance_chart_all_period">Seluruh periode</string>
+    <string name="finance_chart_expense_share">%1$s dari pengeluaran</string>
+    <string name="finance_chart_income_share">%1$s dari pemasukan</string>
+    <plurals name="finance_chart_more">
+        <item quantity="other">%1$d kategori lagi</item>
+    </plurals>
+    <plurals name="finance_chart_categories">
+        <item quantity="other">%1$d kategori</item>
+    </plurals>
+    <plurals name="finance_chart_operations">
+        <item quantity="other">%1$d transaksi</item>
+    </plurals>
+</resources>

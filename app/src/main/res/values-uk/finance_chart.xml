@@ -1,0 +1,28 @@
+<resources>
+    <string name="finance_chart_weekly">За тижнями</string>
+    <string name="finance_chart_ring">Кільцева діаграма за категоріями</string>
+    <string name="finance_chart_small">Дрібні категорії</string>
+    <string name="finance_chart_all">Усі категорії</string>
+    <string name="finance_chart_collapse">Згорнути групу</string>
+    <string name="finance_chart_all_period">Весь період</string>
+    <string name="finance_chart_expense_share">%1$s витрат</string>
+    <string name="finance_chart_income_share">%1$s доходів</string>
+    <plurals name="finance_chart_more">
+        <item quantity="one">Ще %1$d категорія</item>
+        <item quantity="few">Ще %1$d категорії</item>
+        <item quantity="many">Ще %1$d категорій</item>
+        <item quantity="other">Ще %1$d категорії</item>
+    </plurals>
+    <plurals name="finance_chart_categories">
+        <item quantity="one">%1$d категорія</item>
+        <item quantity="few">%1$d категорії</item>
+        <item quantity="many">%1$d категорій</item>
+        <item quantity="other">%1$d категорії</item>
+    </plurals>
+    <plurals name="finance_chart_operations">
+        <item quantity="one">%1$d операція</item>
+        <item quantity="few">%1$d операції</item>
+        <item quantity="many">%1$d операцій</item>
+        <item quantity="other">%1$d операції</item>
+    </plurals>
+</resources>

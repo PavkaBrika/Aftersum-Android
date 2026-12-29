@@ -18,42 +18,50 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+internal data class AnalyticsReport(
+    val summary: FinanceSummary,
+    val weeks: List<AnalyticsWeek> = emptyList(),
+)
+
 @HiltViewModel
 class FinanceAnalyticsViewModel @Inject constructor(
     private val saved: SavedStateHandle,
     private val getEntries: GetAllCategoriesWithFinances,
 ) : ViewModel() {
     private val route = saved.toRoute<FinanceAnalytics>()
-    private val current = MutableStateFlow(FinanceSummary(
+    private val current = MutableStateFlow(AnalyticsReport(FinanceSummary(
         currency = route.currency,
         direction = FinanceCategoryState.valueOf(route.direction),
         period = FinancePeriod(FinanceInterval.valueOf(route.interval), route.day, route.endDay),
-    ))
-    internal val summary = current.asStateFlow()
+    )))
+    internal val report = current.asStateFlow()
     private var calculation: Job? = null
 
-    internal fun step(count: Int) = select(current.value.period.shifted(count))
+    internal fun step(count: Int) = select(current.value.summary.period.shifted(count))
 
     internal fun select(period: FinancePeriod) {
         saved["interval"] = period.interval.name
         saved["day"] = period.day
         saved["endDay"] = period.endDay
-        current.value = current.value.copy(period = period, selection = FinanceSelection())
+        current.value = AnalyticsReport(current.value.summary.copy(period = period, selection = FinanceSelection(), failed = false))
         refresh()
     }
 
     internal fun refresh() {
         calculation?.cancel()
-        val period = current.value.period
+        val summary = current.value.summary
+        val period = summary.period
         calculation = viewModelScope.launch {
             try {
                 val data = withContext(Dispatchers.IO) { getEntries.forPeriod(period.days()) }
-                val selection = withContext(Dispatchers.Default) { summarizeFinances(data.categories, route.currency, period) }
-                current.value = current.value.copy(selection = selection, failed = false)
+                current.value = withContext(Dispatchers.Default) {
+                    val selection = summarizeFinances(data.categories, route.currency, period)
+                    AnalyticsReport(summary.copy(selection = selection, failed = false), analyticsWeeks(period, selection))
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                current.value = current.value.copy(failed = true)
+                current.value = current.value.copy(summary = summary.copy(failed = true))
             }
         }
     }

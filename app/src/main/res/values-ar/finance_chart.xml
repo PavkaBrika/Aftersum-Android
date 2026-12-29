@@ -1,0 +1,34 @@
+<resources>
+    <string name="finance_chart_weekly">حسب الأسبوع</string>
+    <string name="finance_chart_ring">مخطط حلقي حسب الفئة</string>
+    <string name="finance_chart_small">فئات ذات نسب صغيرة</string>
+    <string name="finance_chart_all">كل الفئات</string>
+    <string name="finance_chart_collapse">طي المجموعة</string>
+    <string name="finance_chart_all_period">كامل الفترة</string>
+    <string name="finance_chart_expense_share">\u2068%1$s\u2069 من المصروفات</string>
+    <string name="finance_chart_income_share">\u2068%1$s\u2069 من الدخل</string>
+    <plurals name="finance_chart_more">
+        <item quantity="zero">فئات إضافية (\u2066%1$d\u2069)</item>
+        <item quantity="one">فئات إضافية (\u2066%1$d\u2069)</item>
+        <item quantity="two">فئات إضافية (\u2066%1$d\u2069)</item>
+        <item quantity="few">فئات إضافية (\u2066%1$d\u2069)</item>
+        <item quantity="many">فئات إضافية (\u2066%1$d\u2069)</item>
+        <item quantity="other">فئات إضافية (\u2066%1$d\u2069)</item>
+    </plurals>
+    <plurals name="finance_chart_categories">
+        <item quantity="zero">الفئات (\u2066%1$d\u2069)</item>
+        <item quantity="one">الفئات (\u2066%1$d\u2069)</item>
+        <item quantity="two">الفئات (\u2066%1$d\u2069)</item>
+        <item quantity="few">الفئات (\u2066%1$d\u2069)</item>
+        <item quantity="many">الفئات (\u2066%1$d\u2069)</item>
+        <item quantity="other">الفئات (\u2066%1$d\u2069)</item>
+    </plurals>
+    <plurals name="finance_chart_operations">
+        <item quantity="zero">المعاملات (\u2066%1$d\u2069)</item>
+        <item quantity="one">المعاملات (\u2066%1$d\u2069)</item>
+        <item quantity="two">المعاملات (\u2066%1$d\u2069)</item>
+        <item quantity="few">المعاملات (\u2066%1$d\u2069)</item>
+        <item quantity="many">المعاملات (\u2066%1$d\u2069)</item>
+        <item quantity="other">المعاملات (\u2066%1$d\u2069)</item>
+    </plurals>
+</resources>

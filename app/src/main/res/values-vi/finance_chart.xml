@@ -1,0 +1,19 @@
+<resources>
+    <string name="finance_chart_weekly">Theo tuần</string>
+    <string name="finance_chart_ring">Biểu đồ vành khuyên theo danh mục</string>
+    <string name="finance_chart_small">Danh mục nhỏ</string>
+    <string name="finance_chart_all">Tất cả danh mục</string>
+    <string name="finance_chart_collapse">Thu gọn nhóm</string>
+    <string name="finance_chart_all_period">Cả kỳ</string>
+    <string name="finance_chart_expense_share">%1$s chi tiêu</string>
+    <string name="finance_chart_income_share">%1$s thu nhập</string>
+    <plurals name="finance_chart_more">
+        <item quantity="other">Thêm %1$d danh mục</item>
+    </plurals>
+    <plurals name="finance_chart_categories">
+        <item quantity="other">%1$d danh mục</item>
+    </plurals>
+    <plurals name="finance_chart_operations">
+        <item quantity="other">%1$d giao dịch</item>
+    </plurals>
+</resources>

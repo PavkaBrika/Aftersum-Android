@@ -1,0 +1,22 @@
+<resources>
+    <string name="finance_chart_weekly">Per uke</string>
+    <string name="finance_chart_ring">Ringdiagram etter kategori</string>
+    <string name="finance_chart_small">Små kategorier</string>
+    <string name="finance_chart_all">Alle kategorier</string>
+    <string name="finance_chart_collapse">Slå sammen gruppen</string>
+    <string name="finance_chart_all_period">Hele perioden</string>
+    <string name="finance_chart_expense_share">%1$s av utgiftene</string>
+    <string name="finance_chart_income_share">%1$s av inntekten</string>
+    <plurals name="finance_chart_more">
+        <item quantity="one">%1$d kategori til</item>
+        <item quantity="other">%1$d kategorier til</item>
+    </plurals>
+    <plurals name="finance_chart_categories">
+        <item quantity="one">%1$d kategori</item>
+        <item quantity="other">%1$d kategorier</item>
+    </plurals>
+    <plurals name="finance_chart_operations">
+        <item quantity="one">%1$d transaksjon</item>
+        <item quantity="other">%1$d transaksjoner</item>
+    </plurals>
+</resources>

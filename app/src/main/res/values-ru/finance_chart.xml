@@ -1,0 +1,28 @@
+<resources>
+    <string name="finance_chart_weekly">По неделям</string>
+    <string name="finance_chart_ring">Кольцо по категориям</string>
+    <string name="finance_chart_small">Мелкие категории</string>
+    <string name="finance_chart_all">Все категории</string>
+    <string name="finance_chart_collapse">Свернуть группу</string>
+    <string name="finance_chart_all_period">Весь период</string>
+    <string name="finance_chart_expense_share">%1$s расходов</string>
+    <string name="finance_chart_income_share">%1$s доходов</string>
+    <plurals name="finance_chart_more">
+        <item quantity="one">Ещё %1$d категория</item>
+        <item quantity="few">Ещё %1$d категории</item>
+        <item quantity="many">Ещё %1$d категорий</item>
+        <item quantity="other">Ещё %1$d категории</item>
+    </plurals>
+    <plurals name="finance_chart_categories">
+        <item quantity="one">%1$d категория</item>
+        <item quantity="few">%1$d категории</item>
+        <item quantity="many">%1$d категорий</item>
+        <item quantity="other">%1$d категории</item>
+    </plurals>
+    <plurals name="finance_chart_operations">
+        <item quantity="one">%1$d операция</item>
+        <item quantity="few">%1$d операции</item>
+        <item quantity="many">%1$d операций</item>
+        <item quantity="other">%1$d операции</item>
+    </plurals>
+</resources>

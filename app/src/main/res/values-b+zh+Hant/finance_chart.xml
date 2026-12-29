@@ -1,0 +1,19 @@
+<resources>
+    <string name="finance_chart_weekly">按週</string>
+    <string name="finance_chart_ring">類別環圈圖</string>
+    <string name="finance_chart_small">占比較小的類別</string>
+    <string name="finance_chart_all">所有類別</string>
+    <string name="finance_chart_collapse">收合群組</string>
+    <string name="finance_chart_all_period">整段期間</string>
+    <string name="finance_chart_expense_share">占支出的 %1$s</string>
+    <string name="finance_chart_income_share">占收入的 %1$s</string>
+    <plurals name="finance_chart_more">
+        <item quantity="other">另有 %1$d 個類別</item>
+    </plurals>
+    <plurals name="finance_chart_categories">
+        <item quantity="other">%1$d 個類別</item>
+    </plurals>
+    <plurals name="finance_chart_operations">
+        <item quantity="other">%1$d 筆交易</item>
+    </plurals>
+</resources>

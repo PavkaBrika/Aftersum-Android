@@ -24,6 +24,7 @@ internal enum class EntryScreen(val eventValue: String) {
     COMPARISON_DATE("comparison_date"),
     COMPARISON_CATEGORY("comparison_category"),
     FINANCES("finances"),
+    FINANCE_ANALYTICS("finance_analytics"),
     FINANCE_SEARCH("finance_search"),
     LIMITS("monthly_limits"),
     LIMIT("limit_details"),
@@ -36,7 +37,25 @@ internal enum class EntryScreen(val eventValue: String) {
     QUICK_ENTRY("finance_quick_entry"),
 }
 
-internal enum class EntryAction(val eventValue: String, val screen: EntryScreen = EntryScreen.QUICK_ENTRY) {
+internal enum class EntryAction(
+    val eventValue: String,
+    val screen: EntryScreen = EntryScreen.QUICK_ENTRY,
+    private val placement: String? = null,
+) {
+    SHOW_WEEKLY_CHART("show_weekly_chart", EntryScreen.FINANCE_ANALYTICS),
+    SHOW_RING_CHART("show_ring_chart", EntryScreen.FINANCE_ANALYTICS),
+    EXPAND_CATEGORIES_RING("expand_categories", EntryScreen.FINANCE_ANALYTICS, "ring"),
+    EXPAND_CATEGORIES_BUTTON("expand_categories", EntryScreen.FINANCE_ANALYTICS, "button"),
+    COLLAPSE_CATEGORIES_HEADER("collapse_categories", EntryScreen.FINANCE_ANALYTICS, "header"),
+    COLLAPSE_CATEGORIES_BUTTON("collapse_categories", EntryScreen.FINANCE_ANALYTICS, "button"),
+    SELECT_RING_CATEGORY("select_category", EntryScreen.FINANCE_ANALYTICS, "ring"),
+    SELECT_MARKER_CATEGORY("select_category", EntryScreen.FINANCE_ANALYTICS, "marker"),
+    CLEAR_RING_CATEGORY("clear_category", EntryScreen.FINANCE_ANALYTICS, "ring"),
+    CLEAR_MARKER_CATEGORY("clear_category", EntryScreen.FINANCE_ANALYTICS, "marker"),
+    CHART_CATEGORY_HISTORY("view_category", EntryScreen.FINANCE_ANALYTICS, "group"),
+    SELECT_CHART_WEEK("select_week", EntryScreen.FINANCE_ANALYTICS),
+    CLEAR_CHART_WEEK_BAR("clear_week", EntryScreen.FINANCE_ANALYTICS, "bar"),
+    CLEAR_CHART_WEEK_BUTTON("clear_week", EntryScreen.FINANCE_ANALYTICS, "button"),
     OPEN_SEARCH("open_search", EntryScreen.FINANCES),
     CLOSE_SEARCH("close", EntryScreen.FINANCE_SEARCH),
     CLEAR_SEARCH("clear_search", EntryScreen.FINANCE_SEARCH),
@@ -114,7 +133,13 @@ internal enum class EntryAction(val eventValue: String, val screen: EntryScreen 
     INLINE_NATIVE("select_inline_native", EntryScreen.DEV_MENU),
     ;
 
-    val parameters get() = mapOf("screen" to screen.eventValue, "action" to eventValue)
+    val impressionKey = placement?.let { "$eventValue/$it" } ?: eventValue
+
+    val parameters get() = buildMap {
+        put("screen", screen.eventValue)
+        put("action", eventValue)
+        placement?.let { put("placement", it) }
+    }
 }
 
 @Singleton

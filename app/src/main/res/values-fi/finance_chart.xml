@@ -1,0 +1,22 @@
+<resources>
+    <string name="finance_chart_weekly">Viikoittain</string>
+    <string name="finance_chart_ring">Rengaskaavio luokittain</string>
+    <string name="finance_chart_small">Pienet luokat</string>
+    <string name="finance_chart_all">Kaikki luokat</string>
+    <string name="finance_chart_collapse">Supista ryhmä</string>
+    <string name="finance_chart_all_period">Koko jakso</string>
+    <string name="finance_chart_expense_share">%1$s menoista</string>
+    <string name="finance_chart_income_share">%1$s tuloista</string>
+    <plurals name="finance_chart_more">
+        <item quantity="one">%1$d muu luokka</item>
+        <item quantity="other">%1$d muuta luokkaa</item>
+    </plurals>
+    <plurals name="finance_chart_categories">
+        <item quantity="one">%1$d luokka</item>
+        <item quantity="other">%1$d luokkaa</item>
+    </plurals>
+    <plurals name="finance_chart_operations">
+        <item quantity="one">%1$d tapahtuma</item>
+        <item quantity="other">%1$d tapahtumaa</item>
+    </plurals>
+</resources>

@@ -1,0 +1,19 @@
+<resources>
+    <string name="finance_chart_weekly">週別</string>
+    <string name="finance_chart_ring">カテゴリー別ドーナツグラフ</string>
+    <string name="finance_chart_small">割合の小さいカテゴリー</string>
+    <string name="finance_chart_all">すべてのカテゴリー</string>
+    <string name="finance_chart_collapse">グループを折りたたむ</string>
+    <string name="finance_chart_all_period">全期間</string>
+    <string name="finance_chart_expense_share">支出の%1$s</string>
+    <string name="finance_chart_income_share">収入の%1$s</string>
+    <plurals name="finance_chart_more">
+        <item quantity="other">その他%1$dカテゴリー</item>
+    </plurals>
+    <plurals name="finance_chart_categories">
+        <item quantity="other">%1$dカテゴリー</item>
+    </plurals>
+    <plurals name="finance_chart_operations">
+        <item quantity="other">取引%1$d件</item>
+    </plurals>
+</resources>

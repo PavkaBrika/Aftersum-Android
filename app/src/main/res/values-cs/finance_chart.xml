@@ -1,0 +1,28 @@
+<resources>
+    <string name="finance_chart_weekly">Po týdnech</string>
+    <string name="finance_chart_ring">Prstencový graf podle kategorií</string>
+    <string name="finance_chart_small">Malé kategorie</string>
+    <string name="finance_chart_all">Všechny kategorie</string>
+    <string name="finance_chart_collapse">Sbalit skupinu</string>
+    <string name="finance_chart_all_period">Celé období</string>
+    <string name="finance_chart_expense_share">%1$s výdajů</string>
+    <string name="finance_chart_income_share">%1$s příjmů</string>
+    <plurals name="finance_chart_more">
+        <item quantity="one">Další %1$d kategorie</item>
+        <item quantity="few">Další %1$d kategorie</item>
+        <item quantity="many">Další %1$d kategorie</item>
+        <item quantity="other">Dalších %1$d kategorií</item>
+    </plurals>
+    <plurals name="finance_chart_categories">
+        <item quantity="one">%1$d kategorie</item>
+        <item quantity="few">%1$d kategorie</item>
+        <item quantity="many">%1$d kategorie</item>
+        <item quantity="other">%1$d kategorií</item>
+    </plurals>
+    <plurals name="finance_chart_operations">
+        <item quantity="one">%1$d transakce</item>
+        <item quantity="few">%1$d transakce</item>
+        <item quantity="many">%1$d transakce</item>
+        <item quantity="other">%1$d transakcí</item>
+    </plurals>
+</resources>
