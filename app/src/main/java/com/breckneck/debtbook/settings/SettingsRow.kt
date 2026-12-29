@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -33,6 +34,7 @@ internal fun SettingsRow(
     enabled: Boolean = true,
     checked: Boolean? = null,
     value: String? = null,
+    stackValueWhenCompact: Boolean = false,
     supportingContent: (@Composable () -> Unit)? = null,
     leadingContent: (@Composable () -> Unit)? = null,
     horizontalPadding: Dp = 16.dp,
@@ -44,6 +46,7 @@ internal fun SettingsRow(
         else -> Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val stackValue = stackValueWhenCompact && maxWidth < 290.dp * LocalDensity.current.fontScale
         val valueWidth = maxWidth * .36f
         Column(action.fillMaxWidth()) {
             BubbleListRow(
@@ -51,13 +54,14 @@ internal fun SettingsRow(
                     .heightIn(min = 52.dp).padding(horizontal = horizontalPadding, vertical = 10.dp),
                 leading = leadingContent,
                 trailing = {
-                    if (value != null) Text(value, Modifier.widthIn(max = valueWidth), color = bubbleColors().muted,
+                    if (value != null && !stackValue) Text(value, Modifier.widthIn(max = valueWidth), color = bubbleColors().muted,
                         style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
                     if (checked != null) Switch(checked, onCheckedChange = null, enabled = enabled)
                     else if (onClick != null) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = bubbleColors().muted)
                 },
             ) {
                 Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                if (value != null && stackValue) Text(value, style = MaterialTheme.typography.bodyMedium, color = bubbleColors().muted)
                 if (!detail.isNullOrBlank()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = bubbleColors().muted)
             }
             if (supportingContent != null) {

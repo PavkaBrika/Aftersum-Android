@@ -24,8 +24,10 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
@@ -40,6 +42,7 @@ import com.breckneck.debtbook.app.EntryAnalytics
 import com.breckneck.debtbook.app.EntrySource
 import com.breckneck.debtbook.app.EntryType
 import com.breckneck.debtbook.common.regionalDateLocale
+import com.breckneck.debtbook.core.InterstitialPolicy
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.core.ui.awaitRoute
@@ -58,6 +61,7 @@ import com.breckneck.debtbook.testing.recreateLauncherActivity
 import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
+import entity.ExpenseLimitData
 import entity.FinanceCategoryData
 import entity.FinanceData
 import java.io.File
@@ -651,6 +655,137 @@ class FinanceFlowTest {
         } finally {
             app.entryAnalytics = original
         }
+    }
+
+    @Test fun analyticsKeepsCategoryAmountsOnOneLine() {
+        val name = "Mercado Central Internacional San Sebastian"
+        val day = LedgerDate.today()
+        fun category(label: String) = dao.insertFinanceCategory(FinanceCategoryData(
+            0, label, FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F4DA,
+        )).toInt()
+        fun expense(id: Int, amount: String, comment: String? = null) {
+            dao.insertFinance(FinanceData(0, amount.toBigDecimal(), Date(), comment, id, "EUR", day))
+        }
+        val food = category("Comida")
+        expense(food, "125.40")
+        expense(food, "64.60")
+        val market = category(name)
+        val amount = "1234567890.98"
+        expense(market, amount, "Ticket 430")
+        act(R.string.debts)
+        act(R.string.finances)
+        currency("RUB", R.string.eur)
+        act(LedgerDate.display(day))
+        act(R.string.month)
+        act(R.string.finance_apply_period)
+        act(R.string.finance_analytics)
+        compose.awaitRoute("FinanceAnalytics")
+        val row = hasText(name) and hasClickAction()
+        summaryList().performScrollToNode(row)
+        node(row).performScrollTo()
+        capture("list")
+        val layouts = mutableListOf<TextLayoutResult>()
+        fun collectLines(matcher: SemanticsMatcher) {
+            val texts = compose.onAllNodes(
+                matcher and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
+                useUnmergedTree = true,
+            )
+            val count = texts.fetchSemanticsNodes().size
+            assertTrue("No text layout for $matcher", count > 0)
+            repeat(count) { index ->
+                texts[index].performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            }
+        }
+        val price = hasText(amount.toBigDecimal().financeMoney("EUR"))
+        collectLines(price and hasAnyAncestor(hasClickAction()))
+        node(row).performClick()
+        compose.awaitRoute("FinanceHistory")
+        total(amount, "EUR")
+        awaitText("Ticket 430")
+        capture("details")
+        collectLines(hasAnyAncestor(price))
+        desc(R.string.finance_previous)
+        total("0", "EUR")
+        act(R.string.finance_current_period)
+        total(amount, "EUR")
+        back()
+        compose.awaitRoute("FinanceAnalytics")
+        back()
+        compose.awaitRoute("Finances")
+        kotlinx.coroutines.runBlocking { dao.deleteFinance(dao.getAllFinances().single { it.financeCategoryId == market }) }
+        val limit = "1234567890.99".toBigDecimal()
+        dao.saveExpenseLimit(ExpenseLimitData(market, "EUR", limit))
+        act(R.string.limits_title)
+        compose.awaitRoute("FinanceLimits")
+        node(hasTestTag("monthlyLimits")).performScrollToNode(hasText(name))
+        act(name)
+        awaitText(str(R.string.limit_remaining))
+        awaitText(limit.financeMoney("EUR"))
+        capture("limit")
+        collectLines(hasAnyAncestor(hasText(limit.financeMoney("EUR"))))
+        layouts.forEach {
+            assertEquals(it.layoutInput.text.text, 1, it.lineCount)
+            assertFalse(it.layoutInput.text.text, it.hasVisualOverflow)
+        }
+    }
+
+    @Test fun monthlyLimitsFollowTheSelectedMonthThroughDetailsAndNewExpense() {
+        val today = LedgerDate.today()
+        val current = FinancePeriod(FinanceInterval.MONTH, today)
+        val next = current.shifted(1)
+        val locale = context.regionalDateLocale()
+        val name = "Bistro"
+        val category = dao.insertFinanceCategory(
+            FinanceCategoryData(0, name, FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F37D)
+        ).toInt()
+        fun expense(day: String, sum: String) {
+            dao.insertFinance(FinanceData(0, sum.toBigDecimal(), requireNotNull(LedgerDate.localDate(day)),
+                null, category, "EUR", day))
+        }
+        expense(today, "125.40")
+        expense(today, "64.60")
+        expense(today, "309.99")
+        expense(next.day, "500.01")
+        dao.saveExpenseLimit(entity.ExpenseLimitData(category, "EUR", 500.toBigDecimal()))
+        val cent = "0.01".toBigDecimal().financeMoney("EUR")
+
+        act(LedgerDate.display(today, locale))
+        act(R.string.month)
+        act(R.string.finance_apply_period)
+        awaitText(current.label(locale))
+        currency("RUB", R.string.eur)
+        desc(R.string.finance_next)
+        awaitText(next.label(locale))
+        total("500.01", "EUR")
+        act(R.string.limits_title)
+        compose.awaitRoute("FinanceLimits")
+        awaitText(str(R.string.limits_available) + " · EUR")
+        node(hasTestTag("monthlyLimits")).assert(hasAnyDescendant(hasText(next.label(locale))))
+        awaitText(context.getString(R.string.limit_over, cent))
+        act(name)
+        awaitText(str(R.string.limit_excess))
+        awaitText(next.label(locale))
+        node(hasTestTag("monthlyLimits")).performScrollToNode(hasTestTag("dayTotal-${next.day}"))
+        compose.onNodeWithText(str(R.string.finance_today)).assertDoesNotExist()
+        act(R.string.finance_add_expense)
+        compose.awaitRoute("FinanceForm")
+        awaitText(context.getString(R.string.limit_already_over, cent))
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        node(hasText(str(R.string.finance_entry_date)) and hasClickAction())
+            .performScrollTo().assert(hasText(LedgerDate.display(next.day, locale)))
+        back()
+        compose.awaitRoute("FinanceLimits")
+        awaitText(str(R.string.limit_excess))
+        back()
+        awaitText(context.getString(R.string.limit_over, cent))
+        back()
+        compose.awaitRoute("Finances")
+        awaitText(next.label(locale))
+        desc(R.string.finance_previous)
+        awaitText(current.label(locale))
+        act(R.string.limits_title)
+        compose.awaitRoute("FinanceLimits")
+        awaitText(context.getString(R.string.limit_left, cent))
     }
 
     @Test fun monthlyLimitSurvivesNavigationAndWarnsBeforeRecording() {
@@ -1436,6 +1571,39 @@ class FinanceFlowTest {
         compose.awaitRoute("Finances")
         awaitText(32000.toBigDecimal().financeMoney("RUB", signed = true))
         node(hasText(str(R.string.finance_all)) and isSelected())
+    }
+
+    @Test fun tenthActionSaveLeavesTheFeedVisibleUntilUserNavigation() {
+        val app = context.applicationContext as App
+        val preview = app.debugInterstitialPaywallEnabled.value
+        val counter = context.getSharedPreferences("interstitial_ads", Context.MODE_PRIVATE)
+        val count = counter.all["action_count"] as? Int
+        val legacy = counter.all["saved_records"] as? Int
+        val threshold = InterstitialPolicy.ACTIONS_REQUIRED
+        try {
+            act(R.string.finance_add_expense)
+            pickCategory(str(R.string.food))
+            input(R.string.sum, "17")
+            // Use the automatic panel as a deterministic stand-in for a loaded ad.
+            instrumentation.runOnMainSync { app.setDebugInterstitialPaywallEnabled(true) }
+            counter.edit { putInt("action_count", threshold - 1) }
+            act(R.string.finance_save_entry)
+            compose.awaitRoute("Finances")
+            total("17")
+            assertEquals(threshold, counter.getInt("action_count", -1))
+
+            act(R.string.goals)
+            compose.awaitRoute("RemoveAdsPaywall")
+            compose.waitUntil(5_000) { counter.getInt("action_count", -1) == 0 }
+            desc(R.string.remove_ads_promo_close)
+            compose.awaitRoute("Goals")
+        } finally {
+            instrumentation.runOnMainSync { app.setDebugInterstitialPaywallEnabled(preview) }
+            counter.edit {
+                if (count == null) remove("action_count") else putInt("action_count", count)
+                if (legacy == null) remove("saved_records") else putInt("saved_records", legacy)
+            }
+        }
     }
 
     @Test fun savingAnExpenseKeepsTheVisibleFeedInPlace() {
