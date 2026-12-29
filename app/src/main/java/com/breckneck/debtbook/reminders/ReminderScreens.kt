@@ -213,14 +213,21 @@ internal fun ScheduleRow(title: String, rule: HabitRule?, onClick: () -> Unit) {
         }
         stringResource(R.string.reminder_schedule_detail, schedule, formatMinute(it.minute))
     }
-    SettingsRow(title, detail = detail, value = stringResource(if (rule == null) R.string.reminder_off else R.string.reminder_on),
-        onClick = onClick)
+    SettingsRow(
+        title, detail = detail,
+        value = stringResource(if (rule == null) R.string.reminder_off else R.string.reminder_on),
+        stackValueWhenCompact = true,
+        onClick = onClick,
+    )
 }
 
 @Composable
 internal fun ReminderPage(@StringRes title: Int, insets: PaddingValues, back: () -> Unit, content: @Composable () -> Unit) {
     BubbleScaffold(hostInsets = insets, contentPadding = PaddingValues(16.dp), topBar = {
-        BubbleTopBar(title = stringResource(title), onBack = back, hostInsets = insets)
+        BubbleTopBar(
+            title = stringResource(title), onBack = back, hostInsets = insets,
+            singleLineTitle = title == R.string.reminders_title,
+        )
     }) { padding ->
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding),
             verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }

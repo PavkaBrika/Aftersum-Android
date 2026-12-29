@@ -284,7 +284,7 @@ private fun CompactTileContent(title: String, value: String, art: Int) {
 
 @Composable
 private fun WideSettingsTile(title: String, value: String, art: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val artWidth = if (LocalDensity.current.fontScale > 1.3f) 78.dp else 108.dp
+    val artWidth = if (LocalDensity.current.fontScale >= 1.3f) 78.dp else 108.dp
     SettingsTile(onClick, modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().heightIn(min = 92.dp), verticalAlignment = Alignment.CenterVertically) {
             TileText(title, value, Modifier.weight(1f).padding(start = 15.dp, top = 14.dp, bottom = 14.dp))
