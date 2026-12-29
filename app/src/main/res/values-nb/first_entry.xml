@@ -1,0 +1,23 @@
+<resources>
+    <string name="first_entry_welcome">Velkommen til\nAftersum</string>
+    <string name="first_entry_welcome_description">Hold oversikt over utgifter, inntekter og gjeld, og spar til målene dine.</string>
+    <string name="first_entry_start">Kom i gang</string>
+    <string name="first_entry_restore">Gjenopprett fra sikkerhetskopi</string>
+    <string name="first_entry_file">Fil</string>
+    <string name="first_entry_title">Hva vil du begynne med?</string>
+    <string name="first_entry_expense_description">Se hvor pengene går</string>
+    <string name="first_entry_income_description">Følg med på lønn og andre inntekter</string>
+    <string name="first_entry_debt_description">Se hvem som skylder hvem penger, og hvor mye</string>
+    <string name="first_entry_goal_description">Se hvor mye du har igjen å spare</string>
+    <string name="first_entry_skip">Hopp over</string>
+    <string name="first_entry_add_debt">Registrer gjeld</string>
+    <string name="first_entry_expense_title">Registrer ditt første kjøp.</string>
+    <string name="first_entry_expense_hint">Her vises daglige utgifter per kategori.</string>
+    <string name="first_entry_income_title">Registrer din første inntekt.</string>
+    <string name="first_entry_income_hint">Se hvor mye du fikk inn, og hvor det kom fra.</string>
+    <string name="first_entry_debt_title">Lånt ut eller lånt penger?</string>
+    <string name="first_entry_debt_hint">Se hvor mye som gjenstår å betale.</string>
+    <string name="first_entry_goal_title">Hva sparer du til?</string>
+    <string name="first_entry_goal_hint">Velg et målbeløp og følg innskuddene.</string>
+    <string name="first_entry_add_tip">Trykk her for å legge til.</string>
+</resources>

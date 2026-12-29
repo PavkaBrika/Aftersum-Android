@@ -11,7 +11,7 @@ private const val RECENT_LIMIT = 5
 private const val COMMENT_LIMIT = 50
 private const val WORD_LIMIT = 3
 private data class Candidate(val word: String, val leading: Boolean)
-private val wordPattern = Regex("""\b\p{L}{3,24}\b""")
+private val wordPattern = Regex("""(?<![\p{L}\p{M}\p{N}_])\p{L}[\p{L}\p{M}]{2,23}(?![\p{L}\p{M}\p{N}_])""")
 
 // Keep character offsets intact for highlighting in the original comment.
 internal fun String.foldYo() = replace('ё', 'е').replace('Ё', 'Е')
@@ -53,7 +53,7 @@ internal class FinanceEntries(val categories: List<FinanceCategoryWithFinances>)
                 val word = wordPattern.find(text) ?: return@mapNotNull null
                 Candidate(word.value, text.take(word.range.first).none(Char::isLetter))
             }
-            .groupBy { it.word.foldYo().lowercase() }
+            .groupBy { it.word.foldYo().replace('İ', 'i').replace('ı', 'i').lowercase() }
             .values.sortedWith(compareByDescending<List<Candidate>> { it.size }
                 .thenByDescending { votes -> votes.any { it.leading } })
             .take(WORD_LIMIT).map { it.first().word }

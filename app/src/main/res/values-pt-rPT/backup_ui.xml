@@ -1,0 +1,23 @@
+<resources>
+    <string name="backup_undo_hint">Recupere os registos que tinha no telemóvel antes do último restauro.</string>
+    <string name="backup_confirm_restore">Substituir registos</string>
+    <string name="backup_confirm_restore_title">Restaurar esta cópia de segurança?</string>
+    <string name="backup_goal_reminders_warning">A substituição dos registos apaga os lembretes de depósito. Anular o restauro não os recupera. Volte a configurá-los nos detalhes de cada objetivo.</string>
+    <string name="backup_drive_choose">Escolha uma cópia de segurança do Google Drive</string>
+    <string name="backup_drive_versions_hint">Escolha a cópia mais recente ou a anterior. Ao guardar uma nova cópia, só ficam as duas mais recentes. Toque num cartão para ver os detalhes.</string>
+    <string name="backup_drive_latest">Cópia mais recente</string>
+    <string name="backup_drive_previous">Cópia anterior</string>
+    <string name="backup_before_restore">Registos antes do último restauro</string>
+    <string name="backup_drive_empty">Ainda não há cópias nesta conta. Guarde primeiro uma no Google Drive.</string>
+    <string name="backup_file_invalid">Cópia danificada, incompleta ou incompatível. Escolha outro ficheiro.</string>
+    <string name="backup_file_read_failed">Falha ao ler o ficheiro. Verifique o acesso e tente novamente.</string>
+    <string name="backup_copy_unreadable">Não foi possível ler a cópia. Escolha outra.</string>
+    <string name="backup_drive_save_confirm">Conta: %1$s\n\nGuardar os registos deste telemóvel no Google Drive? Só serão mantidas a nova cópia e a mais recente das cópias anteriores.\n\nOs registos no telemóvel não serão alterados.</string>
+    <string name="backup_file_saved">Ficheiro de cópia de segurança guardado</string>
+    <string name="backup_drive_saved">Cópia guardada no Google Drive</string>
+    <string name="backup_records_restored">Registos restaurados</string>
+    <string name="backup_drive_connection_failed">Falha na ligação. Toque para tentar novamente.</string>
+    <string name="backup_back_to_copies">Voltar às cópias</string>
+    <string name="backup_drive_connecting">A estabelecer ligação ao Google Drive…</string>
+    <string name="backup_drive_retry">Voltar a ligar</string>
+</resources>

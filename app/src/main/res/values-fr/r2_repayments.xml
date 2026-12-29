@@ -5,12 +5,12 @@
     <string name="debt_borrowed">Emprunt reçu</string>
     <string name="debt_remaining_to_receive">Reste à recevoir</string>
     <string name="debt_remaining_to_repay">Reste à rembourser</string>
-    <string name="debt_remaining">Reste : %1$s %2$s</string>
-    <string name="debt_repaid">Remboursé : %1$s %2$s</string>
-    <string name="repayment_context">Dette initiale : %1$s %2$s (%3$s)</string>
+    <string name="debt_remaining">Reste : %1$s</string>
+    <string name="debt_repaid">Remboursé : %1$s</string>
+    <string name="repayment_context">Dette initiale : %1$s (%2$s)</string>
     <string name="repayment_full">Utiliser le montant restant</string>
     <string name="repayment_invalid">Saisissez un montant supérieur à zéro. Respectez le nombre de décimales autorisé pour cette devise.</string>
-    <string name="repayment_over">Le remboursement dépasse le montant restant de %1$s %2$s. Saisissez un montant inférieur.</string>
+    <string name="repayment_over">Le remboursement dépasse le montant restant de %1$s. Saisissez un montant inférieur.</string>
     <string name="repayment_save_failed">Impossible d’enregistrer le remboursement. Veuillez réessayer.</string>
     <string name="repayment_settled_confirmation">Dette remboursée</string>
     <string name="repayment_reveal">Ouvrir l’historique</string>
@@ -22,5 +22,5 @@
     <string name="repayment_delete_confirm">Le montant du remboursement sera ajouté au solde restant.</string>
     <string name="repayment_edit_amount">Modifier le montant</string>
     <string name="repayment_edit_limit">Montant maximal</string>
-    <string name="repayment_edit_over">Saisissez un montant inférieur ou égal à %1$s %2$s.</string>
+    <string name="repayment_edit_over">Saisissez un montant inférieur ou égal à %1$s.</string>
 </resources>

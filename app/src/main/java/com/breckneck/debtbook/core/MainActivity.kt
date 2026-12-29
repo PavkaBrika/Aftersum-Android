@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.core
 
+import com.breckneck.debtbook.common.MoneyRegion
 import com.breckneck.debtbook.reminders.*
 import android.Manifest
 import android.content.ActivityNotFoundException
@@ -27,6 +28,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
+import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -197,6 +199,7 @@ class MainActivity : AppCompatActivity() {
         if (intent.action == ExpenseShortcut.ACTION && savedInstanceState?.getBoolean(SHORTCUT_HANDLED) == true) {
             intent.action = null
         }
+        darkTheme = isNightMode()
         enableBubbleEdgeToEdge()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             splashScreen.setOnExitAnimationListener { splash ->
@@ -319,6 +322,27 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    internal var darkTheme by mutableStateOf(false)
+        private set
+
+    private fun isNightMode() =
+        resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // AppCompat applies overrides directly to the activity. Read the resolved mode after super.
+        val dark = isNightMode()
+        if (darkTheme == dark) return
+        darkTheme = dark
+        enableBubbleEdgeToEdge()
+        if (interstitialAdLoader != null && interstitialAttempt == null) {
+            loads.cancel()
+            interstitialAdLoader?.cancelLoading()
+            destroyInterstitialAd()
+            loads.request()
+        }
+    }
+
     internal suspend fun awaitWelcomeSplash() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || launchSplashDismissed.isCompleted) return
         welcomeFrameCommitted.await()
@@ -355,8 +379,20 @@ class MainActivity : AppCompatActivity() {
         emergencyNotice.refresh()
     }
 
+    override fun onLocalesChanged(locales: LocaleListCompat) {
+        super.onLocalesChanged(locales)
+        // Before Android 13 AppCompat updates the Activity resources without notifying the view tree.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            val decor = window.peekDecorView() ?: return
+            val configuration = resources.configuration
+            decor.layoutDirection = configuration.layoutDirection
+            decor.dispatchConfigurationChanged(configuration)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
+        MoneyRegion.refresh(this)
         DebtReminders.get(this).refresh()
         habitReminders.refresh()
         if (removeAdsPurchase.available && navController?.currentDestination?.isScreen<RemoveAds>() != true) {
@@ -568,6 +604,10 @@ class MainActivity : AppCompatActivity() {
         super.onStop()
     }
 
+    internal fun inlineAllowed(screen: AdScreen): Boolean =
+        bannerPlacement.value.hasInlineAd && !fullscreenReserved && adsEnabled() &&
+            canAccessApp() && adScreen() == screen
+
     private fun adsEnabled() =
         adStage != AdStage.Quiet && !removeAdsPurchase.isAwaitingPaymentConfirmation && adsAllowed()
 
@@ -578,6 +618,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun interstitialPaywallPreviewEnabled(): Boolean =
         BuildConfig.DEBUG && (application as App).debugInterstitialPaywallEnabled.value
+
+    private val standardInterstitials get() = adStage == AdStage.Inline || interstitialPaywallPreviewEnabled()
 
     private fun updateAds() {
         if (!adsEnabled()) {
@@ -629,7 +671,6 @@ class MainActivity : AppCompatActivity() {
         entry: NavBackStackEntry,
         financeKind: ReminderKind? = null,
         newFinanceEntry: Boolean = false,
-        awaitSheetDismissal: (suspend () -> Unit)? = null,
     ) {
         val section = when {
             financeKind != null -> ReminderSection.FINANCE
@@ -647,30 +688,21 @@ class MainActivity : AppCompatActivity() {
             actionCompletedInVisit = true,
             progress = visit.progress.copy(lastSaveAt = System.currentTimeMillis()),
         ))
-        // The user must see the result first. Only a developer preview may interrupt a save.
+        // A save counts towards the threshold, but its result must stay visible.
         cancelInterstitialRequest()
-        if (!interstitialPaywallPreviewEnabled()) return
-        requestInterstitial { nav ->
-            if (awaitSheetDismissal == null) {
-                nav.currentBackStackEntryFlow.first { it != entry }
-            } else {
-                awaitSheetDismissal()
-                entry
-            }
-        }
     }
 
     internal fun onUserNavigation(entry: NavBackStackEntry) {
         interstitialActions.recordAction()
-        if (interstitialPaywallPreviewEnabled() ||
+        if (standardInterstitials ||
             (promotions.schedule.actionCompletedInVisit && entry.destination.mainTab() != null &&
                 !entry.destination.isScreen<Settings>())
-        ) requestInterstitial { entry }
+        ) requestInterstitial(entry)
         else cancelInterstitialRequest()
     }
 
     internal fun onRecordReviewFinished(entry: NavBackStackEntry) {
-        if (!interstitialPaywallPreviewEnabled()) requestInterstitial { entry }
+        if (!standardInterstitials) requestInterstitial(entry)
     }
 
     internal fun adScreen(): AdScreen = navController?.currentDestination?.adScreen() ?: AdScreen.Other
@@ -697,7 +729,7 @@ class MainActivity : AppCompatActivity() {
         pendingOpportunity = false
     }
 
-    private fun requestInterstitial(resolveTarget: suspend (NavHostController) -> NavBackStackEntry) {
+    private fun requestInterstitial(target: NavBackStackEntry) {
         cancelInterstitialRequest()
         if (interstitialActions.actionCount < InterstitialPolicy.ACTIONS_REQUIRED ||
             (!interstitialPaywallPreviewEnabled() && !adsEnabled())
@@ -706,12 +738,12 @@ class MainActivity : AppCompatActivity() {
         blocked()?.let { return skip(it) }
         if (lifecycle.currentState != Lifecycle.State.RESUMED) return skip(SkipReason.Busy)
         val nav = navController ?: return skip(SkipReason.Busy)
+        if (nav.currentBackStackEntry != target) return skip(SkipReason.Changed)
+        if (!target.destination.allowsInterstitial()) return skip(SkipReason.Screen)
         interstitialRequestJob = lifecycleScope.launch {
-            val target = resolveTarget(nav)
-            if (nav.currentBackStackEntry != target || !target.awaitVisible() || nav.currentBackStackEntry != target) {
+            if (!target.awaitVisible() || nav.currentBackStackEntry != target) {
                 return@launch skip(SkipReason.Changed)
             }
-            if (!target.destination.allowsInterstitial()) return@launch skip(SkipReason.Screen)
             interstitialTarget = target
             if (hasWindowFocus()) showInterstitialIfReady()
         }
@@ -835,8 +867,6 @@ class MainActivity : AppCompatActivity() {
     private fun requestAd(request: AdLoads.Request) {
         val loader = checkNotNull(interstitialAdLoader)
         val id = if (BuildConfig.DEBUG) "demo-interstitial-yandex" else "R-M-1753297-2"
-        // AppCompat applies the user's theme to the activity, which can differ from the device.
-        val darkTheme = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         loader.loadAd(yandexAdRequest(id, darkTheme), object : InterstitialAdLoadListener {
             override fun onAdLoaded(interstitialAd: InterstitialAd) {
                 if (request.loaded()) this@MainActivity.interstitialAd = interstitialAd

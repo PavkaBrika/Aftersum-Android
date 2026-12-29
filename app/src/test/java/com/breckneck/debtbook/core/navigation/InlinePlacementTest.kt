@@ -41,8 +41,8 @@ class InlinePlacementTest {
     }
 
     @Test fun smallWindowsAndShortViewportsKeepOnlyTheStickyBanner() {
-        assertTrue(InlinePlacement.fits(280f, 600f, 240f))
-        assertFalse(InlinePlacement.fits(279f, 720f, 420f))
+        assertTrue(InlinePlacement.fits(300f, 600f, 240f))
+        assertFalse(InlinePlacement.fits(299f, 720f, 420f))
         assertFalse(InlinePlacement.fits(360f, 599f, 350f))
         assertFalse(InlinePlacement.fits(310f, 700f, 239f))
     }

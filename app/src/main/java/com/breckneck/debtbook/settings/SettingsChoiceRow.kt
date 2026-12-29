@@ -22,11 +22,12 @@ internal fun SettingsChoiceRow(
     selected: Boolean,
     enabled: Boolean = true,
     trailingText: String? = null,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val colors = bubbleColors()
     Row(
-        Modifier.fillMaxWidth()
+        modifier.fillMaxWidth()
             .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = 52.dp)
             .padding(horizontal = 16.dp, vertical = 10.dp),

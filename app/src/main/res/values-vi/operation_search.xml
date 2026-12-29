@@ -1,0 +1,14 @@
+<resources>
+    <string name="operation_search">Tìm giao dịch</string>
+    <string name="operation_keyword">Từ trong ghi chú</string>
+    <string name="operation_scope">Giao dịch mọi thời điểm, kể cả trong danh mục đã lưu trữ</string>
+    <string name="operation_recent">Giao dịch gần đây</string>
+    <string name="operation_empty">Thêm ghi chú vào giao dịch để tìm ở đây.</string>
+    <string name="operation_all_currencies">Mọi loại tiền</string>
+    <plurals name="operation_matches">
+        <item quantity="other">Tìm thấy %d giao dịch.</item>
+    </plurals>
+    <string name="operation_expense">Khoản chi</string>
+    <string name="operation_income">Khoản thu</string>
+    <string name="operation_no_match">Không thấy kết quả. Thử từ khác hoặc một phần của từ.</string>
+</resources>

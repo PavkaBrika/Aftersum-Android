@@ -1,0 +1,12 @@
+<resources>
+    <string name="pin_recovery_title">Nie pamiętasz PIN-u?</string>
+    <string name="pin_recovery_message">Android poprosi o potwierdzenie tożsamości. Następnie ustaw nowy PIN aplikacji.</string>
+    <string name="pin_unavailable">Nie można odczytać zapisanego PIN-u. Jeśli masz włączone odblokowywanie odciskiem palca, użyj tej opcji. W przeciwnym razie wybierz „Nie pamiętasz PIN-u?”.</string>
+    <string name="pin_save_failed_title">Nie zapisano PIN-u</string>
+    <string name="pin_save_failed_message">PIN się nie zmienił. Wpisz go ponownie.</string>
+    <string name="pin_recovery_verify">Potwierdź tożsamość</string>
+    <string name="pin_recovery_system_description">Potwierdź tożsamość, aby ustawić nowy PIN Aftersum.</string>
+    <string name="pin_recovery_unavailable">Android nie potwierdził tożsamości. Ustaw blokadę ekranu i ponów próbę. PIN bez zmian.</string>
+    <string name="pin_recovery_cancelled">Anulowano weryfikację. PIN bez zmian.</string>
+    <string name="pin_recovery_mismatch">Podane PIN-y się różnią. Wpisz nowy PIN ponownie.</string>
+</resources>

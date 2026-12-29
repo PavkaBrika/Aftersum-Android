@@ -1,0 +1,18 @@
+<resources>
+    <string name="debt_upgrade_title">Utang setelah pembaruan</string>
+    <string name="debt_upgrade_intro">Catatan Anda masih ada. Begini cara menemukannya.</string>
+    <string name="debt_upgrade_got_it">Mengerti</string>
+    <string name="debt_upgrade_currency_topic">Utang per mata uang</string>
+    <string name="debt_upgrade_currency_notice">Ubah mata uang pada kartu saldo untuk melihat utang lain.</string>
+    <string name="debt_upgrade_history_topic">Jurnal</string>
+    <string name="debt_upgrade_history_notice">Catatan lama ada di tab “Jurnal” setiap profil.</string>
+    <string name="debt_upgrade_currency_hint">Utang dalam mata uang lain</string>
+    <string name="debt_upgrade_currency_description">Ganti mata uang untuk melihat utang lain.</string>
+    <string name="debt_upgrade_open_currencies">Buka daftar mata uang</string>
+    <string name="debt_upgrade_history_hint">Catatan ada di jurnal</string>
+    <string name="debt_upgrade_history_description">Buka “Jurnal” untuk melihat catatan dari versi sebelumnya.</string>
+    <string name="debt_upgrade_open_journal">Buka jurnal</string>
+    <string name="debt_upgrade_close_notice">Tutup info pembaruan</string>
+    <string name="debt_upgrade_close_currency_hint">Tutup tips mata uang</string>
+    <string name="debt_upgrade_close_history_hint">Tutup tips jurnal</string>
+</resources>

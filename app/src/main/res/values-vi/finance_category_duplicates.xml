@@ -1,0 +1,9 @@
+<resources>
+    <string name="finance_expense_name_taken">Đã có danh mục chi cùng tên</string>
+    <string name="finance_income_name_taken">Đã có danh mục thu cùng tên</string>
+    <string name="finance_name_match_archived">%1$s đã được lưu trữ</string>
+    <string name="finance_name_matches_archived">Có danh mục cùng tên trong kho lưu trữ</string>
+    <string name="finance_use_matching_category">Chọn %1$s</string>
+    <string name="finance_restore_and_use_category">Khôi phục và chọn</string>
+    <string name="finance_restore_matching_category_named">Khôi phục và chọn “%1$s”</string>
+</resources>

@@ -1,0 +1,16 @@
+<resources>
+    <string name="operation_search">Buscar movimientos</string>
+    <string name="operation_keyword">Palabra del comentario</string>
+    <string name="operation_scope">Movimientos de todas las fechas, incluidos los de categorías archivadas</string>
+    <string name="operation_recent">Movimientos recientes</string>
+    <string name="operation_empty">Añade un comentario al movimiento para encontrarlo aquí.</string>
+    <string name="operation_all_currencies">Todas las monedas</string>
+    <plurals name="operation_matches">
+        <item quantity="one">Se encontró %d movimiento.</item>
+        <item quantity="many">Se encontraron %d movimientos.</item>
+        <item quantity="other">Se encontraron %d movimientos.</item>
+    </plurals>
+    <string name="operation_expense">Gasto</string>
+    <string name="operation_income">Ingreso</string>
+    <string name="operation_no_match">Sin resultados. Prueba con otra palabra o parte de ella.</string>
+</resources>

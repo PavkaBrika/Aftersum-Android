@@ -1,0 +1,7 @@
+<resources>
+    <string name="journal_new_card">Nieuw dagboek</string>
+    <string name="journal_operation_entry">Boeking</string>
+    <string name="journal_operation_debt">Lening</string>
+    <string name="journal_create_failed">Boeking opslaan mislukt</string>
+    <string name="debt_due_before_entry">Kies een vervaldatum op of na de boekdatum.</string>
+</resources>

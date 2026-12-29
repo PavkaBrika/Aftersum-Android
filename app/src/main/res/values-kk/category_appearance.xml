@@ -1,0 +1,9 @@
+<resources>
+    <string name="category_appearance">Белгіше мен түс</string>
+    <string name="emoji_tab_transport">Көлік</string>
+    <string name="category_appearance_done">Дайын</string>
+    <string name="emoji_tab_sport">Спорт</string>
+    <string name="emoji_tab_tech">Техника</string>
+    <string name="emoji_tab_travel">Саяхат</string>
+    <string name="emoji_tab_pets">Үй жануарлары</string>
+</resources>

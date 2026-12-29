@@ -158,7 +158,7 @@ internal fun EntrySearchScreen(
     val colors = bubbleColors()
     val motion = LocalEntrySearchMotion.current?.progress
     val fadeContent = Modifier.graphicsLayer {
-        alpha = motion?.let { ((it.value - .38f) / .62f).coerceIn(0f, 1f) } ?: 1f
+        alpha = motion?.let { searchContentAlpha(it.value) } ?: 1f
     }
     val pane = stringResource(R.string.operation_search)
     val words = start?.words.orEmpty()
@@ -181,7 +181,12 @@ internal fun EntrySearchScreen(
                 ).then(tracking.visible()),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                FinanceSearchBar(
+                val action = if (query.isEmpty()) EntryAction.CLOSE_SEARCH else EntryAction.CLEAR_SEARCH
+                BubbleSearchField(
+                    label = stringResource(R.string.operation_keyword),
+                    expansion = motion,
+                    menuOrigin = LocalEntrySearchMotion.current?.origin,
+                    actionModifier = tracking.visible(action),
                     query = query,
                     suppressAutoFocus = suppressAutoFocus,
                     onQueryChange = {
@@ -190,14 +195,15 @@ internal fun EntrySearchScreen(
                     },
                     onSearch = { typing = false },
                     onClear = {
+                        tracking.pressed(action)
                         browsing = false
                         update("")
                     },
                     onClose = {
+                        tracking.pressed(action)
                         focus.clearFocus()
                         onBack()
                     },
-                    tracking = tracking,
                 )
                 Row(
                     fadeContent.padding(top = if (tight) 3.dp else 8.dp, bottom = 2.dp),

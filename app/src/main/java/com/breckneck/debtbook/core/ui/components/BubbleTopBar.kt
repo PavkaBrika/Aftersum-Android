@@ -37,7 +37,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -70,9 +69,10 @@ internal fun BubbleTopBar(
     modifier: Modifier = Modifier,
     backEnabled: Boolean = true,
     leadingTitle: (@Composable () -> Unit)? = null,
-    titleContent: (@Composable () -> Unit)? = null,
+    titleContent: (@Composable (Dp) -> Unit)? = null,
     subtitle: String? = null,
     confirmation: String? = null,
+    singleLineTitle: Boolean = false,
     action: @Composable (Dp) -> Unit = { Spacer(Modifier.size(it)) },
 ) {
     val colors = bubbleColors()
@@ -82,7 +82,7 @@ internal fun BubbleTopBar(
     )
     val twoLines = rememberTextMeasurer().measure("$title\n$title", style = titleStyle, maxLines = 2)
     val bubbleHeight = with(LocalDensity.current) { maxOf(48.dp, twoLines.size.height.toDp() + 2.dp) }
-    val menu = remember { BubbleBarMenu() }
+    val menuMaxWidthPx = remember { mutableIntStateOf(0) }
     val titleWidthPx = remember { mutableIntStateOf(0) }
     val transition = updateTransition(confirmation, label = "Header confirmation")
     val expansion = transition.animateFloat(
@@ -110,14 +110,16 @@ internal fun BubbleTopBar(
             ) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back))
             }
-            Row(
+            if (titleContent != null) {
+                Box(Modifier.fillMaxWidth().height(bubbleHeight)) { titleContent(bubbleHeight) }
+            } else Row(
                 modifier = Modifier.height(bubbleHeight)
                     .then(if (message != null) Modifier
                         .onSizeChanged { titleWidthPx.intValue = it.width }
                         .clearAndSetSemantics {}
                         .graphicsLayer { alpha = (1f - expansion.value / .52f).coerceIn(0f, 1f) }
                     else Modifier)
-                    .then(if (titleContent == null) Modifier.semantics(mergeDescendants = true) { heading() } else Modifier.fillMaxWidth())
+                    .semantics(mergeDescendants = true) { heading() }
                     .dropShadow(CircleShape, BubbleElevation.PillShadow)
                     .background(colors.headerBubble, CircleShape)
                     .border(1.dp, colors.border, CircleShape)
@@ -125,9 +127,7 @@ internal fun BubbleTopBar(
                 horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (titleContent != null) {
-                    titleContent()
-                } else if (subtitle != null) {
+                if (subtitle != null) {
                     leadingTitle?.invoke()
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
@@ -147,13 +147,14 @@ internal fun BubbleTopBar(
                         title,
                         color = colors.ink,
                         style = titleStyle,
-                        maxLines = 2,
+                        maxLines = if (singleLineTitle) 1 else 2,
                         overflow = TextOverflow.Ellipsis,
+                        autoSize = if (singleLineTitle) MaxFirstTextAutoSize(12.sp, titleStyle.fontSize) else null,
                     )
                 }
             }
             Box {
-                CompositionLocalProvider(LocalBubbleBarMenu provides menu) { action(bubbleHeight) }
+                CompositionLocalProvider(LocalBubbleMenuMaxWidthPx provides menuMaxWidthPx) { action(bubbleHeight) }
             }
             if (message != null) {
                 // Keep the message at its final width. Only drawing changes between frames.
@@ -207,7 +208,7 @@ internal fun BubbleTopBar(
         val actionsStart = end - trailing.width
         val titleStart = start + back.width + gap
         // Reserve the back button and the same gap even if menu labels wrap at a large font size.
-        menu.maxWidthPx = maxOf(trailing.width, end - titleStart)
+        menuMaxWidthPx.intValue = maxOf(trailing.width, end - titleStart)
         val titleEnd = (actionsStart - if (trailing.width > 0) gap else 0).coerceAtLeast(titleStart)
         val availableWidth = titleEnd - titleStart
         val titleWidth = if (titleContent == null && leadingTitle == null && trailing.width > 0) {
@@ -227,10 +228,7 @@ internal fun BubbleTopBar(
         val feedback = measurables.getOrNull(3)?.measure(Constraints.fixed(controls.maxWidth, heading.height))
         layout(width, height) {
             val top = (height - heading.height) / 2
-            heading.placeRelativeWithLayer(headingStart, top) {
-                compositingStrategy = CompositingStrategy.ModulateAlpha
-                alpha = menu.motion?.headingAlpha(end - headingStart - heading.width - gap) ?: 1f
-            }
+            heading.placeRelative(headingStart, top)
             feedback?.placeRelative(start, top)
             back.placeRelative(start, (height - back.height) / 2)
             trailing.placeRelative(actionsStart, (height - trailing.height) / 2)

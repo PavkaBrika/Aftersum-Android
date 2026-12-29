@@ -1,0 +1,5 @@
+<resources>
+    <string name="reminder_every_day">Varje dag</string>
+    <string name="reminder_month_selection">%1$d av 31 valda</string>
+    <string name="reminder_settings_hint">Du kan slå på påminnelser senare i Inställningar</string>
+</resources>

@@ -1,0 +1,21 @@
+<resources>
+    <string name="finance_duplicate_last_expense">Viimeisin meno: %1$s · %2$s</string>
+    <string name="finance_duplicate_last_income">Viimeisin tulo: %1$s · %2$s</string>
+    <string name="finance_duplicate_no_entries">Ei tapahtumia</string>
+    <string name="finance_duplicate_category_actions">Toiminnot: %1$s, %2$s</string>
+    <string name="finance_duplicate_view_entries">Näytä tapahtumat</string>
+    <string name="finance_duplicate_history_title">Luokan tapahtumat: %1$s</string>
+    <string name="finance_duplicate_close">Sulje</string>
+    <string name="finance_duplicate_merge_action">Yhdistä toiseen luokkaan</string>
+    <string name="finance_duplicate_merge_title">Yhdistä luokat</string>
+    <string name="finance_duplicate_choose_target">Valitse säilytettävä luokka.</string>
+    <string name="finance_duplicate_keep">Säilytettävä luokka</string>
+    <string name="finance_duplicate_target_archived">Pysyy arkistossa</string>
+    <string name="finance_duplicate_merge_retry">Luokat tai tapahtumat ovat muuttuneet. Tarkista ne ja yritä uudelleen.</string>
+    <string name="finance_duplicate_merge_confirm">Yhdistä</string>
+    <string name="finance_removed_category_limits">Myös poistettavan luokan kuukausirajat poistetaan.</string>
+    <plurals name="finance_duplicate_merge_count">
+        <item quantity="one">Tähän luokkaan siirtyy %d tapahtuma. Toinen luokka poistetaan.</item>
+        <item quantity="other">Tähän luokkaan siirtyy %d tapahtumaa. Toinen luokka poistetaan.</item>
+    </plurals>
+</resources>

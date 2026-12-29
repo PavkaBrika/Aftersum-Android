@@ -1,0 +1,7 @@
+<resources>
+    <string name="expense_shortcut">Wydatek</string>
+    <string name="expense_shortcut_pin">Skrót do wydatków</string>
+    <string name="expense_shortcut_pin_hint">Dodaj do ekranu\ngłównego</string>
+    <string name="expense_shortcut_unavailable">Nie dodano skrótu do ekranu głównego.</string>
+    <string name="expense_shortcut_continue">Kontynuuj od ostatniego miejsca.</string>
+</resources>

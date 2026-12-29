@@ -261,7 +261,7 @@ class PartialRepaymentScreenTest {
                     .performClick()
                 compose.onNodeWithTag("repaymentAmountInput").performTextReplacement("101")
                 compose.onNodeWithTag("repaymentSaveButton").performClick()
-                val over = compose.onNodeWithText(context.getString(R.string.repayment_over, "100", "EUR"))
+                val over = compose.onNodeWithText(context.getString(R.string.repayment_over, 100.toBigDecimal().financeMoney("EUR")))
                 compose.waitUntil(6000) { over.isDisplayed() }
                 assertAmount(100 * sign)
                 compose.onNodeWithTag("repaymentAmountInput").performTextReplacement("20")
@@ -324,7 +324,7 @@ class PartialRepaymentScreenTest {
                 compose.onNodeWithText(context.getString(R.string.repayment_invalid)).assertIsDisplayed()
                 amountInput.performTextReplacement("76")
                 compose.onNodeWithTag("repaymentSaveButton").performClick()
-                compose.onNodeWithText(context.getString(R.string.repayment_edit_over, "75", "EUR")).assertIsDisplayed()
+                compose.onNodeWithText(context.getString(R.string.repayment_edit_over, 75.toBigDecimal().financeMoney("EUR"))).assertIsDisplayed()
                 assertEquals(last, dao.getAllDebtsById(humanId).single { it.id == last.id })
                 assertAmount(0)
                 amountInput.performTextReplacement("70")

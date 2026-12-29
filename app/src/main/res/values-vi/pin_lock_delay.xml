@@ -1,0 +1,8 @@
+<resources>
+    <string name="pin_lock_delay_title">Khóa sau khi rời ứng dụng</string>
+    <string name="pin_lock_immediately">Ngay lập tức</string>
+    <string name="pin_lock_30_seconds">Sau 30 giây</string>
+    <string name="pin_lock_1_minute">Sau 1 phút</string>
+    <string name="pin_lock_5_minutes">Sau 5 phút</string>
+    <string name="pin_lock_delay_explanation">Nếu Android đóng ứng dụng chạy nền, bạn sẽ cần nhập lại PIN.</string>
+</resources>

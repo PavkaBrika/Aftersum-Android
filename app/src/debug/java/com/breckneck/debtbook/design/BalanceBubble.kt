@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.core.ui.components.BubbleBalanceCard
 import com.breckneck.debtbook.core.ui.theme.DebtBookTheme
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
+import com.breckneck.deptbook.domain.util.MoneyDisplay
+import java.util.Locale
 
 @Preview(name = "Баланс · день", widthDp = 390, locale = "ru")
 @Preview(name = "Баланс · ночь", widthDp = 390, locale = "ru", uiMode = Configuration.UI_MODE_NIGHT_YES)
@@ -28,11 +30,14 @@ import com.breckneck.debtbook.core.ui.theme.bubbleColors
 @Composable
 private fun BalanceBubblePreview() {
     var dollars by remember { mutableStateOf(false) }
+    val currency = if (dollars) "USD" else "RUB"
+    fun amount(value: Int, signed: Boolean = false) =
+        MoneyDisplay.symbolLabel(value.toBigDecimal(), currency, Locale.forLanguageTag("ru-RU"), signed)
     DebtBookTheme {
         BubbleBalanceCard(
             title = "Общий баланс",
-            currency = if (dollars) "USD" else "RUB",
-            balance = if (dollars) "+80 $" else "+18 300 ₽",
+            currency = currency,
+            balance = amount(if (dollars) 80 else 18300, signed = true),
             showCoins = true,
             onCurrencyClick = { dollars = !dollars },
             modifier = Modifier.padding(16.dp),
@@ -40,8 +45,8 @@ private fun BalanceBubblePreview() {
             val colors = bubbleColors()
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 HorizontalDivider(color = colors.heroBorder)
-                val receivable = if (dollars) "80 $" else "22 500 ₽"
-                val payable = if (dollars) "0 $" else "4 200 ₽"
+                val receivable = amount(if (dollars) 80 else 22500).text
+                val payable = amount(if (dollars) 0 else 4200).text
                 if (compact) {
                     SummaryAmount("Мне должны", receivable, colors.heroMuted)
                     SummaryAmount("Я должен", payable, colors.heroMuted)

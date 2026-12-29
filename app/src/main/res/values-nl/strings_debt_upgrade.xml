@@ -1,0 +1,18 @@
+<resources>
+    <string name="debt_upgrade_title">Schulden na de update</string>
+    <string name="debt_upgrade_intro">Je gegevens zijn er nog. Hier vind je ze.</string>
+    <string name="debt_upgrade_got_it">Begrepen</string>
+    <string name="debt_upgrade_currency_topic">Schulden per valuta</string>
+    <string name="debt_upgrade_currency_notice">Wijzig de valuta op de saldokaart om andere schulden te zien.</string>
+    <string name="debt_upgrade_history_topic">Dagboek</string>
+    <string name="debt_upgrade_history_notice">Je eerdere boekingen staan bij elke persoon op het tabblad Dagboek.</string>
+    <string name="debt_upgrade_currency_hint">Schulden in andere valuta’s</string>
+    <string name="debt_upgrade_currency_description">Wissel van valuta om je andere schulden te zien.</string>
+    <string name="debt_upgrade_open_currencies">Valutalijst openen</string>
+    <string name="debt_upgrade_history_hint">Je boekingen staan in het dagboek</string>
+    <string name="debt_upgrade_history_description">Open het tabblad Dagboek voor boekingen uit eerdere versies.</string>
+    <string name="debt_upgrade_open_journal">Dagboek openen</string>
+    <string name="debt_upgrade_close_notice">Updatebericht sluiten</string>
+    <string name="debt_upgrade_close_currency_hint">Valutatip sluiten</string>
+    <string name="debt_upgrade_close_history_hint">Dagboektip sluiten</string>
+</resources>

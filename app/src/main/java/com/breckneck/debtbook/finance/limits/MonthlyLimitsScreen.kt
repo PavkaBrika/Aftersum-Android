@@ -29,15 +29,14 @@ import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.*
 import com.breckneck.debtbook.finance.details.screen.FinanceEntryAction
 import com.breckneck.debtbook.finance.details.screen.FinanceEntrySheet
-import com.breckneck.debtbook.finance.main.FinancePeriod
 import com.breckneck.debtbook.finance.main.FinancePeriodLabel
 import com.breckneck.debtbook.finance.main.financeDays
+import com.breckneck.debtbook.finance.moneyLabel
 import com.breckneck.deptbook.domain.model.ExpenseLimit
 import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.model.LimitProgress
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
-import com.breckneck.deptbook.domain.util.FinanceInterval
 
 @Composable
 internal fun MonthlyLimitsScreen(
@@ -158,7 +157,7 @@ private fun LazyListScope.limitList(
     item("month") {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { FinancePeriodLabel(FinancePeriod(FinanceInterval.MONTH, data.today)) }
+            Box(Modifier.weight(1f)) { FinancePeriodLabel(data.month) }
             val colors = bubbleColors()
             BubbleBalanceCurrencyButton(data.currency, {
                 tracking.pressed(EntryAction.LIMIT_CURRENCY)
@@ -219,13 +218,14 @@ private fun LazyListScope.limitDetails(
         val code = row.limit.currency
         val over = row.remaining.signum() < 0
         Box(Modifier.padding(bottom = 10.dp)) {
-            FinancePeriodLabel(FinancePeriod(FinanceInterval.MONTH, data.today))
+            FinancePeriodLabel(data.month)
         }
         val palette = if (over) BubbleBalancePalette(colors.dangerContainer, colors.danger, colors.ink, colors.border)
             else bubbleBalancePalette()
         BubbleBalanceCard(
             title = stringResource(if (over) R.string.limit_excess else R.string.limit_remaining),
-            balance = row.remaining.abs().financeMoney(code), balanceValue = row.remaining.abs(), palette = palette,
+            balance = row.remaining.abs().moneyLabel(code), balanceValue = row.remaining.abs(),
+            singleLineAmount = true, palette = palette,
         ) {
             Text(stringResource(R.string.limit_progress, row.spent.financeMoney(code), row.limit.amount.financeMoney(code)),
                 color = palette.content)

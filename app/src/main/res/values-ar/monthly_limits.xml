@@ -1,0 +1,22 @@
+<resources>
+    <string name="limits_title">حدود الإنفاق الشهرية</string>
+    <string name="limits_start">اختر فئة وحدّد لها حدًا شهريًا للإنفاق. يمكنك اختيار حدّ مختلف لكل فئة.</string>
+    <string name="limit_over">تجاوزت الحد بمقدار \u2068%1$s\u2069</string>
+    <string name="limit_left">المتبقي \u2068%1$s\u2069</string>
+    <string name="limit_progress">أنفقت \u2068%1$s\u2069 من أصل \u2068%2$s\u2069</string>
+    <string name="limit_remaining">المتبقي هذا الشهر</string>
+    <string name="limit_excess">تجاوز الميزانية</string>
+    <string name="limit_plan">حدّ الإنفاق الشهري</string>
+    <string name="limit_delete">حذف الحد</string>
+    <string name="limit_delete_explanation">ستبقى كل المصروفات في السجل.</string>
+    <string name="limit_no_purchases">لم تُسجّل أي مصروفات في هذه الفئة هذا الشهر.</string>
+    <string name="limit_no_categories">لا توجد فئات مصروفات نشطة أخرى بهذه العملة. اختر عملة أخرى أو أضف فئة في «المصروفات».</string>
+    <string name="limit_renewal">يبقى حدّ الإنفاق نفسه كل شهر، ويبدأ حساب المصروفات من الصفر في اليوم الأول من كل شهر.</string>
+    <string name="finance_compare_expenses">مقارنة المصروفات</string>
+    <string name="limits_short">الحدود</string>
+    <string name="limits_available">تحديد حدّ</string>
+    <string name="limit_new">إضافة حدّ</string>
+    <string name="limit_will_exceed">سيتجاوز هذا المصروف الحد بمقدار \u2068%1$s\u2069</string>
+    <string name="limit_already_over">تجاوزت الحد بالفعل بمقدار \u2068%1$s\u2069</string>
+    <string name="limit_after">بعد الحفظ ستتجاوز الحد بمقدار \u2068%1$s\u2069</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="category_appearance">아이콘 및 색상</string>
+    <string name="emoji_tab_transport">교통</string>
+    <string name="category_appearance_done">완료</string>
+    <string name="emoji_tab_sport">스포츠</string>
+    <string name="emoji_tab_tech">기술</string>
+    <string name="emoji_tab_travel">여행</string>
+    <string name="emoji_tab_pets">반려동물</string>
+</resources>

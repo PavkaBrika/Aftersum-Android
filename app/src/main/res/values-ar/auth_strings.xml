@@ -1,0 +1,12 @@
+<resources>
+    <string name="pin_recovery_title">نسيت رمز PIN؟</string>
+    <string name="pin_recovery_message">سيطلب Android تأكيد هويتك. بعدها عيّن رمز PIN جديدًا للتطبيق.</string>
+    <string name="pin_unavailable">تعذّرت قراءة رمز PIN المحفوظ. استخدم بصمة الإصبع إذا كانت مفعّلة، وإلا فاضغط على «نسيت رمز PIN؟».</string>
+    <string name="pin_save_failed_title">لم يُحفظ رمز PIN</string>
+    <string name="pin_save_failed_message">لم يتغيّر إعداد رمز PIN السابق. أدخل الرمز مجددًا.</string>
+    <string name="pin_recovery_verify">تأكيد الهوية</string>
+    <string name="pin_recovery_system_description">أكّد هويتك لتعيين رمز PIN جديد في Aftersum.</string>
+    <string name="pin_recovery_unavailable">تعذّر على Android تأكيد هويتك. فعّل قفل الشاشة وحاول مجددًا. لم يتغيّر رمز PIN.</string>
+    <string name="pin_recovery_cancelled">أُلغي التأكيد. لم يتغيّر رمز PIN.</string>
+    <string name="pin_recovery_mismatch">الرمزان غير متطابقان. أدخل رمز PIN الجديد مجددًا.</string>
+</resources>

@@ -1,0 +1,22 @@
+<resources>
+    <string name="limits_title">Limity miesięczne</string>
+    <string name="limits_start">Wybierz kategorię i ustaw miesięczny limit. Każda może mieć własny.</string>
+    <string name="limit_over">Ponad limit: %1$s</string>
+    <string name="limit_left">Pozostało %1$s</string>
+    <string name="limit_progress">Wydano %1$s z %2$s</string>
+    <string name="limit_remaining">Pozostało w tym miesiącu</string>
+    <string name="limit_excess">Przekroczono limit</string>
+    <string name="limit_plan">Limit miesięczny</string>
+    <string name="limit_delete">Usuń limit</string>
+    <string name="limit_delete_explanation">Wydatki zostaną w dzienniku.</string>
+    <string name="limit_no_purchases">Brak wydatków w tym miesiącu.</string>
+    <string name="limit_no_categories">Nie ma już aktywnych kategorii wydatków w tej walucie. Zmień walutę lub dodaj kategorię w sekcji Wydatki.</string>
+    <string name="limit_renewal">Limit jest taki sam co miesiąc. Pierwszego dnia miesiąca liczymy wydatki od zera.</string>
+    <string name="finance_compare_expenses">Porównaj wydatki</string>
+    <string name="limits_short">Limity</string>
+    <string name="limits_available">Ustaw limit</string>
+    <string name="limit_new">Dodaj limit</string>
+    <string name="limit_will_exceed">Ten wydatek przekroczy limit o %1$s</string>
+    <string name="limit_already_over">Limit już przekroczony o %1$s</string>
+    <string name="limit_after">Po zapisie limit będzie przekroczony o %1$s</string>
+</resources>

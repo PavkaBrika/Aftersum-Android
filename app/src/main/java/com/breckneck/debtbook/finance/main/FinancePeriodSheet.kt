@@ -3,15 +3,23 @@ package com.breckneck.debtbook.finance.main
 import android.content.Context
 import android.text.format.DateFormat
 import android.text.format.DateUtils
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -19,6 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -35,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -43,11 +53,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.BubbleBottomSheet
@@ -56,6 +75,8 @@ import com.breckneck.debtbook.core.ui.components.BubbleFieldRow
 import com.breckneck.debtbook.core.ui.components.BubbleGroup
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
 import com.breckneck.debtbook.core.ui.components.LocalFullHeightSheet
+import com.breckneck.debtbook.core.ui.components.inlineEnter
+import com.breckneck.debtbook.core.ui.components.inlineExit
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.FinanceDatePicker
 import com.breckneck.debtbook.settings.SettingsChoiceRow
@@ -74,6 +95,7 @@ private enum class DateField { ANCHOR, START, END }
 internal fun FinancePeriodSheet(period: FinancePeriod, onApply: (FinancePeriod) -> Unit, onDismiss: () -> Unit) {
     val colors = bubbleColors()
     val locale = regionalDateLocale()
+    val feedback = LocalHapticFeedback.current
     var interval by rememberSaveable { mutableStateOf(period.interval) }
     var day by rememberSaveable { mutableStateOf(period.day) }
     var rangeStart by rememberSaveable { mutableStateOf(period.days().start) }
@@ -89,39 +111,63 @@ internal fun FinancePeriodSheet(period: FinancePeriod, onApply: (FinancePeriod) 
     PeriodSheet(onDismiss, valid = draft != null, apply = { draft?.let(onApply) }) { active ->
         val range = FinanceInterval.DATE_RANGE
         IntervalOptions(FinanceInterval.entries.filter { it != range }.chunked(2) + listOf(listOf(range))) { option, modifier ->
-            IntervalOption(option.labelResource, option == interval, active, modifier) { interval = option }
-        }
-        BubbleGroup {
-            when (interval) {
-                FinanceInterval.DATE_RANGE -> {
-                    PeriodField(R.string.finance_range_start, LedgerDate.display(rangeStart, locale), active) {
-                        dateField = DateField.START
-                    }
-                    HorizontalDivider(color = colors.border)
-                    PeriodField(R.string.finance_range_end, LedgerDate.display(rangeEnd, locale), active) {
-                        dateField = DateField.END
-                    }
-                }
-                FinanceInterval.WEEK ->
-                    PeriodField(R.string.finance_choose_week, requireNotNull(draft).label(locale), active) { choosingWeek = true }
-                else -> {
-                    val label = when (interval) {
-                        FinanceInterval.MONTH -> R.string.finance_period_month_day
-                        FinanceInterval.YEAR -> R.string.finance_period_year_day
-                        else -> R.string.finance_period_day
-                    }
-                    PeriodField(label, LedgerDate.display(day, locale), active) { dateField = DateField.ANCHOR }
-                }
+            IntervalOption(option.labelResource, option == interval, active, modifier) {
+                if (option == range && interval != range) feedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                interval = option
             }
         }
-        if (draft == null) {
-            Text(stringResource(R.string.finance_range_invalid), color = colors.danger, style = MaterialTheme.typography.bodyMedium)
-        } else if (interval == FinanceInterval.MONTH || interval == FinanceInterval.YEAR) {
-            Text(
-                stringResource(R.string.finance_period_preview, draft.label(locale)),
-                color = colors.muted,
-                style = MaterialTheme.typography.bodyMedium,
+        val label = when (interval) {
+            FinanceInterval.DAY -> R.string.finance_period_day
+            FinanceInterval.WEEK -> R.string.finance_choose_week
+            FinanceInterval.MONTH -> R.string.finance_period_month_day
+            FinanceInterval.YEAR -> R.string.finance_period_year_day
+            FinanceInterval.DATE_RANGE -> R.string.finance_range_start
+        }
+        val value = when (interval) {
+            FinanceInterval.WEEK -> requireNotNull(draft).label(locale)
+            FinanceInterval.DATE_RANGE -> LedgerDate.display(rangeStart, locale)
+            else -> LedgerDate.display(day, locale)
+        }
+        val note = when {
+            draft == null -> stringResource(R.string.finance_range_invalid) to colors.danger
+            interval == FinanceInterval.MONTH || interval == FinanceInterval.YEAR ->
+                stringResource(R.string.finance_period_preview, draft.label(locale)) to colors.muted
+            else -> null
+        }
+        Column {
+            PeriodDates(
+                label, value, LedgerDate.display(rangeEnd, locale), interval == range, active,
+                onFirst = {
+                    when (interval) {
+                        FinanceInterval.WEEK -> choosingWeek = true
+                        FinanceInterval.DATE_RANGE -> dateField = DateField.START
+                        else -> dateField = DateField.ANCHOR
+                    }
+                },
+                onEnd = { dateField = DateField.END },
             )
+            AnimatedContent(
+                targetState = note,
+                contentKey = { it != null },
+                transitionSpec = {
+                    // Match the expansion and collapse of the end date row.
+                    val duration = if (targetState == null) 240 else 180
+                    (fadeIn(tween(150)) togetherWith fadeOut(tween(150)))
+                        .using(SizeTransform { _, _ -> tween(duration) })
+                },
+                label = "Period note",
+            ) { displayedNote ->
+                if (displayedNote != null) {
+                    Text(
+                        displayedNote.first,
+                        Modifier.padding(top = 12.dp).then(
+                            if (note == null) Modifier.clearAndSetSemantics {} else Modifier,
+                        ),
+                        color = displayedNote.second,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
         }
     }
     dateField?.let { field ->
@@ -219,11 +265,84 @@ internal fun IntervalOption(
 }
 
 @Composable
-internal fun PeriodField(label: Int, value: String, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun PeriodDates(
+    label: Int,
+    value: String,
+    end: String,
+    range: Boolean,
+    enabled: Boolean,
+    onFirst: () -> Unit,
+    onEnd: () -> Unit,
+) {
+    val colors = bubbleColors()
+    val accent by animateFloatAsState(if (range) 1f else 0f, tween(220), label = "Calendar accent")
+    var groupHeight by remember { mutableIntStateOf(0) }
+    var firstHeight by remember { mutableIntStateOf(0) }
+    var endHeight by remember { mutableIntStateOf(0) }
+    val divider = 1.dp
+    BubbleGroup(Modifier.onSizeChanged { groupHeight = it.height }) {
+        PeriodField(
+            label, value, enabled,
+            Modifier.onSizeChanged { firstHeight = it.height }.zIndex(1f),
+            leading = {
+                PeriodCalendar(accent, Modifier.drawBehind {
+                    // Follow the measured expansion, including reversals and wrapped dates.
+                    val visible = groupHeight - firstHeight
+                    if (visible > 0 && endHeight > 0) {
+                        val progress = (visible.toFloat() / (endHeight + divider.roundToPx())).coerceAtMost(1f)
+                        val gap = (firstHeight + endHeight) / 2f + divider.roundToPx() - size.height
+                        val start = Offset(center.x, size.height)
+                        drawLine(
+                            color = colors.onMint.copy(alpha = .65f * progress),
+                            start = start,
+                            end = start.copy(y = start.y + gap * progress),
+                            strokeWidth = 4.dp.toPx(),
+                            cap = StrokeCap.Butt,
+                        )
+                    }
+                })
+            },
+            onClick = onFirst,
+        )
+        AnimatedVisibility(visible = range, enter = inlineEnter(), exit = inlineExit) {
+            Column(if (range) Modifier else Modifier.clearAndSetSemantics {}) {
+                HorizontalDivider(thickness = divider, color = colors.border)
+                PeriodField(
+                    R.string.finance_range_end, end, enabled && range,
+                    Modifier.onSizeChanged { endHeight = it.height },
+                    leading = { PeriodCalendar(1f) },
+                    onClick = onEnd,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PeriodCalendar(progress: Float, modifier: Modifier = Modifier) {
+    val colors = bubbleColors()
+    Box(
+        modifier.fillMaxSize().background(lerp(colors.background, colors.mint, progress), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Outlined.DateRange, null, Modifier.size(18.dp), tint = lerp(colors.muted, colors.onMint, progress))
+    }
+}
+
+@Composable
+internal fun PeriodField(
+    label: Int,
+    value: String,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
+    onClick: () -> Unit,
+) {
     BubbleFieldRow(
         Icons.Outlined.DateRange,
         stringResource(label),
         modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        leading = leading,
     ) { Text(value) }
 }
 

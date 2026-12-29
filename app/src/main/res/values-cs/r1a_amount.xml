@@ -1,0 +1,3 @@
+<resources>
+    <string name="invalid_decimal_amount">Zadejte částku s desetinnou tečkou nebo čárkou a dodržte počet desetinných míst pro tuto měnu.</string>
+</resources>

@@ -8,8 +8,9 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.BalanceDirection
 import com.breckneck.debtbook.core.ui.components.BalanceFlow
 import com.breckneck.debtbook.core.ui.components.BalanceSummaryCard
-import com.breckneck.debtbook.finance.financeMoney
+import com.breckneck.debtbook.finance.moneyLabel
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
+import com.breckneck.deptbook.domain.util.MoneyDisplay
 import java.math.BigDecimal
 
 @Composable
@@ -29,7 +30,7 @@ internal fun FinanceOverview(
     title: String = stringResource(R.string.finance_period_total),
 ) {
     val net = if (income != null && expenses != null) income - expenses else null
-    val formatted = net?.let { (if (it.signum() > 0) "+" else "") + it.financeMoney(currency) } ?: "…"
+    val formatted = net?.let { it.moneyLabel(currency, signed = true) } ?: MoneyDisplay.Label("…")
 
     BalanceSummaryCard(
         title = title,
@@ -37,10 +38,10 @@ internal fun FinanceOverview(
         formattedBalance = formatted,
         currency = currency,
         first = BalanceFlow(
-            stringResource(R.string.revenues), income, income?.financeMoney(currency) ?: "…", BalanceDirection.Incoming,
+            stringResource(R.string.revenues), income, income?.moneyLabel(currency) ?: MoneyDisplay.Label("…"), BalanceDirection.Incoming,
         ),
         second = BalanceFlow(
-            stringResource(R.string.expenses), expenses, expenses?.financeMoney(currency) ?: "…", BalanceDirection.Outgoing,
+            stringResource(R.string.expenses), expenses, expenses?.moneyLabel(currency) ?: MoneyDisplay.Label("…"), BalanceDirection.Outgoing,
         ),
         onCurrencyClick = onCurrencyClick,
         modifier = Modifier.testTag("financeBalance"),

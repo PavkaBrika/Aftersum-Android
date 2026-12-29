@@ -85,7 +85,7 @@
     <string name="dev_ads_interstitial_cooldown">После закрытия рекламы подождите 30 секунд. Показ возможен при следующем подходящем действии.</string>
     <string name="dev_ads_interstitial_limit">Исчерпан лимит полноэкранных показов в текущем процессе.</string>
     <string name="dev_ads_interstitial_showing">Идёт полноэкранный показ.</string>
-    <string name="dev_ads_interstitial_ready">Готова к показу при завершении работы с записью.</string>
+    <string name="dev_ads_interstitial_ready">Готова к показу.</string>
     <string name="dev_ads_interstitial_paywall_ready">При следующем подходящем показе откроется тестовый пейволл.</string>
     <string name="dev_ads_interstitial_pending">Ожидаем загрузки межстраничной рекламы.</string>
     <string name="dev_ads_autopaywall_ready">Заменит следующее подходящее полноэкранное объявление.</string>
@@ -120,10 +120,14 @@
     <string name="dev_ad_stage_banner">Только нижний баннер.</string>
     <string name="dev_ad_stage_once">Баннер и до одного полноэкранного показа за 24 часа.</string>
     <string name="dev_ad_stage_twice">Баннер и до двух полноэкранных показов за 24 часа.</string>
-    <string name="dev_ad_stage_inline">Баннеры в списках на главных вкладках и до двух полноэкранных показов за 24 часа.</string>
+    <string name="dev_ad_stage_inline">Реклама в списках и до 4 полноэкранных показов за запуск приложения.</string>
     <string name="dev_ads_stage_block">На этом этапе полноэкранных показов нет.</string>
     <string name="dev_ads_frequency">Исчерпан лимит визита, лимит за 24 часа или ещё не прошло 4 часа с последнего показа.</string>
     <string name="dev_ads_quiet_time">С начала визита нужно 30 секунд, с последней записи — 5 секунд.</string>
     <string name="dev_ads_webview">В этой версии Android System WebView рекламные баннеры не отображаются.</string>
     <string name="dev_ads_low_memory">Устройству не хватает памяти для полноэкранной рекламы.</string>
+    <string name="dev_inline_format">Реклама в списках</string>
+    <string name="dev_inline_auto">A/B-тест</string>
+    <string name="dev_inline_banner">Баннер</string>
+    <string name="dev_inline_native">Нативная</string>
 </resources>

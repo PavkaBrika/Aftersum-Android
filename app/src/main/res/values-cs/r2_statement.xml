@@ -1,0 +1,19 @@
+<resources>
+    <string name="statement_share_scope">Oba formáty zahrnují poskytnuté i přijaté půjčky.</string>
+    <string name="statement_preview">Náhled přehledu</string>
+    <string name="statement_send">Odeslat</string>
+    <string name="statement_title">Přehled půjček</string>
+    <string name="statement_you_owe">Dlužíte mi %1$s</string>
+    <string name="statement_i_owe">Dlužím vám %1$s</string>
+    <string name="statement_even">Zůstatek – %1$s</string>
+    <string name="statement_all">Transakce:</string>
+    <string name="statement_entry">Záznam · %1$s</string>
+    <string name="statement_lent">Půjčka ode mě pro vás: %1$s</string>
+    <string name="statement_borrowed">Půjčka od vás pro mě: %1$s</string>
+    <string name="statement_repaid">Splaceno – %1$s</string>
+    <string name="statement_remaining">Zbývá – %1$s</string>
+    <string name="statement_include_settled">Zahrnout splacené dluhy</string>
+    <string name="statement_include_journal">Zahrnout záznamy z deníku</string>
+    <string name="statement_empty">Žádné odpovídající transakce</string>
+    <string name="statement_payment">Splátka – %1$s</string>
+</resources>

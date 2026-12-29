@@ -1,0 +1,7 @@
+<resources>
+    <string name="expense_shortcut">지출</string>
+    <string name="expense_shortcut_pin">지출 바로가기</string>
+    <string name="expense_shortcut_pin_hint">홈 화면에\n추가</string>
+    <string name="expense_shortcut_unavailable">홈 화면에 바로가기를 추가하지 못했어요.</string>
+    <string name="expense_shortcut_continue">이어서 기록하세요.</string>
+</resources>

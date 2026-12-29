@@ -1,0 +1,15 @@
+<resources>
+    <string name="operation_search">Søg i posteringer</string>
+    <string name="operation_keyword">Ord i kommentaren</string>
+    <string name="operation_scope">Posteringer fra alle datoer, også fra arkivet</string>
+    <string name="operation_recent">Seneste posteringer</string>
+    <string name="operation_empty">Tilføj en kommentar for at finde posteringen her.</string>
+    <string name="operation_all_currencies">Alle valutaer</string>
+    <plurals name="operation_matches">
+        <item quantity="one">Fandt %d postering</item>
+        <item quantity="other">Fandt %d posteringer</item>
+    </plurals>
+    <string name="operation_expense">Udgift</string>
+    <string name="operation_income">Indtægt</string>
+    <string name="operation_no_match">Ingen resultater. Prøv et andet ord eller en del af det.</string>
+</resources>

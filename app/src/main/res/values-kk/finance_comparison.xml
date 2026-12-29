@@ -1,0 +1,25 @@
+<resources>
+    <string name="finance_comparison_title">Шығыстарды салыстыру</string>
+    <string name="comparison_dates">Күндер</string>
+    <string name="comparison_change_dates">Күндерді өзгерту</string>
+    <string name="comparison_two_periods">Екі кезең</string>
+    <string name="comparison_around_payday">Жалақы күніне дейін және одан кейін</string>
+    <string name="comparison_first">Бірінші кезең</string>
+    <string name="comparison_second">Екінші кезең</string>
+    <string name="comparison_before">Жалақыға дейін</string>
+    <string name="comparison_after">Жалақы күнінен бастап</string>
+    <string name="comparison_payday">Жалақы күні</string>
+    <string name="comparison_duration">Әр кезеңдегі күн саны</string>
+    <string name="comparison_payday_hint">Екінші кезең жалақы күні басталады.</string>
+    <string name="comparison_date_pair">%1$s – %2$s\n%3$s – %4$s</string>
+    <string name="comparison_identical">Екі түрлі кезеңді таңдаңыз.</string>
+    <string name="comparison_overlap">Ортақ күндер екі сомада да есептеледі.</string>
+    <string name="comparison_unequal">Кезеңдердің ұзақтығы әртүрлі. Шығыстардың жалпы сомасы салыстырылады.</string>
+    <string name="comparison_more">Екінші кезеңде шығыс өсті</string>
+    <string name="comparison_less">Екінші кезеңде шығыс азайды</string>
+    <string name="comparison_same">Шығыс өзгермеді</string>
+    <string name="comparison_no_entries">Жазба жоқ</string>
+    <string name="comparison_missing">Осы валютада шығысы бар екі кезеңді таңдаңыз.</string>
+    <string name="finance_comparison_shortened">Екі кезең де айдың бір күнінде аяқталады. Кейінгі күндер есептелмейді.</string>
+    <string name="finance_comparison_amounts">%1$s → %2$s</string>
+</resources>

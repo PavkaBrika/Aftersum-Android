@@ -46,12 +46,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.breckneck.debtbook.finance.categoryGlyph
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.ui.components.AnimatedAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
-import com.breckneck.debtbook.finance.financeMoney
+import com.breckneck.debtbook.finance.categoryGlyph
 import com.breckneck.debtbook.finance.localizedName
+import com.breckneck.debtbook.finance.moneyLabel
 import java.text.NumberFormat
 import kotlin.math.PI
 import kotlin.math.abs
@@ -159,7 +159,7 @@ internal fun AnalyticsChart(totals: FinanceTotals, currency: String, modifier: M
                 autoSize = TextAutoSize.StepBased(10.sp, 14.sp))
             Text(shares[index], color = colors.ink, style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold, maxLines = 1, autoSize = TextAutoSize.StepBased(14.sp, 32.sp))
-            AnimatedAmount(selected.amount, selected.amount.financeMoney(currency),
+            AnimatedAmount(selected.amount, selected.amount.moneyLabel(currency),
                 style = MaterialTheme.typography.titleSmall.copy(color = colors.ink), singleLine = true)
         }
     }

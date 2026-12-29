@@ -1,0 +1,8 @@
+<resources>
+    <string name="pin_lock_delay_title">القفل بعد مغادرة التطبيق</string>
+    <string name="pin_lock_immediately">فورًا</string>
+    <string name="pin_lock_30_seconds">بعد 30 ثانية</string>
+    <string name="pin_lock_1_minute">بعد دقيقة</string>
+    <string name="pin_lock_5_minutes">بعد 5 دقائق</string>
+    <string name="pin_lock_delay_explanation">إذا أغلق Android التطبيق في الخلفية، فستحتاج إلى رمز PIN مجددًا.</string>
+</resources>

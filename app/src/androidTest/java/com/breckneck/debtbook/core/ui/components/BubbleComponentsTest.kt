@@ -1,8 +1,8 @@
 package com.breckneck.debtbook.core.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -43,11 +43,12 @@ import com.breckneck.debtbook.finance.main.financeDays
 import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
-import java.util.Date
+import com.breckneck.deptbook.domain.util.MoneyDisplay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.util.Date
 
 class BubbleComponentsTest {
     @get:Rule val compose = createComposeRule()
@@ -183,7 +184,7 @@ class BubbleComponentsTest {
                 BubbleBalanceCard(
                     title = "Balance",
                     currency = currency.value,
-                    balance = "100",
+                    balance = MoneyDisplay.Label("100"),
                     onCurrencyClick = { currency.value = "EUR" },
                     modifier = Modifier.width(240.dp),
                 ) { compact -> Text(if (compact) "Compact breakdown" else "Wide breakdown") }
@@ -234,7 +235,7 @@ class BubbleComponentsTest {
             }
         }
 
-        compose.onNodeWithText("−" + second.sum.financeMoney("USD")).assertIsDisplayed()
+        compose.onNodeWithText((-second.sum).financeMoney("USD")).assertIsDisplayed()
         compose.onNodeWithText("Coffee").assertHasClickAction().performClick()
         compose.runOnIdle { assertEquals(second, selected) }
     }

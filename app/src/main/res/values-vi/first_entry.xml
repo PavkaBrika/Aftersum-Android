@@ -1,0 +1,23 @@
+<resources>
+    <string name="first_entry_welcome">Chào mừng đến với\nAftersum</string>
+    <string name="first_entry_welcome_description">Ghi thu chi, theo dõi công nợ và tiết kiệm cho mục tiêu của bạn.</string>
+    <string name="first_entry_start">Bắt đầu</string>
+    <string name="first_entry_restore">Khôi phục từ bản sao lưu</string>
+    <string name="first_entry_file">Tệp</string>
+    <string name="first_entry_title">Bạn muốn bắt đầu từ đâu?</string>
+    <string name="first_entry_expense_description">Xem tiền đã chi vào đâu</string>
+    <string name="first_entry_income_description">Theo dõi lương và khoản thu khác</string>
+    <string name="first_entry_debt_description">Nhớ ai nợ ai bao nhiêu</string>
+    <string name="first_entry_goal_description">Xem còn cần tiết kiệm bao nhiêu</string>
+    <string name="first_entry_skip">Bỏ qua</string>
+    <string name="first_entry_add_debt">Ghi khoản nợ</string>
+    <string name="first_entry_expense_title">Ghi lần mua đầu tiên.</string>
+    <string name="first_entry_expense_hint">Chi tiêu hằng ngày sẽ hiện ở đây theo danh mục.</string>
+    <string name="first_entry_income_title">Ghi khoản thu đầu tiên.</string>
+    <string name="first_entry_income_hint">Xem đã nhận bao nhiêu và từ đâu.</string>
+    <string name="first_entry_debt_title">Bạn cho vay hay đi vay?</string>
+    <string name="first_entry_debt_hint">Xem còn phải trả bao nhiêu.</string>
+    <string name="first_entry_goal_title">Bạn tiết kiệm để làm gì?</string>
+    <string name="first_entry_goal_hint">Đặt số tiền mục tiêu và theo dõi từng lần góp.</string>
+    <string name="first_entry_add_tip">Nhấn vào đây để thêm.</string>
+</resources>

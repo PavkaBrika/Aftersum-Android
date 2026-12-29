@@ -1,0 +1,3 @@
+<resources>
+    <string name="invalid_decimal_amount">Angi et beløp. Bruk punktum eller komma og riktig antall desimaler for valutaen.</string>
+</resources>

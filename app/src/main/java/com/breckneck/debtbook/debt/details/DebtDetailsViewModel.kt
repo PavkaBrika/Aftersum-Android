@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.debt.details
 
+import com.breckneck.debtbook.common.MoneyRegion
 import com.breckneck.debtbook.reminders.*
 import android.util.Log
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -77,7 +78,6 @@ internal data class JournalDraft(
 ) : Serializable
 
 internal enum class JournalSaveError { AMOUNT, FAILED }
-internal enum class DebtSave { JOURNAL_ENTRY, PARTIAL_REPAYMENT, FINAL_REPAYMENT }
 
 @HiltViewModel(assistedFactory = DebtDetailsViewModel.Factory::class)
 class DebtDetailsViewModel @AssistedInject internal constructor(
@@ -210,7 +210,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
             id = movement?.id ?: 0,
             requestId = (movement as? JournalMovement.Entry)?.row?.requestId ?: UUID.randomUUID().toString(),
             positive = amount == null || amount.signum() >= 0,
-            amount = amount?.let { DecimalInput.format(it.abs()) }.orEmpty(),
+            amount = amount?.let { DecimalInput.format(it.abs(), locale = MoneyRegion.locale) }.orEmpty(),
             comment = movement?.comment.orEmpty(),
             day = movement?.day ?: LedgerDate.today(),
         )
@@ -238,7 +238,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         _journalDraft.value = draft
         val early = draft.kind == JournalKind.EARLY
         val unchangedAmount = draft.positive == draft.originalPositive && draft.amount == draft.originalAmount
-        val magnitude = DecimalInput.parse(draft.amount, humanCurrency)?.takeIf { it.signum() > 0 }
+        val magnitude = DecimalInput.parse(draft.amount, humanCurrency, locale = MoneyRegion.locale)?.takeIf { it.signum() > 0 }
         if (magnitude == null && !(early && unchangedAmount)) {
             _journalError.value = JournalSaveError.AMOUNT
             return
@@ -294,7 +294,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
                 // hit Add entry or a row underneath. Time spent writing counts towards the timeout.
                 delay(doubleTapTimeoutMillis - started.elapsedNow().inWholeMilliseconds)
                 _journalDraft.value = null
-                if (isSave) usefulAction.tryEmit(DebtSave.JOURNAL_ENTRY)
+                if (isSave) usefulAction.tryEmit(Unit)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -369,7 +369,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     val repaymentSaved: LiveData<Boolean> = _repaymentSaved
     private val feedback = MutableSharedFlow<RepaymentFeedback>(extraBufferCapacity = 1)
     val repaymentFeedback = feedback.asSharedFlow()
-    private val usefulAction = MutableSharedFlow<DebtSave>(extraBufferCapacity = 1)
+    private val usefulAction = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     internal val usefulActionSaved = usefulAction.asSharedFlow()
     val repaymentRemaining = MutableLiveData<BigDecimal>()
 
@@ -420,7 +420,7 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
     internal fun editRepayment(debt: DebtDomain) {
         if (_isDeleting.value == true || debt.repaymentOfId == null || debt.cancelled) return
         val available = repaymentLimit(debt) ?: return
-        repaymentAmount.value = DecimalInput.format(debt.sum.abs())
+        repaymentAmount.value = DecimalInput.format(debt.sum.abs(), locale = MoneyRegion.locale)
         repaymentError.value = null
         repaymentRemaining.value = available
         repaymentDebtId.value = debt.id
@@ -451,8 +451,9 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
         val editing = debt.repaymentOfId != null
         repaymentRemaining.value = rest
         val text = repaymentAmount.value.orEmpty()
-        val amount = DecimalInput.parse(text, humanCurrency, previous = rest)
-            ?: debt.sum.abs().takeIf { editing }?.let { DecimalInput.parse(text, humanCurrency, previous = it) }
+        val amount = DecimalInput.resolve(
+            text, humanCurrency, rest, MoneyRegion.locale, alternate = debt.sum.abs().takeIf { editing },
+        ).amount
         val error = repaymentValidationError(amount, rest)
         if (error != null) {
             if (error == RepaymentError.EXCEEDS_REMAINING) feedback.tryEmit(RepaymentFeedback.OVER_LIMIT)
@@ -484,10 +485,8 @@ class DebtDetailsViewModel @AssistedInject internal constructor(
                     if (repayment == RecordRepaymentUseCase.Result.SETTLED) {
                         _settledRepaymentRequest.value = request
                         feedback.tryEmit(RepaymentFeedback.SETTLED)
-                        usefulAction.tryEmit(DebtSave.FINAL_REPAYMENT)
-                    } else if (repayment == RecordRepaymentUseCase.Result.RECORDED) {
-                        usefulAction.tryEmit(DebtSave.PARTIAL_REPAYMENT)
                     }
+                    if (repayment != RecordRepaymentUseCase.Result.ALREADY_RECORDED) usefulAction.tryEmit(Unit)
                 }
                 _repaymentSaved.value = true
                 _debtDeleted.value = Unit

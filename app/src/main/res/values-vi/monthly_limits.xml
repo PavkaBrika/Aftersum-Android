@@ -1,0 +1,22 @@
+<resources>
+    <string name="limits_title">Hạn mức tháng</string>
+    <string name="limits_start">Chọn danh mục và đặt hạn mức tháng. Mỗi danh mục có thể có hạn mức riêng.</string>
+    <string name="limit_over">Vượt %1$s</string>
+    <string name="limit_left">Còn %1$s</string>
+    <string name="limit_progress">Đã chi %1$s trên %2$s</string>
+    <string name="limit_remaining">Còn lại tháng này</string>
+    <string name="limit_excess">Vượt hạn mức</string>
+    <string name="limit_plan">Hạn mức tháng</string>
+    <string name="limit_delete">Xóa hạn mức</string>
+    <string name="limit_delete_explanation">Các khoản chi vẫn còn trong nhật ký.</string>
+    <string name="limit_no_purchases">Tháng này chưa ghi khoản chi nào ở đây.</string>
+    <string name="limit_no_categories">Không còn danh mục chi đang dùng với loại tiền này. Đổi loại tiền hoặc thêm danh mục trong Chi tiêu.</string>
+    <string name="limit_renewal">Hạn mức giữ nguyên mỗi tháng. Chi tiêu tính lại từ 0 vào ngày đầu tháng.</string>
+    <string name="finance_compare_expenses">So sánh chi tiêu</string>
+    <string name="limits_short">Hạn mức</string>
+    <string name="limits_available">Đặt hạn mức</string>
+    <string name="limit_new">Thêm hạn mức</string>
+    <string name="limit_will_exceed">Khoản chi này sẽ vượt hạn mức %1$s</string>
+    <string name="limit_already_over">Đã vượt hạn mức %1$s</string>
+    <string name="limit_after">Sau khi lưu sẽ vượt %1$s</string>
+</resources>

@@ -1,6 +1,5 @@
 package com.breckneck.debtbook.finance.main
 
-import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -49,7 +48,7 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.EntryAction
 import com.breckneck.debtbook.app.EntryAnalytics
 import com.breckneck.debtbook.app.EntryScreen
-import com.breckneck.debtbook.common.regionalDate
+import com.breckneck.debtbook.common.dayHeading
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.AdScreen
 import com.breckneck.debtbook.core.navigation.LocalEntrySearchMotion
@@ -70,7 +69,6 @@ import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.FinanceInterval
 import com.breckneck.deptbook.domain.util.LedgerDate
-import java.text.SimpleDateFormat
 import kotlinx.coroutines.launch
 
 @Composable
@@ -393,19 +391,6 @@ internal fun EmptyFinancePeriod() {
         textAlign = TextAlign.Center, color = bubbleColors().muted)
 }
 
-@Composable
-private fun dayHeading(day: String, today: String): String {
-    if (day == today) return stringResource(R.string.finance_today)
-    val yesterday = remember(today) { FinancePeriod(FinanceInterval.DAY, today).shifted(-1).day }
-    if (day == yesterday) return stringResource(R.string.finance_yesterday)
-    if (day.take(4) != today.take(4)) return regionalDate(day)
-    val locale = regionalDateLocale()
-    return remember(day, locale) {
-        SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "MMMMd"), locale)
-            .format(requireNotNull(LedgerDate.localDate(day)))
-    }
-}
-
 internal fun LazyListScope.financeDays(
     days: Map<String, List<FinanceRow>>,
     today: String,
@@ -431,12 +416,7 @@ internal fun LazyListScope.financeDays(
                 // A preview can contain several currencies and only part of the day.
                 if (search == "") return@Row
                 val total = remember(rows) { rows.signedTotal() }
-                val sign = when (total.signum()) {
-                    1 -> "+"
-                    -1 -> "−"
-                    else -> ""
-                }
-                Text(sign + total.abs().financeMoney(rows.first().entry.currency),
+                Text(total.financeMoney(rows.first().entry.currency, signed = true),
                     Modifier.testTag("dayTotal-$day").widthIn(max = 180.dp),
                     style = MaterialTheme.typography.bodySmall, fontSize = 12.sp, fontWeight = FontWeight.Normal,
                     color = colors.muted,
@@ -477,7 +457,7 @@ private fun FinanceEntryRow(row: FinanceRow, search: String?, inlineDate: String
         fontScale >= 1.3f && LocalWindowInfo.current.containerSize.width.toDp() < 400.dp
     }
     val amount: @Composable () -> Unit = {
-        Text((if (expense) "−" else "+") + row.entry.sum.financeMoney(row.entry.currency),
+        Text((if (expense) -row.entry.sum.abs() else row.entry.sum.abs()).financeMoney(row.entry.currency, signed = true),
             if (stackAmount) Modifier else Modifier.widthIn(max = 162.dp), maxLines = 2,
             autoSize = MaxFirstTextAutoSize(10.sp, 16.sp),
             color = if (expense) colors.ink else colors.incomingOnPaper,
@@ -509,23 +489,29 @@ internal fun FinanceCategoryRow(
     currency: String,
     compact: Boolean,
     status: String? = null,
+    stackAmount: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = bubbleColors()
+    val amount: @Composable () -> Unit = {
+        Text(
+            row.amount.financeMoney(currency),
+            if (stackAmount) Modifier else Modifier.widthIn(max = 144.dp),
+            maxLines = if (stackAmount) 1 else Int.MAX_VALUE, autoSize = MaxFirstTextAutoSize(8.sp, 14.sp),
+            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+        )
+    }
     val click = if (onClick == null) Modifier else Modifier.clickable(onClick = onClick)
     BubbleListRow(
         click.padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 12.dp),
         leading = { CategoryBadge(row.category) },
         trailing = {
-            Text(
-                row.amount.financeMoney(currency),
-                Modifier.widthIn(max = 144.dp), autoSize = MaxFirstTextAutoSize(10.sp, 14.sp),
-                style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
-            )
+            if (!stackAmount) amount()
             if (onClick != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = colors.muted)
         },
     ) {
         Text(row.category.localizedName(), fontWeight = FontWeight.Medium)
+        if (stackAmount) amount()
         val locale = regionalDateLocale()
         val percent = remember(locale, row.percent) { java.text.NumberFormat.getInstance(locale).format(row.percent) }
         val share = stringResource(R.string.finance_share_of_total, percent)

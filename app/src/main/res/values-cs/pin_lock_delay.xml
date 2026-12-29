@@ -1,0 +1,8 @@
+<resources>
+    <string name="pin_lock_delay_title">Uzamknout po opuštění aplikace</string>
+    <string name="pin_lock_immediately">Ihned</string>
+    <string name="pin_lock_30_seconds">Za 30 sekund</string>
+    <string name="pin_lock_1_minute">Za 1 minutu</string>
+    <string name="pin_lock_5_minutes">Za 5 minut</string>
+    <string name="pin_lock_delay_explanation">Pokud Android ukončí aplikaci na pozadí, budete znovu potřebovat PIN.</string>
+</resources>

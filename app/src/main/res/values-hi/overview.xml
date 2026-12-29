@@ -1,0 +1,80 @@
+<resources>
+    <string name="overview_title">सारांश</string>
+    <string name="overview_urgent_debts">उधार चुकाने की तारीखें</string>
+    <string name="overview_urgent_goals">लक्ष्यों की अंतिम तारीखें</string>
+    <string name="overview_expense_invite">यहाँ खर्च का चार्ट दिखेगा। आखिरी खरीद से शुरू करें।</string>
+    <string name="overview_debt_invite">उधार दिया या लिया? रकम और देय तारीख लिखें।</string>
+    <string name="overview_goal_invite">चुनें कि किस लिए बचत करनी है। हर बार पैसे जमा करने के बाद देखें कि अब कितनी और बचत करनी है।</string>
+    <string-array name="overview_morning">
+        <item>सुप्रभात!</item>
+        <item>सुबह कैसी रही?</item>
+        <item>आज कहाँ से शुरू करें?</item>
+        <item>आज क्या योजना है?</item>
+    </string-array>
+    <string-array name="overview_day">
+        <item>नमस्ते!</item>
+        <item>दिन कैसा जा रहा है?</item>
+        <item>एक मिनट है?</item>
+        <item>आज क्या नया है?</item>
+    </string-array>
+    <string-array name="overview_evening">
+        <item>शुभ संध्या!</item>
+        <item>दिन कैसा रहा?</item>
+        <item>हिसाब करें?</item>
+        <item>शाम कैसी है?</item>
+    </string-array>
+    <string-array name="overview_night">
+        <item>शुभ संध्या!</item>
+        <item>क्या दर्ज करें?</item>
+        <item>कहाँ से शुरू करें?</item>
+        <item>दो मिनट हैं?</item>
+    </string-array>
+    <string name="overview_both">उधार और बचत देखें।</string>
+    <string name="overview_late_goal">देखें बचत कैसी चल रही है।</string>
+    <string name="overview_soon_goal">ज़रा बचत देखें।</string>
+    <string name="overview_late_loan">उधार चुक गया? दर्ज करें।</string>
+    <string name="overview_soon_loan">देखें किस पर कितना उधार है।</string>
+    <string name="overview_first">खरीद, उधार या लक्ष्य से शुरू करें।</string>
+    <string name="overview_evening_hint">आज का खर्च जोड़ें।</string>
+    <string name="overview_night_hint">दिन की आखिरी खरीद से शुरू करें।</string>
+    <string name="overview_open_both">उधार और जमा देखें।</string>
+    <string name="overview_open_loans">उधार का कुछ हिस्सा चुका दिया? यहाँ दर्ज करें।</string>
+    <string name="overview_open_goals">बचत देखें।</string>
+    <string name="overview_purchases">भूलने से पहले खरीद लिखें।</string>
+    <string name="overview_done">थोड़ा आराम करें!</string>
+    <string name="overview_repay">चुकाएँ</string>
+    <string name="overview_collect">वापस लें</string>
+    <string name="overview_tomorrow">कल</string>
+    <string name="overview_remaining">%1$s बाकी</string>
+    <string name="overview_saved">%2$s में से %1$s</string>
+    <string name="overview_collapse">सूची समेटें</string>
+    <string name="overview_expanded">विस्तार किया गया</string>
+    <string name="overview_collapsed">समेटा गया</string>
+    <string name="overview_currencies">मुद्राएँ</string>
+    <string name="overview_debt_currencies">मुद्रा के अनुसार उधार</string>
+    <string name="overview_finance_currencies">मुद्रा के अनुसार वित्त</string>
+    <string name="overview_load_error">सारांश लोड नहीं हुआ।</string>
+    <string name="overview_month">इस महीने</string>
+    <string name="overview_week">7 दिन</string>
+    <string name="overview_thirty">30 दिन</string>
+    <string name="overview_invalid">कम से कम दो दिन चुनें, आखिरी दिन आज या इससे पहले हो।</string>
+    <string name="overview_daily">%1$s को</string>
+    <string name="overview_cumulative">शुरू से</string>
+    <string name="overview_chart">रोज़ का खर्च</string>
+    <plurals name="overview_late">
+        <item quantity="one">%1$d दिन की देरी</item>
+        <item quantity="other">%1$d दिन की देरी</item>
+    </plurals>
+    <plurals name="overview_soon">
+        <item quantity="one">%1$d दिन में</item>
+        <item quantity="other">%1$d दिन में</item>
+    </plurals>
+    <plurals name="overview_more_debts">
+        <item quantity="one">%1$d उधार और दिखाएँ</item>
+        <item quantity="other">%1$d उधार और दिखाएँ</item>
+    </plurals>
+    <plurals name="overview_more_goals">
+        <item quantity="one">%1$d लक्ष्य और दिखाएँ</item>
+        <item quantity="other">%1$d लक्ष्य और दिखाएँ</item>
+    </plurals>
+</resources>

@@ -1,13 +1,20 @@
 package com.breckneck.debtbook.finance
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.test.core.app.ApplicationProvider
+import com.breckneck.debtbook.R
 import com.breckneck.debtbook.finance.csv.financeCsvTemplate
 import com.breckneck.debtbook.finance.csv.CsvCommit
 import com.breckneck.debtbook.finance.csv.FinanceCsvImport
 import com.breckneck.debtbook.finance.csv.parseFinanceCsv
+import com.breckneck.debtbook.finance.util.GetFinanceCategoryNameInLocalLanguage
+import com.breckneck.deptbook.domain.model.ExpensePreset
 import com.breckneck.deptbook.domain.model.Finance
+import com.breckneck.deptbook.domain.model.FinanceCategory
+import com.breckneck.deptbook.domain.model.categoryNameKey
 import com.breckneck.deptbook.domain.repository.FinanceRepository
+import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.LedgerDate
 import database.AppDataBase
 import database.DataBaseFinanceCategoryStorageImpl
@@ -16,10 +23,12 @@ import entity.FinanceCategoryData
 import entity.FinanceData
 import org.junit.Assert.*
 import org.junit.Test
+import org.xmlpull.v1.XmlPullParser
 import repository.FinanceCategoryRepositoryImpl
 import repository.FinanceRepositoryImpl
 import repository.RoomDataTransaction
 import util.FinanceCategoryStateData
+import java.util.Locale
 
 class FinanceCsvTransactionTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -27,6 +36,29 @@ class FinanceCsvTransactionTest {
     private val finances = FinanceRepositoryImpl(DataBaseFinanceStorageImpl(context))
     private val categories = FinanceCategoryRepositoryImpl(DataBaseFinanceCategoryStorageImpl(context))
     private val transaction = RoomDataTransaction(context)
+
+    @Test fun everyLocalizedPresetHasAnUnambiguousImportKey() {
+        val names = GetFinanceCategoryNameInLocalLanguage()
+        context.resources.getXml(R.xml.locales_config).use { xml ->
+            while (xml.next() != XmlPullParser.END_DOCUMENT) {
+                if (xml.eventType != XmlPullParser.START_TAG || xml.name != "locale") continue
+                val tag = xml.getAttributeValue("http://schemas.android.com/apk/res/android", "name")
+                val locale = Locale.forLanguageTag(tag)
+                val config = Configuration(context.resources.configuration).apply { setLocale(locale) }
+                val localized = context.createConfigurationContext(config)
+                for (preset in ExpensePreset.entries) {
+                    val category = FinanceCategory(
+                        77, preset.english, FinanceCategoryState.EXPENSE, preset.color, preset.image, preset = true,
+                    )
+                    val label = names.execute(category, localized)
+                    for (text in setOf(label, label.lowercase(locale), label.uppercase(locale))) {
+                        val key = categoryNameKey(text)
+                        assertEquals("$tag: $text", listOf(preset), ExpensePreset.entries.filter { key in it.keys })
+                    }
+                }
+            }
+        }
+    }
 
     @Test fun failedAppendRollsBackCategoriesAndTransactionsAcrossCurrencies() {
         val originalCategories = dao.getAllFinanceCategories()

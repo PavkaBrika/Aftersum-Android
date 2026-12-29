@@ -1,0 +1,9 @@
+<resources>
+    <string name="finance_expense_name_taken">同名の支出カテゴリーがあります</string>
+    <string name="finance_income_name_taken">同名の収入カテゴリーがあります</string>
+    <string name="finance_name_match_archived">「%1$s」はアーカイブ済みです</string>
+    <string name="finance_name_matches_archived">同名のカテゴリーがアーカイブにあります</string>
+    <string name="finance_use_matching_category">「%1$s」を選択</string>
+    <string name="finance_restore_and_use_category">元に戻して選択</string>
+    <string name="finance_restore_matching_category_named">「%1$s」を元に戻して選択</string>
+</resources>

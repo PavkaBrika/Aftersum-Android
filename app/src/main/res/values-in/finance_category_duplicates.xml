@@ -1,0 +1,9 @@
+<resources>
+    <string name="finance_expense_name_taken">Kategori pengeluaran dengan nama ini sudah ada</string>
+    <string name="finance_income_name_taken">Kategori pemasukan dengan nama ini sudah ada</string>
+    <string name="finance_name_match_archived">%1$s diarsipkan</string>
+    <string name="finance_name_matches_archived">Kategori dengan nama ini diarsipkan</string>
+    <string name="finance_use_matching_category">Pilih %1$s</string>
+    <string name="finance_restore_and_use_category">Pulihkan dan pilih</string>
+    <string name="finance_restore_matching_category_named">Pulihkan dan pilih “%1$s”</string>
+</resources>

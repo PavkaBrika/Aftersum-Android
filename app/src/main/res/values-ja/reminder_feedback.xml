@@ -1,0 +1,5 @@
+<resources>
+    <string name="reminder_every_day">毎日</string>
+    <string name="reminder_month_selection">31日中%1$d日選択</string>
+    <string name="reminder_settings_hint">後から設定で通知をオンにできます</string>
+</resources>

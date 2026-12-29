@@ -1,0 +1,20 @@
+<resources>
+    <string name="finance_duplicate_last_expense">上筆支出：%1$s · %2$s</string>
+    <string name="finance_duplicate_last_income">上筆收入：%1$s · %2$s</string>
+    <string name="finance_duplicate_no_entries">沒有交易</string>
+    <string name="finance_duplicate_category_actions">選項：%1$s、%2$s</string>
+    <string name="finance_duplicate_view_entries">查看交易</string>
+    <string name="finance_duplicate_history_title">「%1$s」的交易</string>
+    <string name="finance_duplicate_close">關閉</string>
+    <string name="finance_duplicate_merge_action">與其他類別合併</string>
+    <string name="finance_duplicate_merge_title">合併類別</string>
+    <string name="finance_duplicate_choose_target">選擇要保留的類別。</string>
+    <string name="finance_duplicate_keep">保留的類別</string>
+    <string name="finance_duplicate_target_archived">維持封存</string>
+    <string name="finance_duplicate_merge_retry">類別或交易已有變更，請確認後再試一次。</string>
+    <string name="finance_duplicate_merge_confirm">合併</string>
+    <string name="finance_removed_category_limits">被刪除類別的每月支出上限也會一併移除。</string>
+    <plurals name="finance_duplicate_merge_count">
+        <item quantity="other">將把 %d 筆交易移到這個類別，並刪除另一個類別。</item>
+    </plurals>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="finance_expense_name_taken">Er bestaat al een uitgavencategorie met deze naam</string>
+    <string name="finance_income_name_taken">Er bestaat al een inkomstencategorie met deze naam</string>
+    <string name="finance_name_match_archived">‘%1$s’ is gearchiveerd</string>
+    <string name="finance_name_matches_archived">Er staan categorieën met deze naam in het archief</string>
+    <string name="finance_use_matching_category">‘%1$s’ kiezen</string>
+    <string name="finance_restore_and_use_category">Herstellen en kiezen</string>
+    <string name="finance_restore_matching_category_named">‘%1$s’ herstellen en kiezen</string>
+</resources>

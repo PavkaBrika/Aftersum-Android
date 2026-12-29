@@ -1,0 +1,22 @@
+<resources>
+    <string name="limits_title">每月支出上限</string>
+    <string name="limits_start">選擇支出類別，為各類別分別設定每月上限。</string>
+    <string name="limit_over">超出 %1$s</string>
+    <string name="limit_left">剩餘 %1$s</string>
+    <string name="limit_progress">已花 %1$s，上限 %2$s</string>
+    <string name="limit_remaining">本月剩餘</string>
+    <string name="limit_excess">超出預算</string>
+    <string name="limit_plan">每月上限</string>
+    <string name="limit_delete">刪除上限</string>
+    <string name="limit_delete_explanation">所有支出紀錄都會保留。</string>
+    <string name="limit_no_purchases">本月還沒有這類支出。</string>
+    <string name="limit_no_categories">這個幣別已沒有其他可設定上限的支出類別。請切換幣別，或到「支出」新增類別。</string>
+    <string name="limit_renewal">每月沿用相同上限，支出從每月 1 日起重新累計。</string>
+    <string name="finance_compare_expenses">比較支出</string>
+    <string name="limits_short">支出上限</string>
+    <string name="limits_available">設定上限</string>
+    <string name="limit_new">新增上限</string>
+    <string name="limit_will_exceed">這筆支出會讓你超出上限 %1$s</string>
+    <string name="limit_already_over">已超出上限 %1$s</string>
+    <string name="limit_after">儲存後將超出上限 %1$s</string>
+</resources>

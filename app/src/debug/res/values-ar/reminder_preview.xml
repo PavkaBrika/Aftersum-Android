@@ -1,0 +1,30 @@
+<resources>
+    <string name="dev_preview">إشعارات تجريبية</string>
+    <string name="dev_delay">إرسال بعد 15 ثانية</string>
+    <string name="dev_preview_hint">اضغط على رسالة لإرسالها. تعمل المؤقّتات ما دامت عملية التطبيق نشطة. تفتح الروابط أول سجل متاح أو القسم المعني.</string>
+    <string name="dev_clear_previews">مسح إشعارات الاختبار والمؤقّتات</string>
+    <string name="dev_pending">قيد الانتظار — \u2066%1$d\u2069</string>
+    <string name="dev_blocked">يحظر Android هذا النوع من الإشعارات</string>
+    <string name="dev_queued">إشعار تجريبي بعد 15 ثانية</string>
+    <string name="dev_snooze">تكرار بعد 15 ثانية</string>
+    <string name="dev_preview_failed">تعذّر إرسال الإشعار التجريبي</string>
+    <string name="dev_real_schedule">تنبيهات التطبيق القادمة</string>
+    <string name="dev_no_schedule">لا تنبيهات مجدولة</string>
+    <string name="dev_empty_day">المالية · لا معاملات اليوم</string>
+    <string name="dev_recorded_day">المالية · معاملات اليوم</string>
+    <string name="dev_goal_week">هدف · قبل الموعد بأسبوع</string>
+    <string name="dev_goal_due">هدف · يوم الموعد</string>
+    <string name="dev_group">هدفان معًا</string>
+    <string name="dev_pause_expense">بعد انقطاع عن التسجيل · المصروفات</string>
+    <string name="dev_pause_income">بعد انقطاع عن التسجيل · الدخل</string>
+    <string name="dev_pause_debts">بعد انقطاع عن التسجيل · الديون</string>
+    <string name="dev_pause_goal">بعد انقطاع عن التسجيل · الهدف</string>
+    <string name="dev_day7">اليوم 7 · الإشعار الأول</string>
+    <string name="dev_day10">اليوم 10 · متابعة</string>
+    <string name="dev_repeat_debt">تكرار تذكير الدين</string>
+    <string name="dev_rules_off">التذكيرات المجدولة وتذكيرات المواعيد متوقفة. لم يحِن موعد التذكير بالعودة إلى التطبيق.</string>
+    <string name="dev_no_eligible">لا مواعيد مؤهّلة ولا تذكيرات نشطة.</string>
+    <string name="dev_disabled_debts">عدد الديون التي أُوقفت تذكيراتها بشكل فردي — \u2066%1$d\u2069</string>
+    <string name="dev_goal_cancel">أُلغي التكرار. تحقّقت الأهداف أو حُذفت.</string>
+    <string name="dev_debt_cancel">أُلغي التكرار. سُدّد الدين أو حُذف.</string>
+</resources>

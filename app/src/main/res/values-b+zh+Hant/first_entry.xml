@@ -1,0 +1,23 @@
+<resources>
+    <string name="first_entry_welcome">歡迎使用\nAftersum</string>
+    <string name="first_entry_welcome_description">記錄收支、管理借貸，一步步存到目標金額。</string>
+    <string name="first_entry_start">開始使用</string>
+    <string name="first_entry_restore">從備份還原</string>
+    <string name="first_entry_file">檔案</string>
+    <string name="first_entry_title">想先從哪裡開始？</string>
+    <string name="first_entry_expense_description">看看錢花在哪裡</string>
+    <string name="first_entry_income_description">追蹤薪資和其他收入</string>
+    <string name="first_entry_debt_description">記下誰欠誰多少錢</string>
+    <string name="first_entry_goal_description">看看還要存多少</string>
+    <string name="first_entry_skip">略過</string>
+    <string name="first_entry_add_debt">記一筆借貸</string>
+    <string name="first_entry_expense_title">記下第一筆消費。</string>
+    <string name="first_entry_expense_hint">每天的支出會依類別顯示在這裡。</string>
+    <string name="first_entry_income_title">記下第一筆收入。</string>
+    <string name="first_entry_income_hint">看看收到多少錢，來自哪些地方。</string>
+    <string name="first_entry_debt_title">你借錢給別人，還是向別人借錢？</string>
+    <string name="first_entry_debt_hint">看看還有多少錢要收回或償還。</string>
+    <string name="first_entry_goal_title">你想存錢做什麼？</string>
+    <string name="first_entry_goal_hint">設定目標金額，記下每次存入的金額。</string>
+    <string name="first_entry_add_tip">點這裡新增。</string>
+</resources>

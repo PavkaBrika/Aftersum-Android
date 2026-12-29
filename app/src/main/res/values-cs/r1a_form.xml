@@ -1,0 +1,4 @@
+<resources>
+    <string name="save_failed_retry">Uložení se nezdařilo. Zkontrolujte údaje a zkuste to znovu.</string>
+    <string name="form_retry">Opakovat</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.goal.main
 
+import com.breckneck.debtbook.common.MoneyRegion
 import com.breckneck.debtbook.reminders.*
 import androidx.lifecycle.ViewModel
 import com.breckneck.debtbook.app.GoalMovementKind
@@ -61,8 +62,7 @@ class GoalsViewModel @Inject constructor(
         }
         is GoalsAction.UpdateDepositSum -> intent {
             val adjustment = state.adjustment ?: return@intent
-            val goal = findGoal(adjustment.goalId) ?: return@intent
-            if (adjustment.phase == GoalSheetPhase.READY && DecimalInput.isEditable(action.text, goal.currency)) {
+            if (adjustment.phase == GoalSheetPhase.READY && findGoal(adjustment.goalId) != null) {
                 reduce { state.copy(adjustment = adjustment.copy(sumText = action.text, error = null)) }
             }
         }
@@ -110,7 +110,7 @@ class GoalsViewModel @Inject constructor(
     private fun addGoalDeposit() = intent {
         val adjustment = state.adjustment?.takeIf { it.phase == GoalSheetPhase.READY } ?: return@intent
         val goal = findGoal(adjustment.goalId) ?: return@intent
-        val amount = DecimalInput.parse(adjustment.sumText, goal.currency)
+        val amount = DecimalInput.parse(adjustment.sumText, goal.currency, locale = MoneyRegion.locale)
         if (amount == null || amount.signum() <= 0) {
             reduce { state.copy(adjustment = adjustment.copy(error = GoalAdjustment.Error.INVALID_AMOUNT)) }
             return@intent

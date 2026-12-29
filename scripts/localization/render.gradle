@@ -1,0 +1,29 @@
+// Opt-in only. Keep screenshot dependencies and fixtures out of normal builds.
+beforeProject { p ->
+    if (!(p.name in ['app', 'data'])) return
+    p.pluginManager.withPlugin(p.name == 'app' ? 'com.android.application' : 'com.android.library') {
+        def dir = new File(p.rootDir, 'scripts/localization')
+        p.androidComponents.finalizeDsl { dsl ->
+            dsl.testOptions.unitTests.includeAndroidResources = true
+            dsl.sourceSets.test.kotlin.srcDir(new File(dir, p.name))
+            dsl.sourceSets.test.kotlin.srcDir(new File(p.property('waveTests'), p.name))
+            // Robolectric reads assets from the merged debug APK, not the instrumentation APK.
+            if (p.name == 'app') dsl.sourceSets.debug.assets.srcDir(new File(p.rootDir, 'data/schemas'))
+        }
+        p.dependencies.add('testImplementation', 'org.robolectric:robolectric:4.16.1')
+        p.dependencies.add('testImplementation', 'androidx.test:core:1.7.0')
+        if (p.name == 'app') p.dependencies.add('testImplementation', 'androidx.compose.ui:ui-test-junit4')
+        p.tasks.withType(Test).configureEach {
+            if (p.hasProperty('waveSdk')) {
+                systemProperty 'robolectric.dependency.dir', p.property('waveSdk')
+            } else {
+                systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+            }
+            systemProperty 'waveOutput', p.findProperty('waveOutput') ?: new File(p.rootDir, 'build/wave-1').absolutePath
+            systemProperty 'waveBackup', new File(p.property('waveTests'), 'portable.json').absolutePath
+            systemProperty 'markets', new File(dir, 'markets.txt').absolutePath
+            maxHeapSize = '1500m'
+            testLogging { exceptionFormat 'full' }
+        }
+    }
+}

@@ -1,0 +1,7 @@
+<resources>
+    <string name="expense_shortcut">Meno</string>
+    <string name="expense_shortcut_pin">Menon pikakuvake</string>
+    <string name="expense_shortcut_pin_hint">Lisää\naloitusnäyttöön</string>
+    <string name="expense_shortcut_unavailable">Pikakuvaketta ei voitu lisätä aloitusnäyttöön.</string>
+    <string name="expense_shortcut_continue">Jatka siitä, mihin jäit.</string>
+</resources>

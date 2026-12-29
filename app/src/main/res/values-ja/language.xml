@@ -1,0 +1,7 @@
+<resources>
+    <string name="settings_language">言語</string>
+    <string name="language_system">システムの言語</string>
+    <string name="search_language">言語を検索</string>
+    <string name="no_matching_languages">該当する言語がありません</string>
+    <string name="amount_ambiguous">金額は桁区切りなしで入力してください。小数点には「%1$s」を使用してください。</string>
+</resources>

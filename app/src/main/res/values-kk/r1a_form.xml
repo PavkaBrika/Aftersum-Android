@@ -1,0 +1,4 @@
+<resources>
+    <string name="save_failed_retry">Сақталмады. Деректерді тексеріп, қайталаңыз.</string>
+    <string name="form_retry">Қайталау</string>
+</resources>

@@ -41,6 +41,7 @@ import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.finance.CategoryBadge
 import com.breckneck.debtbook.finance.FinanceDirection
+import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.finance.financeOverviewTabColors
 import com.breckneck.debtbook.finance.localizedName
 import com.breckneck.debtbook.finance.main.CategoryTotal
@@ -49,7 +50,7 @@ import com.breckneck.debtbook.finance.main.FinanceOverview
 import com.breckneck.debtbook.finance.main.FinanceSummaryChart
 import com.breckneck.debtbook.finance.main.FinanceTotals
 import com.breckneck.debtbook.finance.main.summarizeCategoryAmounts
-import com.breckneck.debtbook.finance.financeMoney
+import com.breckneck.debtbook.finance.moneyLabel
 import com.breckneck.deptbook.domain.model.FinanceCategory
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import java.math.BigDecimal
@@ -346,7 +347,7 @@ private fun CsvFinanceDirectionSummary(
     val compact = windowHeight < 720.dp || density.fontScale >= 1.3f
     BubbleBalanceCard(
         title = stringResource(if (direction == FinanceCategoryState.EXPENSE) R.string.expenses else R.string.revenues),
-        balance = amount.financeMoney(currency),
+        balance = amount.moneyLabel(currency),
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("csvDirectionSummary"),
         balanceValue = amount,
         palette = palette,

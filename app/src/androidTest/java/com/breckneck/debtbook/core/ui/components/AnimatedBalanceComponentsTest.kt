@@ -18,14 +18,17 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.filters.SdkSuppress
-import java.math.BigDecimal
-import kotlin.math.abs
+import com.breckneck.deptbook.domain.util.MoneyDisplay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.math.BigDecimal
+import java.util.Locale
+import kotlin.math.abs
 
 class AnimatedBalanceComponentsTest {
+    private fun rub(value: BigDecimal) = MoneyDisplay.symbolLabel(value, "RUB", Locale.forLanguageTag("ru-RU"))
     @get:Rule val compose = createComposeRule()
 
     @Test
@@ -37,11 +40,11 @@ class AnimatedBalanceComponentsTest {
             val (incoming, outgoing) = amounts.value
             Column {
                 BalanceFlowValue(
-                    BalanceFlow("Income", incoming.toBigDecimal(), "$incoming\u00a0₽", BalanceDirection.Incoming),
+                    BalanceFlow("Income", incoming.toBigDecimal(), rub(incoming.toBigDecimal()), BalanceDirection.Incoming),
                     Color.Black,
                 )
                 BalanceFlowValue(
-                    BalanceFlow("Expenses", outgoing.toBigDecimal(), "$outgoing\u00a0₽", BalanceDirection.Outgoing),
+                    BalanceFlow("Expenses", outgoing.toBigDecimal(), rub(outgoing.toBigDecimal()), BalanceDirection.Outgoing),
                     Color.Black,
                 )
                 BalanceSplitTrack(
@@ -106,7 +109,7 @@ class AnimatedBalanceComponentsTest {
             else -> "0"
         }
         compose.setContent {
-            AnimatedAmount(amount.value, "${label(amount.value)}\u00a0₽")
+            AnimatedAmount(amount.value, MoneyDisplay.Label("${label(amount.value)}\u00a0₽", label(amount.value).length))
         }
 
         fun layers(text: String) = compose.onAllNodes(
@@ -150,13 +153,13 @@ class AnimatedBalanceComponentsTest {
     @Test fun currencyFollowsTheWidthOfTheAmountOnTheSameLine() {
         val amount = mutableStateOf(BigDecimal("9"))
         val currency = compose.onNodeWithText("\u00a0₽", useUnmergedTree = true)
-        compose.setContent { AnimatedAmount(amount.value, "${amount.value}\u00a0₽") }
+        compose.setContent { AnimatedAmount(amount.value, rub(amount.value)) }
         fun currencyPosition() = currency.fetchSemanticsNode().positionInRoot
         val narrow = currencyPosition()
 
         compose.mainClock.autoAdvance = false
         try {
-            compose.runOnIdle { amount.value = BigDecimal("100") }
+            compose.runOnIdle { amount.value = BigDecimal("1000") }
             compose.mainClock.advanceTimeBy(144)
             val growing = currencyPosition()
             compose.mainClock.advanceTimeBy(500)
@@ -183,7 +186,7 @@ class AnimatedBalanceComponentsTest {
         val amount = mutableStateOf(BigDecimal("99.50"))
         compose.setContent {
             Column {
-                AnimatedAmount(amount.value, "${amount.value} €")
+                AnimatedAmount(amount.value, MoneyDisplay.Label("${amount.value} €"))
                 AnimatedLinearProgressIndicator(amount.value.toFloat() / 200f)
             }
         }

@@ -1,0 +1,23 @@
+<resources>
+    <string name="first_entry_welcome">Boas-vindas ao\nAftersum</string>
+    <string name="first_entry_welcome_description">Registre despesas e receitas, acompanhe dívidas e poupe para suas metas.</string>
+    <string name="first_entry_start">Começar</string>
+    <string name="first_entry_restore">Restaurar backup</string>
+    <string name="first_entry_file">Arquivo</string>
+    <string name="first_entry_title">Por onde quer começar?</string>
+    <string name="first_entry_expense_description">Veja para onde foi seu dinheiro</string>
+    <string name="first_entry_income_description">Registre o salário e outras receitas</string>
+    <string name="first_entry_debt_description">Lembre quem deve a quem e quanto</string>
+    <string name="first_entry_goal_description">Veja quanto falta poupar</string>
+    <string name="first_entry_skip">Pular</string>
+    <string name="first_entry_add_debt">Registrar dívida</string>
+    <string name="first_entry_expense_title">Registre sua primeira compra.</string>
+    <string name="first_entry_expense_hint">Aqui você verá os gastos diários por categoria.</string>
+    <string name="first_entry_income_title">Registre sua primeira receita.</string>
+    <string name="first_entry_income_hint">Veja quanto recebeu e de onde.</string>
+    <string name="first_entry_debt_title">Emprestou ou pegou dinheiro emprestado?</string>
+    <string name="first_entry_debt_hint">Confira quanto falta pagar.</string>
+    <string name="first_entry_goal_title">Para que está poupando?</string>
+    <string name="first_entry_goal_hint">Defina o valor da meta e acompanhe os depósitos.</string>
+    <string name="first_entry_add_tip">Toque aqui para adicionar.</string>
+</resources>

@@ -1,0 +1,27 @@
+<resources>
+    <string name="due_settings">Vervaldatum en herinnering</string>
+    <string name="due_date">Vervalt op %1$s</string>
+    <string name="due_overdue">Te laat sinds %1$s</string>
+    <string name="due_today">Vervalt vandaag · %1$s</string>
+    <string name="due_permission_denied">Sta meldingen toe om herinneringen te ontvangen.</string>
+    <string name="due_notification_settings">Meldingsinstellingen</string>
+    <string name="due_future_required">Kies vandaag of een latere datum om de herinnering aan te zetten.</string>
+    <string name="due_off">Herinnering uit</string>
+    <string name="due_channel">Schuldherinneringen</string>
+    <string name="due_notification_title">Tijd voor aflossing</string>
+    <string name="due_today_notification_title">Vandaag vervalt een schuld</string>
+    <string name="due_notification_text">Al betaald? Markeer de schuld als afgelost</string>
+    <string name="due_missing">Deze schuld is verwijderd</string>
+    <string name="due_apply">Toepassen</string>
+    <string name="due_save_failed">Vervaldatum opslaan mislukt. Probeer het opnieuw.</string>
+    <string name="debt_delete_question">Deze schuld verwijderen?</string>
+    <string name="due_optional">Optioneel</string>
+    <string name="debt_entry_date">Boekdatum</string>
+    <string name="due_reminder_on">Herinnering aan</string>
+    <string name="debt_delete_with_repayments_question">De schuld en alle aflossingen worden verwijderd.</string>
+    <string name="debt_calendar_input">Datum invoeren</string>
+    <string name="debt_calendar_show">Kalender tonen</string>
+    <string name="debt_date_input_format">Gebruik deze datumnotatie: %1$s</string>
+    <string name="debt_date_input_nonexistent">Deze datum bestaat niet.</string>
+    <string name="debt_date_input_range">Kies een datum binnen de toegestane periode.</string>
+</resources>

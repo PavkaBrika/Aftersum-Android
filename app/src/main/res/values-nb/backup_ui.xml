@@ -1,0 +1,24 @@
+<resources>
+    <string name="backup_undo_hint">Hent tilbake postene som var på telefonen før siste gjenoppretting.</string>
+    <string name="backup_confirm_restore">Erstatt poster</string>
+    <string name="backup_confirm_restore_title">Gjenopprette fra denne sikkerhetskopien?</string>
+    <string name="backup_goal_reminders_warning">Når du erstatter postene, slettes innskuddsplanene. De kommer ikke tilbake om du angrer. Sett opp påminnelser på nytt under hvert mål.</string>
+    <string name="backup_drive_choose">Velg sikkerhetskopi i Google Disk</string>
+    <string name="backup_drive_versions_hint">Velg den nyeste eller den forrige sikkerhetskopien. Når du lagrer en ny kopi, blir den nåværende kopien den forrige og overskriver den eldre. Trykk på et kort for å se detaljer.</string>
+    <string name="backup_drive_latest">Siste sikkerhetskopi</string>
+    <string name="backup_drive_previous">Forrige kopi</string>
+    <string name="backup_before_restore">Poster før siste gjenoppretting</string>
+    <string name="backup_drive_empty">Ingen kopier på denne kontoen ennå. Lagre først en kopi i Google Disk.</string>
+    <string name="backup_file_invalid">Kopien er skadet, ufullstendig eller i et format som ikke støttes. Velg en annen fil.</string>
+    <string name="backup_file_read_failed">Kunne ikke lese filen. Sjekk tilgangen og prøv igjen.</string>
+    <string name="backup_copy_unreadable">Kunne ikke lese kopien. Velg en annen å gjenopprette fra.</string>
+    <string name="backup_drive_save_confirm">Konto: %1$s\n\nVil du lagre postene på telefonen i Google Disk? Hvis det allerede finnes en sikkerhetskopi, blir den lagret som forrige kopi og overskriver den eldre.\n\nPostene på telefonen endres ikke.</string>
+    <string name="backup_file_saved">Sikkerhetskopi lagret i fil</string>
+    <string name="backup_drive_saved">Kopien er lagret i Google Disk</string>
+    <string name="backup_records_restored">Postene er gjenopprettet</string>
+    <string name="backup_wait">Vent til handlingen er fullført</string>
+    <string name="backup_drive_connecting">Kobler til Google Disk…</string>
+    <string name="backup_drive_retry">Koble til igjen</string>
+    <string name="backup_drive_connection_failed">Kunne ikke koble til. Trykk for å prøve igjen.</string>
+    <string name="backup_back_to_copies">Tilbake til sikkerhetskopier</string>
+</resources>

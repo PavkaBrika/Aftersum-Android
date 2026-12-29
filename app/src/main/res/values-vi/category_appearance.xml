@@ -1,0 +1,9 @@
+<resources>
+    <string name="category_appearance">Biểu tượng và màu</string>
+    <string name="emoji_tab_transport">Đi lại</string>
+    <string name="category_appearance_done">Xong</string>
+    <string name="emoji_tab_sport">Thể thao</string>
+    <string name="emoji_tab_tech">Công nghệ</string>
+    <string name="emoji_tab_travel">Du lịch</string>
+    <string name="emoji_tab_pets">Thú cưng</string>
+</resources>

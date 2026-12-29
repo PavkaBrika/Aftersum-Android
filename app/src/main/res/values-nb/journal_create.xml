@@ -1,0 +1,7 @@
+<resources>
+    <string name="journal_new_card">Ny journal</string>
+    <string name="journal_operation_entry">Post</string>
+    <string name="journal_operation_debt">Lån</string>
+    <string name="journal_create_failed">Kunne ikke lagre posten</string>
+    <string name="debt_due_before_entry">Velg en forfallsdato på eller etter datoen for posten.</string>
+</resources>

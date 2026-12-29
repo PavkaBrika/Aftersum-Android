@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.debt.details
 
+import com.breckneck.debtbook.finance.financeMoney
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -31,7 +32,6 @@ import com.breckneck.debtbook.core.ui.components.BubbleListRow
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.deptbook.domain.model.DebtDomain
-import com.breckneck.deptbook.domain.util.MoneyDisplay
 import java.math.BigDecimal
 
 @Composable
@@ -57,12 +57,11 @@ internal fun DebtActionsSheet(
         BubbleGroup {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 val amount = if (earlyEntry) debt.sum else debt.sum.abs()
-                val sign = if (earlyEntry && amount.signum() > 0) "+" else ""
-                Text("$sign${MoneyDisplay.formatExact(amount, currency)} $currency · ${regionalDate(debt.date)}",
+                Text("${amount.financeMoney(currency, signed = earlyEntry)} · ${regionalDate(debt.date)}",
                     style = MaterialTheme.typography.titleSmall)
                 original?.let { Text(context.originalDebtLabel(it, currency), color = colors.muted) }
                 if (hasRepayments) Text(
-                    stringResource(R.string.debt_remaining, MoneyDisplay.formatExact(remaining, currency), currency),
+                    stringResource(R.string.debt_remaining, remaining.financeMoney(currency)),
                     color = colors.muted, style = MaterialTheme.typography.bodyMedium,
                 )
                 debt.info?.takeIf(String::isNotBlank)?.let {

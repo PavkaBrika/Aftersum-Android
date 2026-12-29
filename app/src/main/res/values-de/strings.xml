@@ -222,6 +222,7 @@
     <string name="goal_monthly_contribution">Monatliche Sparrate</string>
     <string name="goal_contribution_remaining">Noch %1$s zu sparen bis %2$s</string>
     <string name="goal_first_contribution_date">Erster Einzahlungstermin</string>
+    <string name="goal_contribution_single_count">%d Einzahlung</string>
     <plurals name="goal_contribution_count">
         <item quantity="one">%d Einzahlung</item>
         <item quantity="other">%d Einzahlungen · eine pro Monat</item>

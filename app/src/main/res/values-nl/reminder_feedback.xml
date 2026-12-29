@@ -1,0 +1,5 @@
+<resources>
+    <string name="reminder_every_day">Elke dag</string>
+    <string name="reminder_month_selection">%1$d van 31 gekozen</string>
+    <string name="reminder_settings_hint">Je kunt herinneringen later aanzetten bij Instellingen</string>
+</resources>

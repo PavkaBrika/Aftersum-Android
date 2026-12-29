@@ -1,0 +1,5 @@
+<resources>
+    <string name="reminder_every_day">매일</string>
+    <string name="reminder_month_selection">31일 중 %1$d일 선택</string>
+    <string name="reminder_settings_hint">나중에 설정에서 알림을 켤 수 있어요</string>
+</resources>

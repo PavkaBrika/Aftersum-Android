@@ -33,6 +33,7 @@ import com.breckneck.debtbook.finance.*
 import com.breckneck.debtbook.finance.details.screen.FinanceEntryAction
 import com.breckneck.debtbook.finance.details.screen.FinanceEntrySheet
 import com.breckneck.debtbook.finance.main.*
+import com.breckneck.debtbook.finance.moneyLabel
 import com.breckneck.deptbook.domain.model.Finance
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.FinanceInterval
@@ -224,7 +225,7 @@ private fun ComparisonSummary(report: ExpenseComparison) {
         if (delta != null) {
             BubbleBalanceCard(
                 title = stringResource(delta.changeDescription()),
-                balance = delta.signed(currency), balanceValue = delta,
+                balance = delta.moneyLabel(currency, signed = true), balanceValue = delta,
                 size = BubbleBalanceCardSize.Regular,
             ) { totals() }
         } else {
@@ -248,7 +249,6 @@ private fun BigDecimal.changeDescription() = when (signum()) {
     else -> R.string.comparison_same
 }
 
-private fun BigDecimal.signed(currency: String) = (if (signum() > 0) "+" else "") + financeMoney(currency)
 
 @Composable
 private fun ReportLine(ranges: ComparisonRanges, first: Boolean, amount: BigDecimal?, currency: String) {
@@ -263,7 +263,7 @@ private fun ReportLine(ranges: ComparisonRanges, first: Boolean, amount: BigDeci
         trailing = {
             if (amount != null) {
                 AnimatedAmount(
-                    amount, amount.financeMoney(currency), Modifier.widthIn(max = 145.dp),
+                    amount, amount.moneyLabel(currency), Modifier.widthIn(max = 145.dp),
                     style = MaterialTheme.typography.titleMedium.bubbleAmount(),
                 )
             } else {
@@ -293,7 +293,7 @@ private fun CategoryRow(change: CategoryChange, report: ExpenseComparison, enabl
             fontWeight = FontWeight.Medium)
         if (report.difference != null) {
             AnimatedAmount(
-                delta, delta.signed(report.currency),
+                delta, delta.moneyLabel(report.currency, signed = true),
                 style = MaterialTheme.typography.titleMedium.bubbleAmount().copy(color = when (delta.signum()) {
                     1 -> colors.outgoingOnPaper
                     -1 -> colors.incomingOnPaper
@@ -347,7 +347,7 @@ private fun CategorySheet(
                         val delta = change.difference
                         Text(stringResource(delta.changeDescription()), color = bubbleColors().muted)
                         AnimatedAmount(
-                            delta, delta.signed(report.currency), Modifier.padding(bottom = 8.dp),
+                            delta, delta.moneyLabel(report.currency, signed = true), Modifier.padding(bottom = 8.dp),
                             style = MaterialTheme.typography.headlineSmall.bubbleAmount(),
                         )
                     }

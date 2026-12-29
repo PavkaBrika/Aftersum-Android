@@ -5,12 +5,12 @@
     <string name="debt_borrowed">I borrowed</string>
     <string name="debt_remaining_to_receive">Still to receive</string>
     <string name="debt_remaining_to_repay">Still to repay</string>
-    <string name="debt_remaining">Remaining: %1$s %2$s</string>
-    <string name="debt_repaid">Repaid: %1$s %2$s</string>
-    <string name="repayment_context">Original debt: %1$s %2$s (%3$s)</string>
+    <string name="debt_remaining">Remaining: %1$s</string>
+    <string name="debt_repaid">Repaid: %1$s</string>
+    <string name="repayment_context">Original debt: %1$s (%2$s)</string>
     <string name="repayment_full">Use remaining amount</string>
     <string name="repayment_invalid">Enter an amount greater than zero. Use the number of decimal places allowed for the currency.</string>
-    <string name="repayment_over">The repayment is more than the outstanding amount of %1$s %2$s. Enter a smaller amount.</string>
+    <string name="repayment_over">The repayment is more than the outstanding amount of %1$s. Enter a smaller amount.</string>
     <string name="repayment_save_failed">Could not save the repayment. Please retry.</string>
     <string name="repayment_settled_confirmation">Debt repaid</string>
     <string name="repayment_reveal">Open history</string>
@@ -22,5 +22,5 @@
     <string name="repayment_delete_confirm">The payment amount will be added back to the outstanding balance.</string>
     <string name="repayment_edit_amount">Edit amount</string>
     <string name="repayment_edit_limit">Maximum amount</string>
-    <string name="repayment_edit_over">Enter an amount of %1$s %2$s or less.</string>
+    <string name="repayment_edit_over">Enter an amount of %1$s or less.</string>
 </resources>

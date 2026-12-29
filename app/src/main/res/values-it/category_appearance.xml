@@ -1,0 +1,9 @@
+<resources>
+    <string name="category_appearance">Icona e colore</string>
+    <string name="emoji_tab_transport">Trasporti</string>
+    <string name="category_appearance_done">Fine</string>
+    <string name="emoji_tab_sport">Sport</string>
+    <string name="emoji_tab_tech">Tecnologia</string>
+    <string name="emoji_tab_travel">Viaggi</string>
+    <string name="emoji_tab_pets">Animali</string>
+</resources>

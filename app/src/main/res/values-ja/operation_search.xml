@@ -1,0 +1,14 @@
+<resources>
+    <string name="operation_search">取引を検索</string>
+    <string name="operation_keyword">メモのキーワード</string>
+    <string name="operation_scope">アーカイブ済みのカテゴリーを含む全期間の取引</string>
+    <string name="operation_recent">最近の取引</string>
+    <string name="operation_empty">取引にメモを付けるとここで検索できます。</string>
+    <string name="operation_all_currencies">すべての通貨</string>
+    <plurals name="operation_matches">
+        <item quantity="other">%d件の取引が見つかりました</item>
+    </plurals>
+    <string name="operation_expense">支出</string>
+    <string name="operation_income">収入</string>
+    <string name="operation_no_match">該当なし。別の言葉や単語の一部で検索してください。</string>
+</resources>

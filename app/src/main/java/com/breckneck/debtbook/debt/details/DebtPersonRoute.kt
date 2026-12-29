@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.debt.details
 
+import com.breckneck.debtbook.finance.financeMoney
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -54,7 +55,6 @@ import com.breckneck.deptbook.domain.usecase.Debt.DebtWorkbookRow
 import com.breckneck.deptbook.domain.usecase.Debt.ExportDebtDataInExcelUseCase
 import com.breckneck.deptbook.domain.util.DebtReminderPolicy
 import com.breckneck.deptbook.domain.util.LedgerDate
-import com.breckneck.deptbook.domain.util.MoneyDisplay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -75,7 +75,6 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
     val scope = rememberCoroutineScope()
     val deleted by vm.humanDeleted.observeAsState(false)
     val failed by vm.operationFailed.observeAsState(false)
-    val journalDraft by vm.journalDraft.observeAsState()
     val repaymentDebtId by vm.repaymentDebtId.observeAsState()
     val snackbar = remember { SnackbarHostState() }
     val toRestore by vm.repaymentToRestore.observeAsState()
@@ -144,16 +143,7 @@ internal fun Destination.DebtPersonRoute(insets: PaddingValues, activity: MainAc
     }
 
     WhileResumed {
-        vm.usefulActionSaved.collect { save ->
-            if (save == DebtSave.FINAL_REPAYMENT) {
-                // Give the repayment shortcut time on the person's card before showing an interstitial.
-                activity.onRecordSaved(entry)
-            } else {
-                activity.onRecordSaved(entry) {
-                    snapshotFlow { journalDraft == null && repaymentDebtId == null }.first { it }
-                }
-            }
-        }
+        vm.usefulActionSaved.collect { activity.onRecordSaved(entry) }
     }
 
     var initialSheet by rememberSaveable { mutableStateOf(DebtSheet.ACTIONS) }
@@ -288,7 +278,7 @@ private fun DebtSheets(
                 ConfirmationBottomSheet(
                     title = action,
                     message = if (repayment) listOfNotNull(
-                        "${MoneyDisplay.formatExact(debt.sum.abs(), currency)} $currency · ${regionalDate(debt.date)}",
+                        "${debt.sum.abs().financeMoney(currency)} · ${regionalDate(debt.date)}",
                         original?.let { context.originalDebtLabel(it, currency) },
                         original?.info?.trim()?.takeIf(String::isNotEmpty),
                         stringResource(R.string.repayment_delete_confirm),

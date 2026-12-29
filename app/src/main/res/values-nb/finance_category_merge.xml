@@ -1,0 +1,21 @@
+<resources>
+    <string name="finance_duplicate_last_expense">Siste utgift: %1$s · %2$s</string>
+    <string name="finance_duplicate_last_income">Siste inntekt: %1$s · %2$s</string>
+    <string name="finance_duplicate_no_entries">Ingen transaksjoner</string>
+    <string name="finance_duplicate_category_actions">Handlinger: %1$s, %2$s</string>
+    <string name="finance_duplicate_view_entries">Vis transaksjoner</string>
+    <string name="finance_duplicate_history_title">Transaksjoner i «%1$s»</string>
+    <string name="finance_duplicate_close">Lukk</string>
+    <string name="finance_duplicate_merge_action">Slå sammen med en annen kategori</string>
+    <string name="finance_duplicate_merge_title">Slå sammen kategorier</string>
+    <string name="finance_duplicate_choose_target">Velg kategorien du vil beholde.</string>
+    <string name="finance_duplicate_keep">Kategori som beholdes</string>
+    <string name="finance_duplicate_target_archived">Forblir arkivert</string>
+    <string name="finance_duplicate_merge_retry">Kategorier eller transaksjoner er endret. Sjekk dem og prøv igjen.</string>
+    <string name="finance_duplicate_merge_confirm">Slå sammen</string>
+    <string name="finance_removed_category_limits">Månedsgrensene for den slettede kategorien fjernes også.</string>
+    <plurals name="finance_duplicate_merge_count">
+        <item quantity="one">%d transaksjon flyttes hit. Den andre kategorien slettes.</item>
+        <item quantity="other">%d transaksjoner flyttes hit. Den andre kategorien slettes.</item>
+    </plurals>
+</resources>

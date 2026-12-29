@@ -1,0 +1,19 @@
+<resources>
+    <string name="statement_share_scope">Beide indelingen tonen wat je hebt uitgeleend en geleend.</string>
+    <string name="statement_preview">Voorbeeld van het overzicht</string>
+    <string name="statement_send">Versturen</string>
+    <string name="statement_title">Schuldenoverzicht</string>
+    <string name="statement_you_owe">Je bent me %1$s verschuldigd</string>
+    <string name="statement_i_owe">Ik ben je %1$s verschuldigd</string>
+    <string name="statement_even">Saldo — %1$s</string>
+    <string name="statement_all">Transacties:</string>
+    <string name="statement_entry">Boeking · %1$s</string>
+    <string name="statement_lent">Ik leende je %1$s uit</string>
+    <string name="statement_borrowed">Ik leende %1$s van je</string>
+    <string name="statement_repaid">Afgelost — %1$s</string>
+    <string name="statement_remaining">Openstaand — %1$s</string>
+    <string name="statement_include_settled">Afgeloste schulden opnemen</string>
+    <string name="statement_include_journal">Boekingen opnemen</string>
+    <string name="statement_empty">Geen overeenkomende transacties</string>
+    <string name="statement_payment">Aflossing — %1$s</string>
+</resources>

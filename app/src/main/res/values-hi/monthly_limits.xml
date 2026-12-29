@@ -1,0 +1,22 @@
+<resources>
+    <string name="limits_title">मासिक सीमाएँ</string>
+    <string name="limits_start">श्रेणी चुनकर मासिक सीमा तय करें। हर श्रेणी की अलग सीमा रख सकते हैं।</string>
+    <string name="limit_over">सीमा से %1$s ज़्यादा</string>
+    <string name="limit_left">%1$s बाकी</string>
+    <string name="limit_progress">%2$s में से %1$s खर्च</string>
+    <string name="limit_remaining">इस महीने बाकी</string>
+    <string name="limit_excess">सीमा पार</string>
+    <string name="limit_plan">मासिक सीमा</string>
+    <string name="limit_delete">सीमा मिटाएँ</string>
+    <string name="limit_delete_explanation">खर्च जर्नल में बने रहेंगे।</string>
+    <string name="limit_no_purchases">इस महीने यहाँ खर्च दर्ज नहीं है।</string>
+    <string name="limit_no_categories">इस मुद्रा में और सक्रिय खर्च श्रेणियाँ नहीं हैं। मुद्रा बदलें या खर्च में श्रेणी जोड़ें।</string>
+    <string name="limit_renewal">हर महीने सीमा वही रहेगी। पहली तारीख से खर्च शून्य से गिना जाएगा।</string>
+    <string name="finance_compare_expenses">खर्च की तुलना करें</string>
+    <string name="limits_short">सीमाएँ</string>
+    <string name="limits_available">सीमा तय करें</string>
+    <string name="limit_new">सीमा जोड़ें</string>
+    <string name="limit_will_exceed">इस खर्च के बाद कुल खर्च सीमा से %1$s ज़्यादा होगा</string>
+    <string name="limit_already_over">पहले ही सीमा से %1$s ज़्यादा</string>
+    <string name="limit_after">सहेजने पर सीमा से %1$s ज़्यादा होगा</string>
+</resources>

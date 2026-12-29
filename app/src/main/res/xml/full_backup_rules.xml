@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <exclude domain="sharedpref" path="debt_upgrade_guidance.xml" />
+    <exclude domain="sharedpref" path="inline_ad_experiment.xml" />
     <exclude domain="sharedpref" path="debt_usage_analytics.xml" />
     <exclude domain="sharedpref" path="emergency_notices.xml" />
     <exclude domain="sharedpref" path="habit_reminders.xml" />

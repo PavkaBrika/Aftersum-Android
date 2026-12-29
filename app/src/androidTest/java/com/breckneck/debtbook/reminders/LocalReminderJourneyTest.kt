@@ -13,9 +13,11 @@ import android.text.format.DateFormat
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.StringRes
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.core.net.toUri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.pressBack
@@ -30,6 +32,7 @@ import com.breckneck.debtbook.core.ui.scrollIntoViewIfNeeded
 import com.breckneck.debtbook.debt.awaitTag
 import com.breckneck.debtbook.testing.finishLauncherActivities
 import com.breckneck.debtbook.testing.launchFromFirstRunLauncher
+import com.breckneck.debtbook.testing.markIntroComplete
 import com.breckneck.debtbook.testing.onResumedLauncherActivity
 import com.breckneck.debtbook.testing.onboardingAction
 import com.breckneck.debtbook.testing.startFirstEntry
@@ -49,7 +52,7 @@ import org.junit.Rule
 import org.junit.Test
 import util.FinanceCategoryStateData
 
-/** Run with -e localReminderJourney offer|visits|currency|quick-expense|warm-finance|allow|deny|goals|goal-settings|goal-due|debts|goal-copy|expense-pause|income-pause, on a clean disposable install each time. */
+/** Run with -e localReminderJourney labels|offer|visits|currency|quick-expense|warm-finance|allow|deny|goals|grid|weekly|goal-settings|goal-due|debts|goal-copy|expense-pause|income-pause, on a clean disposable install each time. */
 @SdkSuppress(minSdkVersion = 23)
 class LocalReminderJourneyTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -62,10 +65,70 @@ class LocalReminderJourneyTest {
     private val ui get() = reminders.ui.value
     private var ran = false
 
+    // Run on a clean ru-RU device at 320 dp and font scale 1.3.
+    @Test fun reminderLabelsKeepRussianWordsTogether() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("localReminderJourney") == "labels")
+        check(dao.getAllGoals().isEmpty() && dao.getAllDebts().isEmpty() && dao.getAllFinances().isEmpty())
+        check(context.getString(R.string.reminders_title) == "Напоминания")
+        markIntroComplete(context)
+        ran = true
+        context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE).edit()
+            .putBoolean("ads_disabled", true).putString("app_theme", "DARK").commit()
+        dao.insertAllGoals(listOf(entity.GoalData(0, "Polar", 2000.toBigDecimal(), "55.55".toBigDecimal(),
+            "USD", null, java.util.Date(), null)))
+        context.launchFromFirstRunLauncher()
+
+        val broken = mutableListOf<String>()
+        fun checkLabel(id: Int, row: Int? = null) {
+            val label = context.getString(id)
+            val matcher = if (row == null) hasText(label) else hasText(label) and
+                hasAnyAncestor(hasAnyDescendant(hasText(context.getString(row))) and hasClickAction())
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNode(matcher, useUnmergedTree = true).assertIsDisplayed()
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            val layout = layouts.single()
+            val truncated = layout.getLineEnd(layout.lineCount - 1, visibleEnd = true) != label.length ||
+                (0 until layout.lineCount).any(layout::isLineEllipsized)
+            val splitWord = (1 until layout.lineCount).any {
+                val offset = layout.getLineStart(it)
+                label[offset - 1].isLetter() && label[offset].isLetter()
+            }
+            if (truncated || splitWord) broken += label
+        }
+
+        compose.awaitTag("bottomTab-settings")
+        openSettings { checkLabel(R.string.reminders_title) }
+        compose.offerCapture("finance")
+        checkLabel(R.string.reminders_title)
+        checkLabel(R.string.reminder_finance)
+        checkLabel(R.string.reminder_off, R.string.reminder_finance)
+        act(R.string.reminder_finance)
+        compose.awaitTag("financeReminderSheet").assertIsDisplayed()
+        pressBack()
+        compose.waitUntil(12_000) { compose.onAllNodesWithTag("financeReminderSheet").fetchSemanticsNodes(false).isEmpty() }
+        pressBack()
+        compose.awaitRoute("Settings")
+        tab("goals", "Goals")
+        action("Polar").performClick()
+        compose.awaitRoute("GoalDetails")
+        val list = compose.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag("GoalDetails")))
+        val title = hasText(context.getString(R.string.reminder_goal))
+        list.performScrollToNode(title or hasTestTag("goalReminderOffer"))
+        if (compose.onAllNodesWithTag("goalReminderOffer").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithContentDescription(context.getString(R.string.reminder_dismiss)).performClick()
+        }
+        list.performScrollToNode(title)
+        compose.offerCapture("goal")
+        checkLabel(R.string.reminder_goal)
+        checkLabel(R.string.reminder_off, R.string.reminder_goal)
+        openGoalEditor()
+        assertTrue("Broken labels: $broken", broken.isEmpty())
+    }
+
     @Test fun fromCleanLauncherToNotificationSettingsAndProtectedDestination() {
         val mode = InstrumentationRegistry.getArguments().getString("localReminderJourney")
-        assumeTrue(mode in listOf("currency", "quick-expense", "warm-finance", "visits", "offer", "allow", "deny", "goals", "grid", "goal-settings", "goal-due", "debts", "goal-copy", "expense-pause", "income-pause"))
-        assumeTrue(Build.VERSION.SDK_INT >= 33 || mode in listOf("currency", "quick-expense", "warm-finance", "visits", "offer", "goals", "grid", "goal-settings", "goal-due", "goal-copy", "allow"))
+        assumeTrue(mode in listOf("currency", "quick-expense", "warm-finance", "visits", "offer", "allow", "deny", "goals", "grid", "weekly", "goal-settings", "goal-due", "debts", "goal-copy", "expense-pause", "income-pause"))
+        assumeTrue(Build.VERSION.SDK_INT >= 33 || mode in listOf("currency", "quick-expense", "warm-finance", "visits", "offer", "goals", "grid", "weekly", "goal-settings", "goal-due", "goal-copy", "allow"))
         if (mode == "goal-due") assumeTrue(context.resources.configuration.screenWidthDp < 380)
         check(dao.getAllFinances().isEmpty() && dao.getAllDebts().isEmpty() && dao.getAllGoals().isEmpty()) {
             "Use a clean install, not a personal ledger"
@@ -102,6 +165,7 @@ class LocalReminderJourneyTest {
             "offer" -> financeOfferJourney()
             "goals" -> goalsOnly()
             "grid" -> goalsOnly(gridOnly = true)
+            "weekly" -> weeklySchedules()
             "goal-settings" -> editGoalFromSettings()
             "goal-due" -> goalDeadline()
             "debts" -> debtsOnly()
@@ -328,6 +392,42 @@ class LocalReminderJourneyTest {
         openPostedNotification(awaitPostedCopy(HabitReminderCopy.PAUSE_GOAL).first, "GoalDetails")
         compose.onNodeWithText("Test savings").assertIsDisplayed()
         assertTrue(dao.getAllFinances().isEmpty())
+    }
+
+    private fun weeklySchedules() {
+        addGoal("Oslo")
+        openGoalEditor()
+        compose.awaitTag("weekday6").performClick().assertIsOn()
+        compose.awaitTag("weekday5").performClick().assertIsOff()
+        action(context.getString(R.string.reminder_enable)).scrollIntoViewIfNeeded().performClick()
+        respondToPermission(allow = true)
+        openSettings()
+        val finance = context.getString(R.string.reminder_finance)
+        action(finance).performClick()
+        for (day in listOf(2, 4, 6, 7)) compose.awaitTag("weekday$day").performClick().assertIsOff()
+        action(context.getString(R.string.reminder_enable)).scrollIntoViewIfNeeded().performClick()
+        compose.waitUntil(12_000) { ui.state.financeRule?.dayMask == 21 }
+        compose.waitUntil(12_000) { compose.onAllNodesWithTag("financeReminderSheet").fetchSemanticsNodes().isEmpty() }
+        compose.offerCapture("weeklyBefore")
+
+        val names = java.text.DateFormatSymbols(context.regionalDateLocale()).weekdays
+        fun checkCard(title: String, hour: Int, vararg days: Int) {
+            val card = action(title).performScrollTo().assertIsDisplayed().assertTextEquals(title)
+            val time = "%02d:%02d".format(hour, 0)
+            val description = card.fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+            assertTrue(description.contains(time))
+            assertTrue(description.contains(context.getString(R.string.reminder_on)))
+            for (day in 1..7) assertEquals(day in days, description.contains(names[day % 7 + 1]))
+        }
+        checkCard("Oslo", 18, 6)
+        checkCard(finance, 20, 1, 3, 5)
+        action(finance).performTouchInput { click(Offset(centerX, height * .8f)) }
+        compose.awaitTag("weekday6").performClick().assertIsOn()
+        action(context.getString(R.string.due_apply)).scrollIntoViewIfNeeded().performClick()
+        compose.waitUntil(12_000) { ui.state.financeRule?.dayMask == 53 }
+        compose.waitUntil(12_000) { compose.onAllNodesWithTag("financeReminderSheet").fetchSemanticsNodes().isEmpty() }
+        checkCard(finance, 20, 1, 3, 5, 6)
+        compose.offerCapture("weeklyAfter")
     }
 
     private fun editGoalFromSettings() {
@@ -618,16 +718,16 @@ class LocalReminderJourneyTest {
         assertNull(ui.state.goalRule(dao.getAllGoals().single().id))
     }
 
-    private fun fillGoalForm() {
+    private fun fillGoalForm(name: String = "Test savings") {
         tab("goals", "Goals")
         compose.awaitTag("addGoalButton").performClick()
         compose.awaitRoute("GoalForm")
-        enter(R.string.name, "Test savings")
+        enter(R.string.name, name)
         enter(R.string.goal_target_amount, "250")
     }
 
-    private fun addGoal() {
-        fillGoalForm()
+    private fun addGoal(name: String = "Test savings") {
+        fillGoalForm(name)
         act(R.string.goal_create)
         compose.awaitRoute("GoalDetails")
         assertQuiet()
@@ -644,7 +744,7 @@ class LocalReminderJourneyTest {
         compose.awaitTag("goalReminderSheet").assertIsDisplayed()
     }
 
-    private fun openSettings() {
+    private fun openSettings(checkTile: () -> Unit = {}) {
         if (compose.onAllNodesWithTag("GoalDetails").fetchSemanticsNodes(false).isNotEmpty()) {
             pressBack()
             compose.awaitRoute("Goals")
@@ -659,6 +759,7 @@ class LocalReminderJourneyTest {
         val backup = action(context.getString(R.string.synchronization))
         assertEquals(backup.fetchSemanticsNode().size.width, tile.fetchSemanticsNode().size.width)
         compose.offerCapture("remindersTile")
+        checkTile()
         tile.performTouchInput { click(Offset(width * .85f, centerY)) }
         compose.awaitRoute("Reminders")
     }

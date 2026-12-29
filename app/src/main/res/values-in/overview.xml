@@ -1,0 +1,76 @@
+<resources>
+    <string name="overview_title">Ringkasan</string>
+    <string name="overview_urgent_debts">Jatuh tempo utang</string>
+    <string name="overview_urgent_goals">Tenggat tujuan</string>
+    <string name="overview_expense_invite">Grafik pengeluaran akan muncul di sini. Mulai dari pembelian terakhir.</string>
+    <string name="overview_debt_invite">Meminjamkan atau meminjam? Catat jumlah dan jatuh temponya.</string>
+    <string name="overview_goal_invite">Pilih tujuan menabung. Setelah setiap setoran, lihat berapa lagi yang perlu ditabung.</string>
+    <string-array name="overview_morning">
+        <item>Selamat pagi!</item>
+        <item>Bagaimana pagi Anda?</item>
+        <item>Hari ini mulai dari mana?</item>
+        <item>Apa rencana hari ini?</item>
+    </string-array>
+    <string-array name="overview_day">
+        <item>Selamat siang!</item>
+        <item>Bagaimana hari Anda?</item>
+        <item>Ada waktu sebentar?</item>
+        <item>Ada kabar baru?</item>
+    </string-array>
+    <string-array name="overview_evening">
+        <item>Selamat malam!</item>
+        <item>Bagaimana hari ini?</item>
+        <item>Saatnya menghitung?</item>
+        <item>Bagaimana malam Anda?</item>
+    </string-array>
+    <string-array name="overview_night">
+        <item>Selamat malam!</item>
+        <item>Apa yang mau dicatat?</item>
+        <item>Mulai dari mana?</item>
+        <item>Ada dua menit?</item>
+    </string-array>
+    <string name="overview_both">Cek utang dan tabungan.</string>
+    <string name="overview_late_goal">Bagaimana perkembangan tabungan?</string>
+    <string name="overview_soon_goal">Cek jumlah tabungan.</string>
+    <string name="overview_late_loan">Sudah lunas? Catat.</string>
+    <string name="overview_soon_loan">Cek siapa berutang berapa.</string>
+    <string name="overview_first">Mulai dari belanja, utang, atau tujuan.</string>
+    <string name="overview_evening_hint">Jumlahkan pengeluaran hari ini.</string>
+    <string name="overview_night_hint">Mulai dari belanja terakhir hari ini.</string>
+    <string name="overview_open_both">Cek utang dan setoran.</string>
+    <string name="overview_open_loans">Bayar sebagian? Catat di sini.</string>
+    <string name="overview_open_goals">Cek tabungan.</string>
+    <string name="overview_purchases">Catat belanja selagi ingat.</string>
+    <string name="overview_done">Istirahat dulu!</string>
+    <string name="overview_repay">Bayar</string>
+    <string name="overview_collect">Terima</string>
+    <string name="overview_tomorrow">Besok</string>
+    <string name="overview_remaining">Sisa %1$s</string>
+    <string name="overview_saved">%1$s dari %2$s</string>
+    <string name="overview_collapse">Ciutkan daftar</string>
+    <string name="overview_expanded">Diperluas</string>
+    <string name="overview_collapsed">Diciutkan</string>
+    <string name="overview_currencies">Mata uang</string>
+    <string name="overview_debt_currencies">Utang per mata uang</string>
+    <string name="overview_finance_currencies">Keuangan per mata uang</string>
+    <string name="overview_load_error">Gagal memuat ringkasan.</string>
+    <string name="overview_month">Bulan ini</string>
+    <string name="overview_week">7 hari</string>
+    <string name="overview_thirty">30 hari</string>
+    <string name="overview_invalid">Pilih minimal dua hari, berakhir paling lambat hari ini.</string>
+    <string name="overview_daily">Pada %1$s</string>
+    <string name="overview_cumulative">Sejak awal</string>
+    <string name="overview_chart">Pengeluaran harian</string>
+    <plurals name="overview_late">
+        <item quantity="other">Terlambat %1$d hari</item>
+    </plurals>
+    <plurals name="overview_soon">
+        <item quantity="other">Dalam %1$d hari</item>
+    </plurals>
+    <plurals name="overview_more_debts">
+        <item quantity="other">Tampilkan %1$d pinjaman lagi</item>
+    </plurals>
+    <plurals name="overview_more_goals">
+        <item quantity="other">Tampilkan %1$d tujuan lagi</item>
+    </plurals>
+</resources>

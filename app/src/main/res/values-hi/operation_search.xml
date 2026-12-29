@@ -1,0 +1,15 @@
+<resources>
+    <string name="operation_search">लेन-देन खोजें</string>
+    <string name="operation_keyword">टिप्पणी का शब्द</string>
+    <string name="operation_scope">सभी तारीखों के लेन-देन, संग्रहित श्रेणियों सहित</string>
+    <string name="operation_recent">हाल के लेन-देन</string>
+    <string name="operation_empty">यहाँ खोजने के लिए लेन-देन में टिप्पणी जोड़ें।</string>
+    <string name="operation_all_currencies">सभी मुद्राएँ</string>
+    <plurals name="operation_matches">
+        <item quantity="one">%d लेन-देन मिला।</item>
+        <item quantity="other">%d लेन-देन मिले।</item>
+    </plurals>
+    <string name="operation_expense">खर्च</string>
+    <string name="operation_income">आय</string>
+    <string name="operation_no_match">कुछ नहीं मिला। दूसरा शब्द या उसका हिस्सा आज़माएँ।</string>
+</resources>

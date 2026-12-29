@@ -1,0 +1,23 @@
+<resources>
+    <string name="first_entry_welcome">مرحبًا بك في\nAftersum</string>
+    <string name="first_entry_welcome_description">تابع مصروفاتك ودخلك وديونك وادّخر لتحقيق أهدافك.</string>
+    <string name="first_entry_start">ابدأ</string>
+    <string name="first_entry_restore">استعادة نسخة احتياطية</string>
+    <string name="first_entry_file">ملف</string>
+    <string name="first_entry_title">بمَ تود أن تبدأ؟</string>
+    <string name="first_entry_expense_description">اعرف أين تذهب أموالك</string>
+    <string name="first_entry_income_description">تابع راتبك ومصادر دخلك الأخرى</string>
+    <string name="first_entry_debt_description">سجّل ما لك وما عليك</string>
+    <string name="first_entry_goal_description">اعرف كم ينقصك لتحقيق هدفك</string>
+    <string name="first_entry_skip">تخطّي</string>
+    <string name="first_entry_add_debt">تسجيل دين</string>
+    <string name="first_entry_expense_title">سجّل أول عملية شراء.</string>
+    <string name="first_entry_expense_hint">ستظهر هنا مصروفاتك اليومية حسب الفئة.</string>
+    <string name="first_entry_income_title">سجّل أول مبلغ حصلت عليه.</string>
+    <string name="first_entry_income_hint">اعرف كم حصلت عليه ومن أين.</string>
+    <string name="first_entry_debt_title">هل أقرضت مالًا أم اقترضته؟</string>
+    <string name="first_entry_debt_hint">اعرف كم بقي لك أو عليك.</string>
+    <string name="first_entry_goal_title">ما الذي تدّخر من أجله؟</string>
+    <string name="first_entry_goal_hint">حدّد المبلغ المستهدف وتابع ما تدّخره.</string>
+    <string name="first_entry_add_tip">اضغط هنا للإضافة.</string>
+</resources>

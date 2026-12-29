@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.core.ui.theme.bubbleAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleHeading
+import com.breckneck.deptbook.domain.util.MoneyDisplay
 import java.math.BigDecimal
 
 internal val bubbleRootBalanceSpacing = 8.dp
@@ -31,14 +32,14 @@ internal val bubbleRootBalanceSpacing = 8.dp
 internal data class BalanceFlow(
     val label: String,
     val amount: BigDecimal?,
-    val formattedAmount: String,
+    val formattedAmount: MoneyDisplay.Label,
     val direction: BalanceDirection,
 )
 
 @Composable
 internal fun BalanceSummaryCard(
     title: String,
-    formattedBalance: String,
+    formattedBalance: MoneyDisplay.Label,
     balance: BigDecimal?,
     currency: String,
     first: BalanceFlow,
@@ -61,7 +62,7 @@ internal fun BalanceSummaryCard(
                 color = palette.muted, style = MaterialTheme.typography.labelMedium.bubbleHeading(),
             )
             if (balance == null) {
-                Text(formattedBalance, style = balanceStyle)
+                Text(formattedBalance.text, style = balanceStyle)
             } else {
                 key(currency) { AnimatedAmount(balance, formattedBalance, style = balanceStyle, singleLine = singleLineAmounts) }
             }

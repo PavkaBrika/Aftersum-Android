@@ -1,0 +1,19 @@
+<resources>
+    <string name="statement_share_scope">Екі пішімде де берген және алған қарыздарыңыз көрсетіледі.</string>
+    <string name="statement_preview">Есепті алдын ала көру</string>
+    <string name="statement_send">Жіберу</string>
+    <string name="statement_title">Қарыз есебі</string>
+    <string name="statement_you_owe">Маған %1$s қайтаруыңыз керек</string>
+    <string name="statement_i_owe">Сізге %1$s қайтаруым керек</string>
+    <string name="statement_even">Баланс — %1$s</string>
+    <string name="statement_all">Операциялар:</string>
+    <string name="statement_entry">Жазба · %1$s</string>
+    <string name="statement_lent">Сізге %1$s қарыз бердім</string>
+    <string name="statement_borrowed">Маған %1$s қарыз бердіңіз</string>
+    <string name="statement_repaid">Қайтарылды — %1$s</string>
+    <string name="statement_remaining">Қалды — %1$s</string>
+    <string name="statement_include_settled">Өтелген қарыздарды қосу</string>
+    <string name="statement_include_journal">Журнал жазбаларын қосу</string>
+    <string name="statement_empty">Сәйкес операциялар жоқ</string>
+    <string name="statement_payment">Қарызды қайтару — %1$s</string>
+</resources>

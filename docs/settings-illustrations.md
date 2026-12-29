@@ -76,6 +76,7 @@ The final result should look like part of one cohesive, professionally designed
 | Тема | A thick upright circular disk with off-white and green halves and embossed sun and crescent moon symbols in the opposite color. |
 | Валюта | Two overlapping coins, an off-white rear coin with an embossed green euro symbol and a green front coin with an embossed off-white dollar symbol. |
 | Напоминания | A tilted off-white bell with a green clapper and two short rounded green sound marks above its right side. |
+| Язык | A round warm off-white globe with a few thick raised deep green curved meridians and latitude bands and a small solid deep green speech bubble overlapping its lower right side. No flags, no lettering, no land masses, no text, no stand. |
 | Резервная копия | A rounded off-white cloud with a green circular badge and two embossed off-white sync arrows at the bottom right. |
 | PIN и биометрия | A rounded padlock with a deep green face, a warm off-white shackle and an embossed off-white fingerprint. |
 
@@ -83,4 +84,4 @@ The final result should look like part of one cohesive, professionally designed
 
 Экспортируй карточные иллюстрации в PNG с альфа-каналом, 384 × 320 px. Проверь, что у объектов сопоставим визуальный масштаб, а прозрачные поля оставляют отступ от нижнего и правого краёв карточки. Ресурсы лежат в `app/src/main/res/drawable-nodpi/`. Один комплект используется в обеих темах.
 
-Открой вкладку «Настройки» и проверь читаемость символов в обеих темах. Изображения темы и валюты занимают 96 × 80 dp, а напоминаний, резервной копии и защиты входа — 108 × 90 dp. При масштабе шрифта выше 130% ширина изображений в широких карточках уменьшается до 78 dp.
+Открой вкладку «Настройки» и проверь читаемость символов в обеих темах. Изображения темы и валюты занимают 96 × 80 dp, а напоминаний, языка, резервной копии и защиты входа — 108 × 90 dp. При масштабе шрифта выше 130% ширина изображений в широких карточках уменьшается до 78 dp.

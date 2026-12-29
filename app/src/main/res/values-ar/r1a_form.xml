@@ -1,0 +1,4 @@
+<resources>
+    <string name="save_failed_retry">تعذّر الحفظ. راجع البيانات وحاول مجددًا.</string>
+    <string name="form_retry">إعادة المحاولة</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="expense_shortcut">Výdaj</string>
+    <string name="expense_shortcut_pin">Zkratka pro výdaj</string>
+    <string name="expense_shortcut_pin_hint">Přidat na\nplochu</string>
+    <string name="expense_shortcut_unavailable">Zkratku se nepodařilo přidat na plochu.</string>
+    <string name="expense_shortcut_continue">Pokračujte tam, kde jste skončili.</string>
+</resources>

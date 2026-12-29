@@ -27,6 +27,8 @@ import com.breckneck.debtbook.core.ui.theme.LocalBubbleContainer
 import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 
+internal val bubbleRaisedCornerRadius = 24.dp
+
 @Composable
 internal fun BubbleGroup(
     modifier: Modifier = Modifier,
@@ -36,7 +38,7 @@ internal fun BubbleGroup(
     val flat = LocalBubbleContainer.current != BubbleContainer.BottomSheet
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(if (flat) 20.dp else 24.dp),
+        shape = RoundedCornerShape(if (flat) 20.dp else bubbleRaisedCornerRadius),
         color = colors.paper,
         contentColor = colors.ink,
         border = if (flat) null else BorderStroke(1.dp, colors.border),

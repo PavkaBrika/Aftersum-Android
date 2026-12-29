@@ -1,0 +1,19 @@
+<resources>
+    <string name="statement_share_scope">Entrambi i formati includono i prestiti concessi e ricevuti.</string>
+    <string name="statement_preview">Anteprima del riepilogo</string>
+    <string name="statement_send">Invia</string>
+    <string name="statement_title">Riepilogo dei debiti</string>
+    <string name="statement_you_owe">Mi devi %1$s</string>
+    <string name="statement_i_owe">Ti devo %1$s</string>
+    <string name="statement_even">Saldo — %1$s</string>
+    <string name="statement_all">Movimenti:</string>
+    <string name="statement_entry">Voce · %1$s</string>
+    <string name="statement_lent">Ti ho prestato %1$s</string>
+    <string name="statement_borrowed">Mi hai prestato %1$s</string>
+    <string name="statement_repaid">Rimborsato — %1$s</string>
+    <string name="statement_remaining">Residuo — %1$s</string>
+    <string name="statement_include_settled">Includi debiti saldati</string>
+    <string name="statement_include_journal">Includi voci del diario</string>
+    <string name="statement_empty">Nessun movimento corrispondente</string>
+    <string name="statement_payment">Rimborso — %1$s</string>
+</resources>

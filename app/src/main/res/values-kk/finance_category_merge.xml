@@ -1,0 +1,21 @@
+<resources>
+    <string name="finance_duplicate_last_expense">Соңғы шығыс: %1$s · %2$s</string>
+    <string name="finance_duplicate_last_income">Соңғы кіріс: %1$s · %2$s</string>
+    <string name="finance_duplicate_no_entries">Операция жоқ</string>
+    <string name="finance_duplicate_category_actions">Әрекеттер: %1$s, %2$s</string>
+    <string name="finance_duplicate_view_entries">Операцияларды көру</string>
+    <string name="finance_duplicate_history_title">%1$s операциялары</string>
+    <string name="finance_duplicate_close">Жабу</string>
+    <string name="finance_duplicate_merge_action">Басқа санатпен біріктіру</string>
+    <string name="finance_duplicate_merge_title">Санаттарды біріктіру</string>
+    <string name="finance_duplicate_choose_target">Қалатын санатты таңдаңыз.</string>
+    <string name="finance_duplicate_keep">Қалатын санат</string>
+    <string name="finance_duplicate_target_archived">Мұрағатта қалады</string>
+    <string name="finance_duplicate_merge_retry">Санаттар не операциялар өзгерді. Тексеріп, қайталаңыз.</string>
+    <string name="finance_duplicate_merge_confirm">Біріктіру</string>
+    <string name="finance_removed_category_limits">Жойылған санаттың айлық лимиттері де жойылады.</string>
+    <plurals name="finance_duplicate_merge_count">
+        <item quantity="one">Осы санатқа %d операция көшіріледі. Екінші санат жойылады.</item>
+        <item quantity="other">Осы санатқа %d операция көшіріледі. Екінші санат жойылады.</item>
+    </plurals>
+</resources>

@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.finance.create
 
+import com.breckneck.debtbook.common.MoneyRegion
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.SavedStateHandle
@@ -72,13 +73,14 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
     val editing = route.financeId > 0
     private val repeating = route.repeatFromId > 0
     private val needsSource = editing || (repeating && !saved.contains("amount"))
+    internal val originalAmount get() = original?.sum
     internal val originalCategoryId get() = original?.financeCategoryId
     internal val entryResult: FinanceEntryResult? get() = saved[SAVED_ENTRY]
     internal val canChangeCurrency = !editing && (repeating || route.categoryId <= 0)
     private val selectedCurrency = saved.getLiveData("draftCurrency", route.currency)
     internal val draftCurrency: LiveData<String> = selectedCurrency
     val currency get() = original?.currency ?: requireNotNull(selectedCurrency.value)
-    val amount get() = saved.get<String>("amount") ?: original?.let { DecimalInput.format(it.sum, currency = currency) }.orEmpty()
+    val amount get() = saved.get<String>("amount") ?: original?.let { DecimalInput.format(it.sum, currency = currency, locale = MoneyRegion.locale) }.orEmpty()
     val comment get() = saved.get<String>("comment") ?: original?.info.orEmpty()
     val day = saved.getLiveData("draftDay", route.day)
     val direction = saved.getLiveData("draftDirection", FinanceCategoryState.valueOf(route.categoryState))
@@ -132,7 +134,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
                 if (editing) {
                     original = source
                 } else {
-                    changeAmount(DecimalInput.format(source.sum, currency = currency))
+                    changeAmount(DecimalInput.format(source.sum, currency = currency, locale = MoneyRegion.locale))
                     changeComment(source.info.orEmpty())
                 }
                 originalStatus.value = OriginalState.READY
@@ -309,7 +311,7 @@ class CreateFinanceViewModel @AssistedInject internal constructor(
         limits.progress(categoryId, code, day, route.financeId.takeIf { editing })
     }
 
-    fun parsedAmount() = DecimalInput.parse(amount, currency, original?.sum)?.takeIf { it.signum() > 0 }
+    fun parsedAmount() = DecimalInput.parse(amount, currency, original?.sum, locale = MoneyRegion.locale)?.takeIf { it.signum() > 0 }
 
     internal val savedForNextDraft: BigDecimal? get() = saved["savedForNextDraft"]
     internal val draftNumber = saved.getLiveData("draftNumber", 0)

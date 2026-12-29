@@ -1,0 +1,19 @@
+<resources>
+    <string name="statement_share_scope">Molemmat muodot sisältävät antamasi ja ottamasi lainat.</string>
+    <string name="statement_preview">Yhteenvedon esikatselu</string>
+    <string name="statement_send">Lähetä</string>
+    <string name="statement_title">Yhteenveto lainoista</string>
+    <string name="statement_you_owe">Olet minulle velkaa %1$s</string>
+    <string name="statement_i_owe">Olen sinulle velkaa %1$s</string>
+    <string name="statement_even">Saldo – %1$s</string>
+    <string name="statement_all">Tapahtumat:</string>
+    <string name="statement_entry">Kirjaus · %1$s</string>
+    <string name="statement_lent">Annoin sinulle lainaksi %1$s</string>
+    <string name="statement_borrowed">Lainasin sinulta %1$s</string>
+    <string name="statement_repaid">Maksettu – %1$s</string>
+    <string name="statement_remaining">Jäljellä – %1$s</string>
+    <string name="statement_include_settled">Sisällytä maksetut velat</string>
+    <string name="statement_include_journal">Sisällytä päiväkirjamerkinnät</string>
+    <string name="statement_empty">Ei vastaavia tapahtumia</string>
+    <string name="statement_payment">Lyhennys – %1$s</string>
+</resources>

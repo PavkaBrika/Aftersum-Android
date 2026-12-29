@@ -1,6 +1,6 @@
 package com.breckneck.debtbook.debt.details
 
-import com.breckneck.deptbook.domain.util.MoneyDisplay
+import com.breckneck.debtbook.finance.financeMoney
 import android.content.Context
 import androidx.annotation.StringRes
 import com.breckneck.debtbook.R
@@ -18,5 +18,5 @@ internal fun DebtDomain.historyTitle(earlyEntry: Boolean = false): Int = when {
 }
 
 internal fun Context.originalDebtLabel(debt: DebtDomain, currency: String): String =
-    getString(R.string.repayment_context, MoneyDisplay.formatExact(debt.sum.abs(), currency), currency,
+    getString(R.string.repayment_context, debt.sum.abs().financeMoney(currency),
         LedgerDate.display(debt.date, regionalDateLocale()))

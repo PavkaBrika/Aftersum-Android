@@ -1,25 +1,42 @@
 package com.breckneck.debtbook.settings
 
+import com.breckneck.debtbook.app.EntryAnalytics
+import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.settings.main.appLanguages
+import com.breckneck.debtbook.settings.main.selectedLanguage
+import androidx.core.app.LocaleManagerCompat
+import androidx.core.content.ContextCompat
+import org.xmlpull.v1.XmlPullParser
+import java.util.concurrent.CopyOnWriteArrayList
 import android.content.Context
+import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.pressBack
@@ -29,8 +46,12 @@ import com.breckneck.debtbook.R
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.ui.awaitRoute
 import com.breckneck.debtbook.core.ui.components.currencyLabel
+import com.breckneck.debtbook.core.ui.theme.darkPalette
+import com.breckneck.debtbook.core.ui.theme.lightPalette
+import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -91,7 +112,7 @@ class SettingsPagesTest {
             scenario.recreate()
             awaitNode(hasSetTextAction()).assertTextContains("  vietnam  ")
             compose.onNodeWithText("🇻🇳 VND").assertIsDisplayed()
-            compose.onNodeWithContentDescription(context.getString(R.string.clear_currency_search)).performClick()
+            contentDescription(R.string.clear_currency_search).performClick()
             compose.onNode(hasSetTextAction()).performTextInput("xCg")
             compose.onNodeWithText("🇨🇼 XCG").performClick()
 
@@ -111,13 +132,13 @@ class SettingsPagesTest {
             action(R.string.settings_currency).performClick()
             contentDescription(R.string.search_currency).performClick()
             awaitNode(hasSetTextAction() and isFocused()).performTextInput("no-match")
-            compose.onNodeWithText(context.getString(R.string.no_matching_currencies)).assertIsDisplayed()
-            compose.onNodeWithText(context.getString(R.string.default_currency)).assertDoesNotExist()
+            compose.onNodeWithText(ContextCompat.getString(context, R.string.no_matching_currencies)).assertIsDisplayed()
+            compose.onNodeWithText(ContextCompat.getString(context, R.string.default_currency)).assertDoesNotExist()
             contentDescription(R.string.clear_currency_search).performClick()
-            compose.onNodeWithText(context.getString(R.string.no_matching_currencies)).assertDoesNotExist()
+            compose.onNodeWithText(ContextCompat.getString(context, R.string.no_matching_currencies)).assertDoesNotExist()
             contentDescription(R.string.close_currency_search).performClick()
             compose.onNode(hasSetTextAction()).assertDoesNotExist()
-            compose.onNodeWithText(context.getString(R.string.default_currency)).assertIsDisplayed()
+            compose.onNodeWithText(ContextCompat.getString(context, R.string.default_currency)).assertIsDisplayed()
 
             contentDescription(R.string.search_currency).performClick()
             awaitNode(hasSetTextAction() and isFocused()).performTextInput("no-match")
@@ -134,12 +155,23 @@ class SettingsPagesTest {
             assertDestination("Appearance")
             awaitSelectedTheme(R.string.light_theme)
             assertEquals(AppCompatDelegate.MODE_NIGHT_NO, AppCompatDelegate.getDefaultNightMode())
+            lateinit var original: MainActivity
+            scenario.onActivity { original = it }
+            assertPreview(lightPalette.mint)
 
             action(R.string.dark_theme).performClick()
             awaitSelectedTheme(R.string.dark_theme)
             assertDestination("Appearance")
             assertEquals(AppCompatDelegate.MODE_NIGHT_YES, AppCompatDelegate.getDefaultNightMode())
             assertEquals("DARK", prefs.getString(themeKey, null))
+
+            scenario.onActivity { assertSame(original, it) }
+            assertPreview(darkPalette.mint)
+            action(R.string.dark_theme).performClick()
+            assertPreview(darkPalette.mint)
+            action(R.string.light_theme).performClick()
+            awaitSelectedTheme(R.string.light_theme)
+            assertPreview(lightPalette.mint)
 
             action(R.string.system_theme).performClick()
             awaitSelectedTheme(R.string.system_theme)
@@ -201,16 +233,173 @@ class SettingsPagesTest {
         }
     }
 
+    private fun assertPreview(background: Color) {
+        compose.onNodeWithText("Velo").assertIsDisplayed()
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(300.toBigDecimal().formatGoalMoney("USD")).assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertEquals(1, layouts.single().lineCount)
+        compose.onNodeWithText(context.getString(R.string.goal_target_caption, 500.toBigDecimal().formatGoalMoney("USD")))
+            .assertIsDisplayed()
+        compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(.6f, 0f..1f))).assertIsDisplayed()
+        if (Build.VERSION.SDK_INT >= 26) {
+            val pixels = compose.onNodeWithTag("ThemePreview").captureToImage().toPixelMap()
+            assertEquals(background, pixels[pixels.width / 2, 4])
+        }
+    }
+
+    @Test fun languagesMatchManifestAndHaveUniqueLabels() {
+        val tags = mutableListOf<String>()
+        context.resources.getXml(R.xml.locales_config).use { xml ->
+            while (xml.next() != XmlPullParser.END_DOCUMENT) {
+                if (xml.eventType == XmlPullParser.START_TAG && xml.name == "locale") {
+                    tags += xml.getAttributeValue("http://schemas.android.com/apk/res/android", "name")
+                }
+            }
+        }
+        assertEquals(tags, appLanguages.keys.toList())
+        assertEquals(tags.size, appLanguages.values.toSet().size)
+    }
+
+    @Test fun languageSearchRestoresQueryAndReportsOnlyVisibleActions() = withLanguageSettings { scenario, events ->
+        openSettings()
+        action(R.string.settings_language).performScrollTo().performClick()
+        assertDestination("Language")
+        contentDescription(R.string.search_language).performClick()
+        awaitNode(hasSetTextAction() and isFocused()).performTextInput("portugues")
+        compose.onNodeWithText("Português (Brasil)").assertIsDisplayed()
+        compose.onNodeWithText("Português (Portugal)").assertIsDisplayed()
+        compose.onNodeWithText("English").assertDoesNotExist()
+
+        scenario.recreate()
+        awaitNode(hasSetTextAction()).assertTextContains("portugues")
+        compose.onNodeWithText("Português (Portugal)").assertIsDisplayed()
+        contentDescription(R.string.clear_currency_search).performClick()
+        awaitNode(hasSetTextAction() and isFocused()).performTextInput("no-match")
+        awaitNode(hasText(ContextCompat.getString(context, R.string.no_matching_languages))).assertIsDisplayed()
+        contentDescription(R.string.clear_currency_search).performClick()
+        contentDescription(R.string.close_currency_search).performClick()
+        compose.onNode(hasSetTextAction()).assertDoesNotExist()
+
+        contentDescription(R.string.search_language).performClick()
+        val tag = selectedLanguage()
+        val label = appLanguages[tag] ?: ContextCompat.getString(context, R.string.language_system)
+        awaitNode(hasSetTextAction() and isFocused()).performTextInput(tag.ifEmpty { "System default" })
+        awaitNode(hasText(label) and isSelected()).performScrollTo().performClick()
+        compose.onNode(hasSetTextAction()).assertDoesNotExist()
+        assertEquals(tag, selectedLanguage())
+        val screen = mapOf("screen" to "language")
+        assertEquals(listOf(
+            "screen_shown" to screen,
+            "action_pressed" to screen + ("action" to "open_search"),
+            "action_shown" to screen + ("action" to "close"),
+            "action_shown" to screen + ("action" to "clear_search"),
+            "action_pressed" to screen + ("action" to "clear_search"),
+            "action_pressed" to screen + ("action" to "clear_search"),
+            "action_pressed" to screen + ("action" to "close"),
+            "action_pressed" to screen + ("action" to "open_search"),
+        ), events.filter { it.second["screen"] == "language" })
+    }
+
+    @Test fun languageSurvivesRecreationAndReportsOnlyAcceptedActions() = withLanguageSettings { scenario, events ->
+        openSettings()
+        val tile = action(R.string.settings_language).performScrollTo().assertIsDisplayed()
+        compose.waitUntil(10_000) { events.isNotEmpty() }
+        tile.performClick()
+        assertDestination("Language")
+        val tag = if (selectedLanguage() == "ru") "de" else "ru"
+        val label = appLanguages.getValue(tag)
+        lateinit var originalActivity: MainActivity
+        scenario.onActivity { originalActivity = it }
+        awaitNode(hasText(label)).performScrollTo().performClick()
+        awaitNode(hasText(label) and isSelected()).assertIsSelected()
+        awaitNode(hasText(if (tag == "ru") "Язык" else "Sprache")).assertIsDisplayed()
+        scenario.onActivity { assertSame(originalActivity, it) }
+        scenario.recreate()
+        assertDestination("Language")
+        awaitNode(hasText(label) and isSelected()).performClick()
+        assertEquals(tag, selectedLanguage())
+        assertEquals("ANG", prefs.getString(currencyKey, null))
+        val system = ContextCompat.getString(context, R.string.language_system)
+        awaitNode(hasText(system)).performScrollTo().performClick()
+        compose.waitUntil(10_000) { selectedLanguage().isEmpty() }
+        assertDestination("Language")
+        contentDescription(R.string.back).performClick()
+        assertDestination("Settings")
+        action(R.string.settings_language).assertIsDisplayed()
+        val screen = mapOf("screen" to "language")
+        val open = mapOf("screen" to "settings", "action" to "open_language")
+        assertEquals(listOf(
+            "action_shown" to open,
+            "action_pressed" to open,
+            "screen_shown" to screen,
+            "action_pressed" to screen + ("action" to "select_language"),
+            "action_pressed" to screen + ("action" to "use_system_language"),
+            "action_pressed" to screen + ("action" to "back"),
+        ), events.toList())
+    }
+
+    @Test fun selectingASearchResultMirrorsTheHeaderWithoutRestarting() = withLanguageSettings { scenario, _ ->
+        openSettings()
+        action(R.string.settings_language).performScrollTo().performClick()
+        assertDestination("Language")
+        lateinit var originalActivity: MainActivity
+        scenario.onActivity { originalActivity = it }
+
+        fun select(query: String, tag: String, title: String, rtl: Boolean) {
+            contentDescription(R.string.search_language).performClick()
+            awaitNode(hasSetTextAction() and isFocused()).performTextInput(query)
+            val label = appLanguages.getValue(tag)
+            awaitNode(hasText(label)).performClick()
+            awaitNode(hasText(title)).assertIsDisplayed()
+            awaitNode(hasText(label) and isSelected()).assertIsDisplayed()
+            val back = contentDescription(R.string.back).fetchSemanticsNode().boundsInRoot
+            val search = contentDescription(R.string.search_language).fetchSemanticsNode().boundsInRoot
+            assertEquals(rtl, back.left > search.left)
+            scenario.onActivity { assertSame(originalActivity, it) }
+        }
+
+        select("arabic", "ar", "اللغة", rtl = true)
+        select("english", "en", "Language", rtl = false)
+    }
+
+    private fun withLanguageSettings(
+        check: (ActivityScenario<MainActivity>, List<Pair<String, Map<String, String>>>) -> Unit,
+    ) {
+        val app = context as App
+        val original = app.entryAnalytics
+        val originalLocales = LocaleManagerCompat.getApplicationLocales(context)
+        val events = CopyOnWriteArrayList<Pair<String, Map<String, String>>>()
+        app.entryAnalytics = EntryAnalytics(true) { name, params ->
+            if (params["action"] == "open_language" || params["screen"] == "language") events += name to params
+        }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                try {
+                    check(scenario, events)
+                } finally {
+                    // Before API 33 AppCompat needs a live delegate to persist the restored language.
+                    InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                        AppCompatDelegate.setApplicationLocales(originalLocales)
+                    }
+                    compose.waitUntil(10_000) { LocaleManagerCompat.getApplicationLocales(context) == originalLocales }
+                }
+            }
+        } finally {
+            app.entryAnalytics = original
+        }
+    }
+
     private fun openSettings() {
         action(R.string.settings).performClick()
     }
 
-    private fun action(label: Int) = awaitNode(hasText(context.getString(label)) and hasClickAction())
+    private fun action(label: Int) = awaitNode(hasText(ContextCompat.getString(context, label)) and hasClickAction())
 
-    private fun contentDescription(label: Int) = awaitNode(hasContentDescription(context.getString(label)))
+    private fun contentDescription(label: Int) = awaitNode(hasContentDescription(ContextCompat.getString(context, label)))
 
     private fun awaitSelectedTheme(label: Int) {
-        awaitNode(hasText(context.getString(label)) and isSelected()).assertIsSelected()
+        awaitNode(hasText(ContextCompat.getString(context, label)) and isSelected()).assertIsSelected()
     }
 
     private fun awaitNode(matcher: SemanticsMatcher): SemanticsNodeInteraction {

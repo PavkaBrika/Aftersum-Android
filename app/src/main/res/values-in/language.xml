@@ -1,0 +1,7 @@
+<resources>
+    <string name="settings_language">Bahasa</string>
+    <string name="language_system">Bahasa sistem</string>
+    <string name="search_language">Cari bahasa</string>
+    <string name="no_matching_languages">Tidak ada bahasa yang cocok</string>
+    <string name="amount_ambiguous">Masukkan jumlah tanpa pemisah ribuan. Gunakan “%1$s” sebagai pemisah desimal.</string>
+</resources>

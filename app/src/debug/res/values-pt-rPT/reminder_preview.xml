@@ -1,0 +1,12 @@
+<resources>
+    <string name="dev_preview_hint">Toque numa mensagem para a enviar. Os temporizadores funcionam enquanto o processo da aplicação estiver ativo. As ligações abrem os primeiros registos disponíveis ou a secção correspondente.</string>
+    <string name="dev_real_schedule">Próximos alarmes da aplicação</string>
+    <string name="dev_empty_day">Finanças · sem registos hoje</string>
+    <string name="dev_recorded_day">Finanças · com registos hoje</string>
+    <string name="dev_goal_week">Objetivo · uma semana antes do fim do prazo</string>
+    <string name="dev_goal_due">Objetivo · último dia do prazo</string>
+    <string name="dev_group">Dois objetivos em conjunto</string>
+    <string name="dev_pause_goal">Após uma pausa · Objetivo</string>
+    <string name="dev_goal_cancel">Repetição cancelada. Objetivos atingidos ou eliminados.</string>
+    <string name="dev_debt_cancel">Repetição cancelada. Dívida paga ou eliminada.</string>
+</resources>

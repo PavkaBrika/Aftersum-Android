@@ -1,0 +1,15 @@
+<resources>
+    <string name="operation_search">Sök transaktioner</string>
+    <string name="operation_keyword">Ord i kommentaren</string>
+    <string name="operation_scope">Transaktioner från alla datum, även från arkivet</string>
+    <string name="operation_recent">Senaste transaktioner</string>
+    <string name="operation_empty">Lägg till en kommentar så hittar du transaktionen här.</string>
+    <string name="operation_all_currencies">Alla valutor</string>
+    <plurals name="operation_matches">
+        <item quantity="one">%d transaktion hittades</item>
+        <item quantity="other">%d transaktioner hittades</item>
+    </plurals>
+    <string name="operation_expense">Utgift</string>
+    <string name="operation_income">Inkomst</string>
+    <string name="operation_no_match">Inga träffar. Prova ett annat ord eller en del av ett ord.</string>
+</resources>

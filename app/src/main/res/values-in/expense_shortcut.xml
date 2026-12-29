@@ -1,0 +1,7 @@
+<resources>
+    <string name="expense_shortcut">Pengeluaran</string>
+    <string name="expense_shortcut_pin">Pintasan pengeluaran</string>
+    <string name="expense_shortcut_pin_hint">Tambahkan ke\nlayar utama</string>
+    <string name="expense_shortcut_unavailable">Gagal menambah pintasan ke layar utama.</string>
+    <string name="expense_shortcut_continue">Lanjutkan dari posisi terakhir.</string>
+</resources>

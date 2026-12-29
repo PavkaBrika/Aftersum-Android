@@ -1,0 +1,22 @@
+<resources>
+    <string name="limits_title">Měsíční limity</string>
+    <string name="limits_start">Vyberte kategorii a nastavte měsíční limit. Každá kategorie může mít vlastní limit.</string>
+    <string name="limit_over">Překročeno o %1$s</string>
+    <string name="limit_left">Zbývá %1$s</string>
+    <string name="limit_progress">Utraceno %1$s z %2$s</string>
+    <string name="limit_remaining">Tento měsíc zbývá</string>
+    <string name="limit_excess">Nad rozpočet</string>
+    <string name="limit_plan">Měsíční limit</string>
+    <string name="limit_delete">Smazat limit</string>
+    <string name="limit_delete_explanation">Všechny výdaje zůstanou v deníku.</string>
+    <string name="limit_no_purchases">Tento měsíc tu zatím nejsou žádné výdaje.</string>
+    <string name="limit_no_categories">V této měně nejsou další aktivní výdajové kategorie. Změňte měnu nebo přidejte kategorii ve Výdajích.</string>
+    <string name="limit_renewal">Limit je každý měsíc stejný. První den v měsíci se výdaje počítají znovu od nuly.</string>
+    <string name="finance_compare_expenses">Porovnat výdaje</string>
+    <string name="limits_short">Limity</string>
+    <string name="limits_available">Nastavit limit</string>
+    <string name="limit_new">Přidat limit</string>
+    <string name="limit_will_exceed">Tímto výdajem překročíte limit o %1$s</string>
+    <string name="limit_already_over">Limit už je překročen o %1$s</string>
+    <string name="limit_after">Po uložení budete %1$s nad limitem</string>
+</resources>

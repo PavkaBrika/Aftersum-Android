@@ -1,0 +1,5 @@
+<resources>
+    <string name="reminder_every_day">Күн сайын</string>
+    <string name="reminder_month_selection">Таңдалған күндер: %1$d / 31</string>
+    <string name="reminder_settings_hint">Еске салғыштарды кейін баптаулардан қосуға болады</string>
+</resources>

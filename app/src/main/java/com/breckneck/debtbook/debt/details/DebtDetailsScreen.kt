@@ -18,6 +18,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
@@ -25,8 +27,6 @@ import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.NorthEast
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.SouthWest
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.*
@@ -49,15 +49,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.AdScreen
 import com.breckneck.debtbook.core.navigation.InlinePlacement
 import com.breckneck.debtbook.core.navigation.adSections
 import com.breckneck.debtbook.core.navigation.rememberInlineBanner
 import com.breckneck.debtbook.core.ui.components.*
-import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
 import com.breckneck.debtbook.core.ui.theme.BubbleElevation
+import com.breckneck.debtbook.core.ui.theme.RaisedCardContent
 import com.breckneck.debtbook.core.ui.theme.bubbleAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.debtbook.core.ui.theme.bubbleHeading
@@ -70,6 +70,7 @@ import com.breckneck.debtbook.debt.main.signedMoney
 import com.breckneck.debtbook.debt.rememberDebtUpgradeHintTransition
 import com.breckneck.debtbook.debt.reminders.formatMinute
 import com.breckneck.debtbook.finance.financeMoney
+import com.breckneck.debtbook.finance.moneyLabel
 import com.breckneck.deptbook.domain.model.CardMode
 import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.model.JournalKind
@@ -77,9 +78,8 @@ import com.breckneck.deptbook.domain.model.JournalMovement
 import com.breckneck.deptbook.domain.model.JournalSort
 import com.breckneck.deptbook.domain.util.DebtOrderAttribute
 import com.breckneck.deptbook.domain.util.Filter
-import com.breckneck.deptbook.domain.util.MoneyDisplay
-import java.math.BigDecimal
 import kotlinx.coroutines.delay
+import java.math.BigDecimal
 
 private val actionSpacing = 4.dp
 private val historyOrders = listOf(
@@ -474,15 +474,15 @@ internal fun PersonDebtBalance(
             Column(Modifier.padding(horizontal = 18.dp, vertical = if (compact) 10.dp else 18.dp)) {
                 val balanceLabel = if (hasJournalEntries) R.string.card_balance else label
                 val amount = if (hasJournalEntries) balance else balance.abs()
-                val formatted = if (hasJournalEntries) amount.signedMoney(currency) else amount.financeMoney(currency)
+                val formatted = amount.moneyLabel(currency, signed = hasJournalEntries)
                 Text("${stringResource(balanceLabel)} · $currency", style = MaterialTheme.typography.labelLarge)
                 val typography = MaterialTheme.typography
                 val amountStyle = if (compact) typography.headlineSmall else typography.displaySmall
                 AnimatedAmount(amount, formatted, style = amountStyle.bubbleAmount())
                 if (adjustment.signum() != 0) {
-                    val value = MoneyDisplay.formatExact(adjustment, currency)
+                    val value = adjustment.signedMoney(currency)
                     Text(
-                        stringResource(R.string.opening_adjustment, if (adjustment.signum() > 0) "+$value" else value, currency),
+                        stringResource(R.string.opening_adjustment, value),
                         style = typography.bodySmall,
                     )
                 }
@@ -616,7 +616,7 @@ internal fun LoanCard(
                             style = MaterialTheme.typography.labelLarge)
                         val typography = MaterialTheme.typography
                         val amountStyle = if (compact) typography.titleLarge else typography.headlineMedium
-                        AnimatedAmount(rest, rest.financeMoney(currency), style = amountStyle.bubbleAmount())
+                        AnimatedAmount(rest, rest.moneyLabel(currency), style = amountStyle.bubbleAmount())
                     }
                 }
                 val paid = principal - rest
@@ -626,7 +626,7 @@ internal fun LoanCard(
                 AnimatedLinearProgressIndicator(progress, Modifier.fillMaxWidth().testTag("repaymentProgress-${row.id}"),
                     color = accent, trackColor = colors.fill)
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(R.string.debt_repaid, MoneyDisplay.formatExact(paid, currency), currency),
+                    Text(stringResource(R.string.debt_repaid, paid.financeMoney(currency)),
                         style = MaterialTheme.typography.bodySmall, color = colors.muted)
                     Text(stringResource(R.string.debt_out_of, principal.financeMoney(currency)),
                         style = MaterialTheme.typography.bodySmall, color = colors.muted)

@@ -3,9 +3,9 @@ package com.breckneck.debtbook.core
 import android.content.SharedPreferences
 import java.util.Calendar
 
-internal enum class AdStage(val fullscreenLimit: Int, val eventValue: String) {
-    Quiet(0, "quiet"), Banner(0, "banner"), OnceDaily(1, "once_daily"),
-    TwiceDaily(2, "twice_daily"), Inline(2, "inline"),
+internal enum class AdStage(val eventValue: String) {
+    Quiet("quiet"), Banner("banner"), OnceDaily("once_daily"),
+    TwiceDaily("twice_daily"), Inline("inline"),
 }
 
 /** One installation, across process restarts. A midnight crossing never promotes an open visit. */
@@ -47,19 +47,24 @@ internal data class AdProgress(
 
     fun shown(now: Long) = copy(previousShowAt = lastShowAt, lastShowAt = now)
 
-    fun canLoadFullscreen(now: Long, mode: AdStage = stage): Boolean {
-        if (mode.fullscreenLimit == 0 || visitStartedAt == 0L) return false
-        if (lastShowAt >= visitStartedAt || (lastShowAt != 0L && now - lastShowAt < MIN_GAP_MS)) return false
-        val oldest = if (mode.fullscreenLimit == 1) lastShowAt else previousShowAt
-        return oldest == 0L || now - oldest >= DAY_MS
-    }
+    fun canLoadFullscreen(now: Long, mode: AdStage = stage) = block(now, mode, forLoad = true) == null
 
-    fun block(now: Long, mode: AdStage = stage): InterstitialGate? = when {
-        mode.fullscreenLimit == 0 -> InterstitialGate.Stage
-        !canLoadFullscreen(now, mode) -> InterstitialGate.Frequency
-        now - visitStartedAt < 30_000L || (lastSaveAt != 0L && now - lastSaveAt < 5_000L) ->
-            InterstitialGate.QuietTime
-        else -> null
+    fun block(now: Long, mode: AdStage = stage, forLoad: Boolean = false): InterstitialGate? {
+        val oldest = when (mode) {
+            AdStage.Quiet, AdStage.Banner -> return InterstitialGate.Stage
+            // At full progression only InterstitialPolicy limits frequency, including on upgrades.
+            AdStage.Inline -> return null
+            AdStage.OnceDaily -> lastShowAt
+            AdStage.TwiceDaily -> previousShowAt
+        }
+        if (lastShowAt >= visitStartedAt ||
+            (lastShowAt != 0L && now - lastShowAt < MIN_GAP_MS) ||
+            (oldest != 0L && now - oldest < DAY_MS)
+        ) return InterstitialGate.Frequency
+        if (!forLoad && (now - visitStartedAt < 30_000L || (lastSaveAt != 0L && now - lastSaveAt < 5_000L))) {
+            return InterstitialGate.QuietTime
+        }
+        return null
     }
 
     fun writeTo(editor: SharedPreferences.Editor) = with(editor) {

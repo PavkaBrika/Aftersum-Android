@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.core.navigation
 
 import android.content.SharedPreferences
+import android.os.Build
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutLinearInEasing
@@ -51,6 +52,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -60,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation.NavDestination
@@ -110,8 +114,21 @@ internal fun DebtBookHost(
 ) {
     val navigator = remember { ScreenNavigator() }
     val nav = rememberNavController(navigator)
+    val forward = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     val animate = activity.screenAnimationsEnabled()
     val currentEntry by nav.currentBackStackEntryAsState()
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+        // A backported IME animation can leave its last frame on the next screen.
+        // Redispatch the actual window insets once the destination has resumed.
+        val view = LocalView.current
+        val ime = WindowInsets.ime
+        val density = LocalDensity.current
+        currentEntry?.let { entry ->
+            LifecycleEventEffect(Lifecycle.Event.ON_RESUME, entry) {
+                if (ime.getBottom(density) > 0) view.requestApplyInsets()
+            }
+        }
+    }
     val firstRunMotion = remember { FirstRunNavigationMotion() }
     val bannerHidden = firstRunMotion.isFinishingSkip ||
         (currentEntry?.let { it.destination.hidesBanner() || nav.onboardingRoot() != null } ?: startOnboarding)
@@ -141,7 +158,7 @@ internal fun DebtBookHost(
         }
     }
 
-    DebtBookTheme {
+    DebtBookTheme(darkTheme = activity.darkTheme) {
         // The hint belongs to this session, including restored tabs and editors.
         val financeVisit = rememberSaveable { java.util.UUID.randomUUID().toString() }
         // Only an explicit multi-day feed selection may replace the chart range.
@@ -208,7 +225,7 @@ internal fun DebtBookHost(
                             targetState.destination.isScreen<RemoveAdsPaywall>() ->
                                 slideInVertically(tween(300, easing = LinearOutSlowInEasing)) { it }
                             isTabTransition(initialState.destination, targetState.destination) -> fadeIn(tween(220, easing = LinearOutSlowInEasing))
-                            else -> slideInHorizontally(tween(280)) { it * 3 / 10 } + fadeIn(tween(280))
+                            else -> slideInHorizontally(tween(280)) { forward * it * 3 / 10 } + fadeIn(tween(280))
                         }
                     },
                     exitTransition = {
@@ -232,7 +249,7 @@ internal fun DebtBookHost(
                             initialState.destination.isScreen<RemoveAdsPaywall>() ->
                                 slideOutVertically(tween(220, easing = FastOutLinearInEasing)) { it }
                             isTabTransition(initialState.destination, targetState.destination) -> fadeOut(tween(220, easing = FastOutLinearInEasing))
-                            else -> slideOutHorizontally(tween(280)) { it } + fadeOut(tween(110, delayMillis = 170))
+                            else -> slideOutHorizontally(tween(280)) { forward * it } + fadeOut(tween(110, delayMillis = 170))
                         }
                     },
                 ) {
@@ -318,15 +335,16 @@ private fun DebtBookLayout(
 ) {
     val density = LocalDensity.current
     val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    val direction = LocalLayoutDirection.current
     val safePadding = safe.asPaddingValues()
     val ime = WindowInsets.ime
     val bottom = safe.only(WindowInsetsSides.Bottom).union(ime)
     var bannerPixels by remember { mutableIntStateOf(0) }
     val bannerHeight = with(density) { bannerPixels.toDp() }
     val contentPadding = PaddingValues.Absolute(
-        left = safePadding.calculateLeftPadding(LayoutDirection.Ltr),
+        left = safePadding.calculateLeftPadding(direction),
         top = safePadding.calculateTopPadding(),
-        right = safePadding.calculateRightPadding(LayoutDirection.Ltr),
+        right = safePadding.calculateRightPadding(direction),
         bottom = bannerHeight +
             if (ime.getBottom(density) > WindowInsets.navigationBars.getBottom(density)) 0.dp
             else safePadding.calculateBottomPadding(),
@@ -373,6 +391,7 @@ internal fun NavDestination.adScreen(): AdScreen = when {
     isScreen<GoalDetails>() -> AdScreen.Goal
     isScreen<Settings>() -> AdScreen.Settings
     isScreen<Appearance>() -> AdScreen.Appearance
+    isScreen<Language>() -> AdScreen.Language
     else -> AdScreen.Other
 }
 

@@ -1,0 +1,7 @@
+<resources>
+    <string name="expense_shortcut">Utgift</string>
+    <string name="expense_shortcut_pin">Genväg till utgift</string>
+    <string name="expense_shortcut_pin_hint">Lägg till på\nstartskärmen</string>
+    <string name="expense_shortcut_unavailable">Det gick inte att lägga till genvägen på startskärmen.</string>
+    <string name="expense_shortcut_continue">Fortsätt där du slutade.</string>
+</resources>

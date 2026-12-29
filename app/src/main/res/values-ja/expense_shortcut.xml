@@ -1,0 +1,7 @@
+<resources>
+    <string name="expense_shortcut">支出</string>
+    <string name="expense_shortcut_pin">支出のショートカット</string>
+    <string name="expense_shortcut_pin_hint">ホーム画面に\n追加</string>
+    <string name="expense_shortcut_unavailable">ホーム画面に追加できませんでした。</string>
+    <string name="expense_shortcut_continue">前回の続きから始めましょう。</string>
+</resources>

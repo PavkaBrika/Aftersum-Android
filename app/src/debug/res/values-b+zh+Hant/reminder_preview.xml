@@ -1,0 +1,30 @@
+<resources>
+    <string name="dev_preview">測試通知</string>
+    <string name="dev_delay">15 秒後傳送</string>
+    <string name="dev_preview_hint">點選訊息即可傳送。計時器只在應用程式仍在執行時運作。連結會開啟第一筆可用紀錄或所屬頁面。</string>
+    <string name="dev_clear_previews">清除測試通知和計時器</string>
+    <string name="dev_pending">等待中 — %1$d</string>
+    <string name="dev_blocked">Android 已封鎖此類通知</string>
+    <string name="dev_queued">15 秒後發出測試通知</string>
+    <string name="dev_snooze">15 秒後重複</string>
+    <string name="dev_preview_failed">無法傳送測試通知</string>
+    <string name="dev_real_schedule">應用程式接下來的排程</string>
+    <string name="dev_no_schedule">目前沒有排定的提醒</string>
+    <string name="dev_empty_day">收支 · 今天沒有紀錄</string>
+    <string name="dev_recorded_day">收支 · 今天有紀錄</string>
+    <string name="dev_goal_week">目標 · 到期前一週</string>
+    <string name="dev_goal_due">目標 · 到期當天</string>
+    <string name="dev_group">同時提醒兩個目標</string>
+    <string name="dev_pause_expense">一段時間沒記帳 · 支出</string>
+    <string name="dev_pause_income">一段時間沒記帳 · 收入</string>
+    <string name="dev_pause_debts">一段時間沒記帳 · 借貸</string>
+    <string name="dev_pause_goal">一段時間沒記帳 · 目標</string>
+    <string name="dev_day7">第 7 天 · 首次通知</string>
+    <string name="dev_day10">第 10 天 · 後續通知</string>
+    <string name="dev_repeat_debt">重複借貸提醒</string>
+    <string name="dev_rules_off">已關閉排程提醒和到期提醒。目前也不需要發送回訪提醒。</string>
+    <string name="dev_no_eligible">沒有符合條件的期限或啟用中的提醒。</string>
+    <string name="dev_disabled_debts">已個別關閉提醒的借貸筆數 — %1$d</string>
+    <string name="dev_goal_cancel">已取消重複提醒。目標已完成或刪除。</string>
+    <string name="dev_debt_cancel">已取消重複提醒。借款已還清或刪除。</string>
+</resources>

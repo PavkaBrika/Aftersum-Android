@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.finance.create
 
+import com.breckneck.debtbook.common.MoneyRegion
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -59,7 +60,7 @@ internal fun QuickFinanceSheet(
     val amount = rememberTextFieldState(vm.amount)
     val comment = rememberTextFieldState(vm.comment)
     val colors = bubbleColors()
-    val parsed = DecimalInput.parse(amount.text.toString(), vm.currency)?.takeIf { it.signum() > 0 }
+    val parsed = DecimalInput.parse(amount.text.toString(), vm.currency, locale = MoneyRegion.locale)?.takeIf { it.signum() > 0 }
     LaunchedEffect(vm) {
         if (options.isEmpty() && !saved) vm.reload()
     }
@@ -120,7 +121,7 @@ internal fun QuickFinanceSheet(
             }
             BubbleAmountField(
                 amount, vm.currency, vm::changeAmount, Modifier.focusRequester(focus),
-                acceptEdits = enabled, allowSign = false,
+                acceptEdits = enabled,
                 verticalPadding = if (compact) 4.dp else 14.dp,
                 containerColor = if (expense) colors.outgoingContainer else colors.mint,
                 contentColor = if (expense) colors.outgoingOnPaper else colors.onMint,
@@ -135,7 +136,7 @@ internal fun QuickFinanceSheet(
                         .padding(top = if (compact) 0.dp else 8.dp),
                 ) { sum ->
                     tracking.pressed(EntryAction.SELECT_AMOUNT)
-                    val text = DecimalInput.format(sum, currency = vm.currency)
+                    val text = DecimalInput.format(sum, currency = vm.currency, locale = MoneyRegion.locale)
                     amount.setTextAndPlaceCursorAtEnd(text)
                     vm.changeAmount(text)
                 }

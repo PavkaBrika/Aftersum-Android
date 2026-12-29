@@ -1,0 +1,9 @@
+<resources>
+    <string name="category_appearance">Simge ve renk</string>
+    <string name="emoji_tab_transport">Ulaşım</string>
+    <string name="category_appearance_done">Bitti</string>
+    <string name="emoji_tab_sport">Spor</string>
+    <string name="emoji_tab_tech">Teknoloji</string>
+    <string name="emoji_tab_travel">Seyahat</string>
+    <string name="emoji_tab_pets">Evcil hayvanlar</string>
+</resources>

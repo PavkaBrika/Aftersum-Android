@@ -1,0 +1,7 @@
+<resources>
+    <string name="expense_shortcut">支出</string>
+    <string name="expense_shortcut_pin">支出捷徑</string>
+    <string name="expense_shortcut_pin_hint">加到\n主畫面</string>
+    <string name="expense_shortcut_unavailable">無法將捷徑加到主畫面。</string>
+    <string name="expense_shortcut_continue">從上次中斷的地方繼續。</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="journal_new_card">Nuovo diario</string>
+    <string name="journal_operation_entry">Voce</string>
+    <string name="journal_operation_debt">Prestito</string>
+    <string name="journal_create_failed">Voce non salvata</string>
+    <string name="debt_due_before_entry">La scadenza non può precedere la registrazione.</string>
+</resources>

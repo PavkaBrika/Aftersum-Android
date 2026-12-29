@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.core.ui.components
 
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -33,15 +34,29 @@ class BubbleMenuPositionTest {
         assertEquals(Rect(0f, 0f, 96f, 48f), motion.origin)
     }
 
-    @Test fun onlyOverlappingTitlesFadeAndLongerTitlesClearEarlier() = runTest {
+    @Test fun sharedPillExpandsAlongBothAxesFromTheSameCornerInBothDirections() = runTest {
+        val size = Size(232f, 244f)
         place(IntRect(248, 32, 344, 80), IntSize(232, 244))
-        motion.progress.snapTo(.2f)
-        assertEquals(0f, motion.headingAlpha(space = 108), .001f)
-        assertTrue(motion.headingAlpha(space = 166) in .1f..0.9f)
-        motion.progress.snapTo(1f)
-        assertEquals(1f, motion.headingAlpha(space = 232), .001f)
-        motion.progress.snapTo(0f)
-        assertEquals(1f, motion.headingAlpha(space = 108), .001f)
+        for (step in (0..20) + (19 downTo 0)) {
+            motion.progress.snapTo(step / 20f)
+            val bounds = motion.bounds(size)
+            assertEquals(232f, bounds.right, .001f)
+            assertEquals(0f, bounds.top, .001f)
+            val horizontal = (bounds.width - motion.origin.width) / (size.width - motion.origin.width)
+            val vertical = (bounds.height - motion.origin.height) / (size.height - motion.origin.height)
+            assertEquals(horizontal, vertical, .001f)
+            if (step == 20) assertEquals(Rect(0f, 0f, 232f, 244f), bounds)
+        }
+        assertEquals(motion.origin, motion.bounds(size))
+    }
+
+    @Test fun shortMenuGrowsFromTheCircleWithoutDroppingBelowIt() = runTest {
+        place(IntRect(296, 32, 344, 80), IntSize(184, 52))
+        motion.progress.snapTo(.5f)
+        val bounds = motion.bounds(Size(184f, 52f))
+        assertEquals(0f, bounds.top, .001f)
+        assertEquals(184f, bounds.right, .001f)
+        assertTrue(bounds.width > 48f && bounds.height > 48f)
     }
 
     @Test fun rowNearTheBottomGrowsUpFromItsVisibleCircleInsideTheTouchTarget() {

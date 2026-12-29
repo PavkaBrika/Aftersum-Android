@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.goal.details
 
+import android.content.res.Resources
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,7 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -37,6 +38,12 @@ import com.breckneck.debtbook.goal.main.mapper.formatGoalMoney
 import com.breckneck.debtbook.goal.ui.GoalDatePickerDialog
 import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.MonthlyGoalContribution
+
+// A CLDR plural category does not tell us whether a payment repeats. For example,
+// Indonesian uses "other" for 1 and Ukrainian uses "one" for both 1 and 21.
+internal fun Resources.goalContributionCount(count: Int): String =
+    if (count == 1) getString(R.string.goal_contribution_single_count, count)
+    else getQuantityString(R.plurals.goal_contribution_count, count, count)
 
 @Composable
 internal fun MonthlyGoalContributionSheet(
@@ -84,7 +91,7 @@ internal fun MonthlyGoalContributionSheet(
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        pluralStringResource(R.plurals.goal_contribution_count, plan.count, plan.count),
+                        LocalResources.current.goalContributionCount(plan.count),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )

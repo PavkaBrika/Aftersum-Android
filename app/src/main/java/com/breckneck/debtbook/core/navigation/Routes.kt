@@ -31,7 +31,13 @@ internal data class FinanceComparison(
     val endDay: String = day,
 )
 
-@Serializable internal data class FinanceLimits(val currency: String, val categoryId: Int = -1)
+@Serializable
+internal data class FinanceLimits(
+    val currency: String,
+    val categoryId: Int = -1,
+    val monthDay: String? = null,
+)
+
 @Serializable internal data object Finances
 @Serializable internal data object EntrySearch
 @Serializable internal data class FinanceCsvPreview(val uri: String)
@@ -107,6 +113,7 @@ internal data class Currencies(
 
 @Serializable internal data object DefaultCurrency
 @Serializable internal data object Appearance
+@Serializable internal data object Language
 @Serializable internal data class RemoveAdsPaywall(val placement: PaywallPlacement)
 @Serializable internal data class RemoveAds(
     val reason: PurchaseScreenReason = PurchaseScreenReason.Settings,

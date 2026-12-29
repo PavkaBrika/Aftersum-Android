@@ -1,5 +1,9 @@
 package com.breckneck.debtbook.core.ui.components
 
+import com.breckneck.debtbook.common.MoneyRegion
+import androidx.compose.animation.AnimatedVisibility
+import java.math.BigDecimal
+import java.text.DecimalFormatSymbols
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,10 +43,18 @@ import com.breckneck.debtbook.core.ui.theme.BubbleElevation
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
 import com.breckneck.deptbook.domain.util.DecimalInput
 
-// Only strip spaces between complete thousands groups. "12 34" must never become 1234.
-private val groupedAmount = Regex("[+-]?[0-9]{1,3}(?:[ \u00A0\u202F][0-9]{3}){1,5}(?:[.,][0-9]+)?")
-private val removeGrouping = InputTransformation.byValue { _, proposed ->
-    if (groupedAmount.matches(proposed)) proposed.filterNot(Char::isWhitespace) else proposed
+// Preserve incomplete groups and invalid pastes so Save always validates the visible text.
+internal val amountInput = InputTransformation.byValue { _, proposed ->
+    DecimalInput.normalize(proposed.toString())
+}
+
+@Composable
+internal fun ambiguousAmountMessage(
+    text: String, currency: String, previous: BigDecimal? = null, alternate: BigDecimal? = null,
+): String? {
+    val locale = MoneyRegion.locale
+    if (!DecimalInput.resolve(text, currency, previous, locale, alternate).ambiguous) return null
+    return stringResource(R.string.amount_ambiguous, DecimalFormatSymbols(locale).decimalSeparator.toString())
 }
 
 @Composable
@@ -51,10 +64,10 @@ internal fun BubbleAmountField(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     acceptEdits: Boolean = true,
+    previous: BigDecimal? = null,
     errorMessage: String? = null,
     containerColor: Color = bubbleColors().mint,
     contentColor: Color = bubbleColors().onMint,
-    allowSign: Boolean = true,
     label: String = stringResource(R.string.sum),
     imeAction: ImeAction = ImeAction.Done,
     verticalPadding: Dp = 14.dp,
@@ -62,19 +75,18 @@ internal fun BubbleAmountField(
         Text(currency, fontSize = 16.sp, color = contentColor, fontWeight = FontWeight.Bold)
     },
 ) {
-    val amountStyle = MaterialTheme.typography.displaySmall.copy(color = contentColor, fontWeight = FontWeight.SemiBold)
+    val amountStyle = MaterialTheme.typography.displaySmall.copy(textDirection = TextDirection.Ltr, color = contentColor, fontWeight = FontWeight.SemiBold)
     val shape = RoundedCornerShape(25.dp)
+    val ambiguity = ambiguousAmountMessage(state.text.toString(), currency, previous)
+    val error = ambiguity ?: errorMessage
     BasicTextField(
         state = state,
         modifier = modifier.fillMaxWidth()
             .shadow(BubbleElevation.Card, shape, clip = false)
             .background(containerColor, shape)
-            .semantics { if (errorMessage != null) error(errorMessage) },
+            .semantics { if (error != null) error(error) },
         // Keep the input connection alive until the modal leaves the window, also when a save is pending.
-        inputTransformation = removeGrouping.then(validatedInput({
-            acceptEdits && (allowSign || it.firstOrNull() !in listOf('+', '-')) &&
-                DecimalInput.isEditable(it, currency, previous = state.text)
-        }, onValueChange)),
+        inputTransformation = amountInput.then(validatedInput({ acceptEdits }, onValueChange)),
         lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = amountStyle,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction),
@@ -91,6 +103,9 @@ internal fun BubbleAmountField(
                         editor()
                     }
                     currencyContent()
+                }
+                AnimatedVisibility(ambiguity != null, enter = inlineEnter(), exit = inlineExit) {
+                    Text(ambiguity.orEmpty(), style = MaterialTheme.typography.bodySmall, color = contentColor)
                 }
             }
         },

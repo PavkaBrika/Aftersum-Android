@@ -1,0 +1,6 @@
+<resources>
+    <string name="preset_transport">Vervoer</string>
+    <string name="preset_shopping">Winkelen</string>
+    <string name="preset_dining">Cafés en restaurants</string>
+    <string name="preset_communications">Telecom</string>
+</resources>

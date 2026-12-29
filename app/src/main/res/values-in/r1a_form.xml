@@ -1,0 +1,4 @@
+<resources>
+    <string name="save_failed_retry">Gagal menyimpan. Periksa data dan coba lagi.</string>
+    <string name="form_retry">Coba lagi</string>
+</resources>

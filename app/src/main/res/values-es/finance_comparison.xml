@@ -1,0 +1,25 @@
+<resources>
+    <string name="finance_comparison_title">Comparación de gastos</string>
+    <string name="comparison_dates">Fechas</string>
+    <string name="comparison_change_dates">Cambiar fechas</string>
+    <string name="comparison_two_periods">Dos periodos</string>
+    <string name="comparison_around_payday">Antes y después del día de pago</string>
+    <string name="comparison_first">Primer periodo</string>
+    <string name="comparison_second">Segundo periodo</string>
+    <string name="comparison_before">Antes del día de pago</string>
+    <string name="comparison_after">Desde el día de pago</string>
+    <string name="comparison_payday">Día de pago</string>
+    <string name="comparison_duration">Días por periodo</string>
+    <string name="comparison_payday_hint">El segundo periodo empieza el día de pago.</string>
+    <string name="comparison_date_pair">%1$s – %2$s\n%3$s – %4$s</string>
+    <string name="comparison_identical">Elige dos periodos distintos.</string>
+    <string name="comparison_overlap">Los días que coinciden se incluyen en ambos totales.</string>
+    <string name="comparison_unequal">Los periodos tienen distinta duración. Se compara el gasto total.</string>
+    <string name="comparison_more">El gasto aumentó en el segundo periodo</string>
+    <string name="comparison_less">El gasto disminuyó en el segundo periodo</string>
+    <string name="comparison_same">Gasto sin cambios</string>
+    <string name="comparison_no_entries">Sin registros</string>
+    <string name="comparison_missing">Elige dos periodos con gastos en esta moneda.</string>
+    <string name="finance_comparison_shortened">Ambos periodos terminan el mismo día del mes. Se excluyen los días posteriores.</string>
+    <string name="finance_comparison_amounts">%1$s → %2$s</string>
+</resources>

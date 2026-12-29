@@ -1,0 +1,4 @@
+<resources>
+    <string name="operation_scope">Transações de todas as datas, incluindo as de categorias arquivadas</string>
+    <string name="operation_search">Pesquisar transações</string>
+</resources>

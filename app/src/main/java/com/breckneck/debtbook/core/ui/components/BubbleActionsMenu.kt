@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -53,14 +54,16 @@ internal fun BubbleActionsMenu(
             menu = BubbleMenuMotion()
         }
     }
+    // Hand off the whole surface, including the neighbouring icon, to the translucent popup.
+    val trigger = Modifier.graphicsLayer { alpha = 1f - (menu?.cover ?: 0f) }
     Box(modifier) {
         if (leadingAction == null && trailingAction == null) {
-            BubbleIconButton(open, enabled = enabled, diameter = diameter, containerColor = colors.headerBubble) {
+            BubbleIconButton(open, trigger, enabled = enabled, diameter = diameter, containerColor = colors.headerBubble) {
                 Icon(Icons.Outlined.MoreHoriz, description)
             }
         } else {
             Row(
-                Modifier.height(diameter).bubbleActionsSurface(),
+                trigger.height(diameter).bubbleActionsSurface(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 leadingAction?.invoke()

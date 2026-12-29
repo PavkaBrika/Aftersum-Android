@@ -1,0 +1,7 @@
+<resources>
+    <string name="settings_language">भाषा</string>
+    <string name="language_system">सिस्टम की भाषा</string>
+    <string name="search_language">भाषा खोजें</string>
+    <string name="no_matching_languages">कोई भाषा नहीं मिली</string>
+    <string name="amount_ambiguous">अंकों के समूह बनाए बिना रकम डालें। दशमलव के लिए “%1$s” का इस्तेमाल करें।</string>
+</resources>

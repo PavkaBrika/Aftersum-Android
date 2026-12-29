@@ -1,0 +1,19 @@
+<resources>
+    <string name="statement_share_scope">두 형식 모두 빌려준 돈과 빌린 돈을 포함해요.</string>
+    <string name="statement_preview">명세서 미리보기</string>
+    <string name="statement_send">보내기</string>
+    <string name="statement_title">금전 거래 내역</string>
+    <string name="statement_you_owe">제가 받을 금액: %1$s</string>
+    <string name="statement_i_owe">제가 갚을 금액: %1$s</string>
+    <string name="statement_even">잔액: %1$s</string>
+    <string name="statement_all">거래 내역:</string>
+    <string name="statement_entry">기록 · %1$s</string>
+    <string name="statement_lent">제가 빌려드린 금액: %1$s</string>
+    <string name="statement_borrowed">제가 빌린 금액: %1$s</string>
+    <string name="statement_repaid">상환 합계: %1$s</string>
+    <string name="statement_remaining">남은 금액: %1$s</string>
+    <string name="statement_include_settled">상환이 끝난 거래 포함</string>
+    <string name="statement_include_journal">장부 기록 포함</string>
+    <string name="statement_empty">일치하는 거래가 없어요</string>
+    <string name="statement_payment">상환: %1$s</string>
+</resources>

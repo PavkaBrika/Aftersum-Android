@@ -1,0 +1,6 @@
+<resources>
+    <string name="history_load_failed">تعذّر تحميل السجل. أعد المحاولة أو غيّر الترتيب. إن استمرت المشكلة، عُد إلى قائمة الديون وافتح السجل مجددًا.</string>
+    <string name="history_retry">حاول مجددًا</string>
+    <string name="history_change_failed">تعذّر إتمام التعديل. راجع السجل قبل المحاولة مجددًا.</string>
+    <string name="backup_transfer_failed">تعذّرت العملية. تحقّق من صلاحية الوصول إلى الملف والمساحة المتاحة والاتصال بخدمة Drive، ثم أعد المحاولة. لا يمكن استعادة نسخة تالفة أو ناقصة أو غير مدعومة.</string>
+</resources>

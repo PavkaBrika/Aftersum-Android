@@ -1,0 +1,7 @@
+<resources>
+    <string name="expense_shortcut">खर्च</string>
+    <string name="expense_shortcut_pin">खर्च का शॉर्टकट</string>
+    <string name="expense_shortcut_pin_hint">होम स्क्रीन पर\nजोड़ें</string>
+    <string name="expense_shortcut_unavailable">होम स्क्रीन पर शॉर्टकट नहीं जुड़ा।</string>
+    <string name="expense_shortcut_continue">जहाँ छोड़ा था वहीं से जारी रखें।</string>
+</resources>

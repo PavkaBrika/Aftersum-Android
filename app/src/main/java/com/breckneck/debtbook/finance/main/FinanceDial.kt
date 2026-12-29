@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.core.ui.components.buttonPressScale
 import com.breckneck.debtbook.core.ui.components.rememberButtonInteractions
@@ -244,16 +245,20 @@ private fun Modifier.layoutAtAnchor(anchor: Rect, topInset: Int, bottomInset: In
     val top = topInset + gap
     val height = (constraints.maxHeight - top - bottomInset - gap).coerceAtLeast(0)
     val above = (anchor.top.roundToInt() - top - gap).coerceIn(0, height)
-    val sideWidth = (anchor.left.roundToInt() - 2 * gap).coerceAtMost(constraints.maxWidth)
+    // The anchor is measured in physical coordinates. Place the menu from the logical start.
+    val rtl = layoutDirection == LayoutDirection.Rtl
+    val start = if (rtl) constraints.maxWidth - anchor.right.roundToInt() else anchor.left.roundToInt()
+    val end = if (rtl) constraints.maxWidth - anchor.left.roundToInt() else anchor.right.roundToInt()
+    val sideWidth = (start - 2 * gap).coerceAtMost(constraints.maxWidth)
     val beside = sideWidth >= 164.dp.roundToPx() && measurable.maxIntrinsicHeight(constraints.maxWidth) > above
     val child = measurable.measure(constraints.copy(
         maxWidth = if (beside) sideWidth else constraints.maxWidth,
         maxHeight = if (beside) height else above,
     ))
-    val right = if (beside) anchor.left.roundToInt() - gap else anchor.right.roundToInt()
-    val x = (right - child.width).coerceIn(0, constraints.maxWidth - child.width)
+    val menuEnd = if (beside) start - gap else end
+    val x = (menuEnd - child.width).coerceIn(0, constraints.maxWidth - child.width)
     val y = (if (beside) anchor.bottom.roundToInt() else anchor.top.roundToInt() - gap) - child.height
-    layout(child.width, child.height) {
-        child.place(x, y.coerceAtLeast(top))
+    layout(constraints.maxWidth, child.height) {
+        child.placeRelative(x, y.coerceAtLeast(top))
     }
 }

@@ -1,0 +1,7 @@
+<resources>
+    <string name="expense_shortcut">Шығыс</string>
+    <string name="expense_shortcut_pin">Шығыс таңбашасы</string>
+    <string name="expense_shortcut_pin_hint">Басты экранға\nқосу</string>
+    <string name="expense_shortcut_unavailable">Басты экранға таңбаша қосылмады.</string>
+    <string name="expense_shortcut_continue">Тоқтаған жерден жалғастырыңыз.</string>
+</resources>

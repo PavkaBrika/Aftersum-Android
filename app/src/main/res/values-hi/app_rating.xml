@@ -1,0 +1,6 @@
+<resources>
+    <string name="rating_review_title">हम क्या सुधार सकते हैं?</string>
+    <string name="rating_review_hint">आपकी राय</string>
+    <string name="rating_email_subject">Aftersum %1$s पर राय</string>
+    <string name="rating_score">रेटिंग: %1$d/5</string>
+</resources>

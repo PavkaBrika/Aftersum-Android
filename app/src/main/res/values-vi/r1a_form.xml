@@ -1,0 +1,4 @@
+<resources>
+    <string name="save_failed_retry">Không lưu được. Kiểm tra dữ liệu và thử lại.</string>
+    <string name="form_retry">Thử lại</string>
+</resources>

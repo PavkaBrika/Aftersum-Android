@@ -1,0 +1,4 @@
+<resources>
+    <string name="expense_shortcut_pin_hint">Adicionar ao\necrã principal</string>
+    <string name="expense_shortcut_unavailable">Não foi possível adicionar o atalho ao ecrã principal.</string>
+</resources>

@@ -1,0 +1,25 @@
+<resources>
+    <string name="finance_comparison_title">支出の比較</string>
+    <string name="comparison_dates">日付</string>
+    <string name="comparison_change_dates">日付を変更</string>
+    <string name="comparison_two_periods">2つの期間</string>
+    <string name="comparison_around_payday">給料日の前後</string>
+    <string name="comparison_first">期間1</string>
+    <string name="comparison_second">期間2</string>
+    <string name="comparison_before">給料日前</string>
+    <string name="comparison_after">給料日から</string>
+    <string name="comparison_payday">給料日</string>
+    <string name="comparison_duration">各期間の日数</string>
+    <string name="comparison_payday_hint">給料日が期間2の初日です。</string>
+    <string name="comparison_date_pair">%1$s – %2$s\n%3$s – %4$s</string>
+    <string name="comparison_identical">異なる2つの期間を選んでください。</string>
+    <string name="comparison_overlap">重なる日の支出は両方に含まれます。</string>
+    <string name="comparison_unequal">2つの期間は日数が異なります。比較には支出の合計額を使います。</string>
+    <string name="comparison_more">期間2の支出が多い</string>
+    <string name="comparison_less">期間2の支出が少ない</string>
+    <string name="comparison_same">支出に変化なし</string>
+    <string name="comparison_no_entries">記録なし</string>
+    <string name="comparison_missing">この通貨で支出を記録した期間を2つ選んでください。</string>
+    <string name="finance_comparison_shortened">どちらの期間も同じ日付までを集計し、それより後の日は除きます。</string>
+    <string name="finance_comparison_amounts">%1$s → %2$s</string>
+</resources>

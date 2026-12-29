@@ -1,0 +1,19 @@
+<resources>
+    <string name="statement_share_scope">兩種格式都包含借出和借入的款項。</string>
+    <string name="statement_preview">預覽明細</string>
+    <string name="statement_send">傳送</string>
+    <string name="statement_title">借還款明細</string>
+    <string name="statement_you_owe">你還欠我 %1$s</string>
+    <string name="statement_i_owe">我還欠你 %1$s</string>
+    <string name="statement_even">餘額：%1$s</string>
+    <string name="statement_all">交易紀錄：</string>
+    <string name="statement_entry">紀錄 · %1$s</string>
+    <string name="statement_lent">我借給你 %1$s</string>
+    <string name="statement_borrowed">你借給我 %1$s</string>
+    <string name="statement_repaid">已還：%1$s</string>
+    <string name="statement_remaining">未還：%1$s</string>
+    <string name="statement_include_settled">包含已還清的借款</string>
+    <string name="statement_include_journal">包含流水帳紀錄</string>
+    <string name="statement_empty">沒有符合的交易</string>
+    <string name="statement_payment">本次還款：%1$s</string>
+</resources>

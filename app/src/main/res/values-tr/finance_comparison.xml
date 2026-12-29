@@ -1,0 +1,25 @@
+<resources>
+    <string name="finance_comparison_title">Gider karşılaştırması</string>
+    <string name="comparison_dates">Tarihler</string>
+    <string name="comparison_change_dates">Tarihleri değiştir</string>
+    <string name="comparison_two_periods">İki dönem</string>
+    <string name="comparison_around_payday">Maaş gününden önce ve sonra</string>
+    <string name="comparison_first">İlk dönem</string>
+    <string name="comparison_second">İkinci dönem</string>
+    <string name="comparison_before">Maaş gününden önce</string>
+    <string name="comparison_after">Maaş gününden itibaren</string>
+    <string name="comparison_payday">Maaş günü</string>
+    <string name="comparison_duration">Dönem başına gün</string>
+    <string name="comparison_payday_hint">İkinci dönem maaş günü başlar.</string>
+    <string name="comparison_date_pair">%1$s – %2$s\n%3$s – %4$s</string>
+    <string name="comparison_identical">İki farklı dönem seçin.</string>
+    <string name="comparison_overlap">Ortak günler her iki toplama da dahil edilir.</string>
+    <string name="comparison_unequal">Dönemlerin uzunluğu farklı. Karşılaştırmada toplam giderler esas alınır.</string>
+    <string name="comparison_more">İkinci dönemde gider arttı</string>
+    <string name="comparison_less">İkinci dönemde gider azaldı</string>
+    <string name="comparison_same">Gider değişmedi</string>
+    <string name="comparison_no_entries">Kayıt yok</string>
+    <string name="comparison_missing">Bu para biriminde gider olan iki dönem seçin.</string>
+    <string name="finance_comparison_shortened">İki dönem de ayın aynı gününde biter. Sonraki günler sayılmaz.</string>
+    <string name="finance_comparison_amounts">%1$s → %2$s</string>
+</resources>

@@ -1,0 +1,27 @@
+<resources>
+    <string name="due_settings">देय तारीख और रिमाइंडर</string>
+    <string name="due_date">देय तारीख: %1$s</string>
+    <string name="due_overdue">%1$s को देय था</string>
+    <string name="due_today">आज देय · %1$s</string>
+    <string name="due_permission_denied">रिमाइंडर पाने के लिए सूचनाओं की अनुमति दें।</string>
+    <string name="due_notification_settings">सूचना सेटिंग</string>
+    <string name="due_future_required">रिमाइंडर के लिए आज या आगे की तारीख चुनें।</string>
+    <string name="due_off">रिमाइंडर बंद</string>
+    <string name="due_channel">उधार के रिमाइंडर</string>
+    <string name="due_notification_title">उधार की देय तारीख आ गई है</string>
+    <string name="due_today_notification_title">आज उधार देय है</string>
+    <string name="due_notification_text">हिसाब बराबर हो गया? उधार को चुकाया हुआ मार्क करें</string>
+    <string name="due_missing">उधार मिटा दिया</string>
+    <string name="due_apply">लागू करें</string>
+    <string name="due_save_failed">देय तारीख नहीं सहेजी गई। फिर कोशिश करें।</string>
+    <string name="debt_delete_question">यह उधार मिटाएँ?</string>
+    <string name="due_optional">वैकल्पिक</string>
+    <string name="debt_entry_date">प्रविष्टि की तारीख</string>
+    <string name="due_reminder_on">रिमाइंडर चालू</string>
+    <string name="debt_delete_with_repayments_question">उधार और उसकी सभी वापसी प्रविष्टियाँ मिट जाएँगी।</string>
+    <string name="debt_calendar_input">तारीख डालें</string>
+    <string name="debt_calendar_show">कैलेंडर दिखाएँ</string>
+    <string name="debt_date_input_format">तारीख का फ़ॉर्मैट: %1$s</string>
+    <string name="debt_date_input_nonexistent">तारीख अमान्य है।</string>
+    <string name="debt_date_input_range">मान्य सीमा में तारीख चुनें।</string>
+</resources>

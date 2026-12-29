@@ -1,0 +1,20 @@
+<resources>
+    <string name="finance_duplicate_last_expense">Pengeluaran terakhir: %1$s · %2$s</string>
+    <string name="finance_duplicate_last_income">Pemasukan terakhir: %1$s · %2$s</string>
+    <string name="finance_duplicate_no_entries">Tidak ada transaksi</string>
+    <string name="finance_duplicate_category_actions">Tindakan: %1$s, %2$s</string>
+    <string name="finance_duplicate_view_entries">Lihat transaksi</string>
+    <string name="finance_duplicate_history_title">Transaksi di %1$s</string>
+    <string name="finance_duplicate_close">Tutup</string>
+    <string name="finance_duplicate_merge_action">Gabungkan dengan kategori lain</string>
+    <string name="finance_duplicate_merge_title">Gabungkan kategori</string>
+    <string name="finance_duplicate_choose_target">Pilih kategori yang akan dipertahankan.</string>
+    <string name="finance_duplicate_keep">Kategori yang dipertahankan</string>
+    <string name="finance_duplicate_target_archived">Tetap di arsip</string>
+    <string name="finance_duplicate_merge_retry">Kategori atau transaksi berubah. Periksa lalu coba lagi.</string>
+    <string name="finance_duplicate_merge_confirm">Gabungkan</string>
+    <string name="finance_removed_category_limits">Batas bulanan kategori yang dihapus juga akan hilang.</string>
+    <plurals name="finance_duplicate_merge_count">
+        <item quantity="other">%d transaksi akan dipindahkan ke kategori ini. Kategori lainnya akan dihapus.</item>
+    </plurals>
+</resources>

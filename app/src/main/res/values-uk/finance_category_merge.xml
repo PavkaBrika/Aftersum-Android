@@ -1,0 +1,23 @@
+<resources>
+    <string name="finance_duplicate_last_expense">Остання витрата: %1$s · %2$s</string>
+    <string name="finance_duplicate_last_income">Останній дохід: %1$s · %2$s</string>
+    <string name="finance_duplicate_no_entries">Немає операцій</string>
+    <string name="finance_duplicate_category_actions">Дії: %1$s, %2$s</string>
+    <string name="finance_duplicate_view_entries">Показати операції</string>
+    <string name="finance_duplicate_history_title">Операції в %1$s</string>
+    <string name="finance_duplicate_close">Закрити</string>
+    <string name="finance_duplicate_merge_action">Об’єднати з іншою категорією</string>
+    <string name="finance_duplicate_merge_title">Об’єднати категорії</string>
+    <string name="finance_duplicate_choose_target">Виберіть категорію, яку залишити.</string>
+    <string name="finance_duplicate_keep">Категорія, що залишиться</string>
+    <string name="finance_duplicate_target_archived">Залишиться в архіві</string>
+    <string name="finance_duplicate_merge_retry">Категорії чи операції змінилися. Перевірте й повторіть.</string>
+    <string name="finance_duplicate_merge_confirm">Об’єднати</string>
+    <string name="finance_removed_category_limits">Разом із категорією буде видалено й місячні ліміти для неї.</string>
+    <plurals name="finance_duplicate_merge_count">
+        <item quantity="one">До цієї категорії буде перенесено операції (%d). Іншу категорію буде видалено.</item>
+        <item quantity="few">До цієї категорії буде перенесено операції (%d). Іншу категорію буде видалено.</item>
+        <item quantity="many">До цієї категорії буде перенесено операції (%d). Іншу категорію буде видалено.</item>
+        <item quantity="other">До цієї категорії буде перенесено операції (%d). Іншу категорію буде видалено.</item>
+    </plurals>
+</resources>

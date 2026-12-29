@@ -1,0 +1,27 @@
+<resources>
+    <string name="due_settings">Мерзім мен еске салғыш</string>
+    <string name="due_date">Қайтару күні: %1$s</string>
+    <string name="due_overdue">Қайтару мерзімі %1$s күні өтті</string>
+    <string name="due_today">Мерзімі бүгін · %1$s</string>
+    <string name="due_permission_denied">Еске салғыш алу үшін хабарландыруға рұқсат беріңіз.</string>
+    <string name="due_notification_settings">Хабарландыру баптаулары</string>
+    <string name="due_future_required">Еске салу үшін бүгінгі не алдағы күнді таңдаңыз.</string>
+    <string name="due_off">Еске салғыш өшірулі</string>
+    <string name="due_channel">Қарыз туралы еске салғыштар</string>
+    <string name="due_notification_title">Қарыз мерзімі келді</string>
+    <string name="due_today_notification_title">Қарыз мерзімі бүгін</string>
+    <string name="due_notification_text">Өтелді ме? Белгілеп қойыңыз</string>
+    <string name="due_missing">Қарыз жойылды</string>
+    <string name="due_apply">Қолдану</string>
+    <string name="due_save_failed">Мерзім сақталмады. Қайталаңыз.</string>
+    <string name="debt_delete_question">Қарыз жойылсын ба?</string>
+    <string name="due_optional">Міндетті емес</string>
+    <string name="debt_entry_date">Жазба күні</string>
+    <string name="due_reminder_on">Еске салғыш қосулы</string>
+    <string name="debt_delete_with_repayments_question">Қарыз және барлық төлемдері жойылады.</string>
+    <string name="debt_calendar_input">Күнді енгізу</string>
+    <string name="debt_calendar_show">Күнтізбені көрсету</string>
+    <string name="debt_date_input_format">Күн пішімі: %1$s</string>
+    <string name="debt_date_input_nonexistent">Мұндай күн жоқ.</string>
+    <string name="debt_date_input_range">Рұқсат етілген аралықтан күн таңдаңыз.</string>
+</resources>

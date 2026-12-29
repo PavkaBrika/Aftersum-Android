@@ -1,0 +1,12 @@
+<resources>
+    <string name="pin_recovery_title">Quên PIN?</string>
+    <string name="pin_recovery_message">Android sẽ yêu cầu xác minh danh tính. Sau đó đặt PIN mới cho ứng dụng.</string>
+    <string name="pin_unavailable">Không đọc được PIN. Dùng vân tay nếu đã bật. Nếu không, nhấn “Quên PIN?”</string>
+    <string name="pin_save_failed_title">Không lưu được PIN</string>
+    <string name="pin_save_failed_message">PIN không đổi. Hãy nhập lại.</string>
+    <string name="pin_recovery_verify">Xác minh danh tính</string>
+    <string name="pin_recovery_system_description">Xác minh danh tính để đặt PIN Aftersum mới.</string>
+    <string name="pin_recovery_unavailable">Android không xác minh được danh tính. Đặt khóa màn hình rồi thử lại. PIN không đổi.</string>
+    <string name="pin_recovery_cancelled">Đã hủy xác minh. PIN không đổi.</string>
+    <string name="pin_recovery_mismatch">PIN không khớp. Nhập lại PIN mới.</string>
+</resources>

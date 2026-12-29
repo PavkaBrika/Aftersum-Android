@@ -1,0 +1,80 @@
+<resources>
+    <string name="overview_title">Özet</string>
+    <string name="overview_urgent_debts">Borç vadeleri</string>
+    <string name="overview_urgent_goals">Hedef tarihleri</string>
+    <string name="overview_expense_invite">Gider grafiğiniz burada görünecek. Son alışverişle başlayın.</string>
+    <string name="overview_debt_invite">Borç verdiniz mi, yoksa borç mu aldınız? Tutarı ve vade tarihini kaydedin.</string>
+    <string name="overview_goal_invite">Bir hedef seçin. Her para yatırdığınızda hedefe ne kadar kaldığını görün.</string>
+    <string-array name="overview_morning">
+        <item>Günaydın!</item>
+        <item>Sabahınız nasıl geçiyor?</item>
+        <item>Bugün nereden başlayalım?</item>
+        <item>Bugün planda ne var?</item>
+    </string-array>
+    <string-array name="overview_day">
+        <item>İyi günler!</item>
+        <item>Gününüz nasıl geçiyor?</item>
+        <item>Bir dakikanız var mı?</item>
+        <item>Bugün ne var ne yok?</item>
+    </string-array>
+    <string-array name="overview_evening">
+        <item>İyi akşamlar!</item>
+        <item>Gününüz nasıldı?</item>
+        <item>Hesap yapalım mı?</item>
+        <item>Akşamınız nasıl geçiyor?</item>
+    </string-array>
+    <string-array name="overview_night">
+        <item>İyi akşamlar!</item>
+        <item>Ne kaydedelim?</item>
+        <item>Nereden başlayalım?</item>
+        <item>İki dakikanız var mı?</item>
+    </string-array>
+    <string name="overview_both">Borçlarınıza ve birikimlerinize bakalım.</string>
+    <string name="overview_late_goal">Birikimler nasıl gidiyor?</string>
+    <string name="overview_soon_goal">Biriken tutara bakalım.</string>
+    <string name="overview_late_loan">Hesap kapandı mı? Kaydedelim.</string>
+    <string name="overview_soon_loan">Kimin ne kadar borcu olduğuna bakalım.</string>
+    <string name="overview_first">Alışveriş, borç veya hedefle başlayın.</string>
+    <string name="overview_evening_hint">Bugünkü giderleri toplayalım.</string>
+    <string name="overview_night_hint">Günün son alışverişiyle başlayın.</string>
+    <string name="overview_open_both">Borçlarınızı ve yatırdığınız tutarları kontrol edelim.</string>
+    <string name="overview_open_loans">Kısmi ödeme mi? Buraya kaydedin.</string>
+    <string name="overview_open_goals">Birikimlere bakalım.</string>
+    <string name="overview_purchases">Unutmadan alışverişleri yazalım.</string>
+    <string name="overview_done">Biraz dinlenin!</string>
+    <string name="overview_repay">Geri öde</string>
+    <string name="overview_collect">Tahsil et</string>
+    <string name="overview_tomorrow">Yarın</string>
+    <string name="overview_remaining">Kalan %1$s</string>
+    <string name="overview_saved">%1$s / %2$s</string>
+    <string name="overview_collapse">Listeyi daralt</string>
+    <string name="overview_expanded">Genişletildi</string>
+    <string name="overview_collapsed">Daraltıldı</string>
+    <string name="overview_currencies">Para birimleri</string>
+    <string name="overview_debt_currencies">Para birimine göre borçlar</string>
+    <string name="overview_finance_currencies">Para birimine göre gelir ve giderler</string>
+    <string name="overview_load_error">Özet yüklenemedi.</string>
+    <string name="overview_month">Bu ay</string>
+    <string name="overview_week">7 gün</string>
+    <string name="overview_thirty">30 gün</string>
+    <string name="overview_invalid">En az iki günlük bir dönem seçin. Bitiş tarihi bugünden sonra olamaz.</string>
+    <string name="overview_daily">Tarih: %1$s</string>
+    <string name="overview_cumulative">Başlangıçtan beri</string>
+    <string name="overview_chart">Günlük giderler</string>
+    <plurals name="overview_late">
+        <item quantity="one">%1$d gün gecikti</item>
+        <item quantity="other">%1$d gün gecikti</item>
+    </plurals>
+    <plurals name="overview_soon">
+        <item quantity="one">%1$d gün sonra</item>
+        <item quantity="other">%1$d gün sonra</item>
+    </plurals>
+    <plurals name="overview_more_debts">
+        <item quantity="one">%1$d borç daha göster</item>
+        <item quantity="other">%1$d borç daha göster</item>
+    </plurals>
+    <plurals name="overview_more_goals">
+        <item quantity="one">%1$d hedef daha göster</item>
+        <item quantity="other">%1$d hedef daha göster</item>
+    </plurals>
+</resources>

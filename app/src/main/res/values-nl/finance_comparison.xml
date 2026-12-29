@@ -1,0 +1,25 @@
+<resources>
+    <string name="finance_comparison_title">Uitgaven vergelijken</string>
+    <string name="comparison_dates">Datums</string>
+    <string name="comparison_change_dates">Datums wijzigen</string>
+    <string name="comparison_two_periods">Twee perioden</string>
+    <string name="comparison_around_payday">Voor en na de betaaldag</string>
+    <string name="comparison_first">Eerste periode</string>
+    <string name="comparison_second">Tweede periode</string>
+    <string name="comparison_before">Vóór de betaaldag</string>
+    <string name="comparison_after">Vanaf de betaaldag</string>
+    <string name="comparison_payday">Betaaldag</string>
+    <string name="comparison_duration">Dagen per periode</string>
+    <string name="comparison_payday_hint">De tweede periode begint op de betaaldag.</string>
+    <string name="comparison_date_pair">%1$s – %2$s\n%3$s – %4$s</string>
+    <string name="comparison_identical">Kies twee verschillende perioden.</string>
+    <string name="comparison_overlap">Dagen die in beide perioden vallen, tellen in beide totalen mee.</string>
+    <string name="comparison_unequal">De perioden zijn niet even lang. Je vergelijkt de totale uitgaven.</string>
+    <string name="comparison_more">Meer uitgegeven in de tweede periode</string>
+    <string name="comparison_less">Minder uitgegeven in de tweede periode</string>
+    <string name="comparison_same">Evenveel uitgegeven</string>
+    <string name="comparison_no_entries">Geen boekingen</string>
+    <string name="comparison_missing">Kies twee perioden met uitgaven in deze valuta om ze te vergelijken.</string>
+    <string name="finance_comparison_shortened">Beide perioden eindigen op dezelfde kalenderdag. Latere dagen tellen niet mee.</string>
+    <string name="finance_comparison_amounts">%1$s → %2$s</string>
+</resources>

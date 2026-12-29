@@ -1,0 +1,8 @@
+<resources>
+    <string name="pin_lock_delay_title">Lås etter at du forlater appen</string>
+    <string name="pin_lock_immediately">Umiddelbart</string>
+    <string name="pin_lock_30_seconds">Etter 30 sekunder</string>
+    <string name="pin_lock_1_minute">Etter 1 minutt</string>
+    <string name="pin_lock_5_minutes">Etter 5 minutter</string>
+    <string name="pin_lock_delay_explanation">Hvis Android lukker appen i bakgrunnen, må du oppgi PIN-koden igjen.</string>
+</resources>

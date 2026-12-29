@@ -1,5 +1,6 @@
 package com.breckneck.debtbook.settings.ads
 
+import com.breckneck.debtbook.common.MoneyRegion
 import android.content.Context
 import android.content.Intent
 import androidx.annotation.StringRes
@@ -29,6 +30,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.core.net.toUri
 import androidx.core.os.ConfigurationCompat
@@ -96,9 +98,9 @@ internal fun PurchaseSupportSheet(
     val timeInput = rememberTextFieldState()
     val orderNumber = editedOrder ?: order?.number.orEmpty()
     val amountText = editedAmount ?: order?.amountKopecks?.let {
-        DecimalInput.format(BigDecimal.valueOf(it.toLong(), 2), locale, "RUB")
+        DecimalInput.format(BigDecimal.valueOf(it.toLong(), 2), MoneyRegion.locale, "RUB")
     }.orEmpty()
-    val amount = DecimalInput.parse(amountText, "RUB")?.takeIf { it.signum() > 0 }
+    val amount = DecimalInput.parse(amountText, "RUB", locale = MoneyRegion.locale)?.takeIf { it.signum() > 0 }
     val date = supportDate(dateInput.text)
     val time = supportTime(timeInput.text)
     val invalidDate = date == null && (refund || dateInput.text.isNotEmpty())
@@ -109,6 +111,7 @@ internal fun PurchaseSupportSheet(
         BubbleSheetHeader(stringResource(topic.title), close, enabled = enabled)
         OutlinedTextField(
             value = orderNumber,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
             onValueChange = { if (it.length <= 16 && it.all(Char::isDigit)) editedOrder = it },
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.remove_ads_support_order)) },
@@ -123,7 +126,11 @@ internal fun PurchaseSupportSheet(
         if (refund) {
             OutlinedTextField(
                 value = amountText,
-                onValueChange = { if (DecimalInput.isEditable(it, "RUB")) editedAmount = it },
+                textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
+                onValueChange = {
+                    val normalized = DecimalInput.normalize(it)
+                    editedAmount = normalized
+                },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.remove_ads_support_amount)) },
                 suffix = { Text("₽") },

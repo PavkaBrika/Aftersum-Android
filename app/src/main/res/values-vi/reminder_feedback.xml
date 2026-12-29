@@ -1,0 +1,5 @@
+<resources>
+    <string name="reminder_every_day">Hằng ngày</string>
+    <string name="reminder_month_selection">Đã chọn %1$d trên 31</string>
+    <string name="reminder_settings_hint">Bạn có thể bật lời nhắc sau trong Cài đặt</string>
+</resources>

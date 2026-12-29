@@ -1,0 +1,7 @@
+<resources>
+    <string name="expense_shortcut">Gider</string>
+    <string name="expense_shortcut_pin">Gider kısayolu</string>
+    <string name="expense_shortcut_pin_hint">Ana ekrana\nekle</string>
+    <string name="expense_shortcut_unavailable">Ana ekrana kısayol eklenemedi.</string>
+    <string name="expense_shortcut_continue">Kaldığınız yerden devam edin.</string>
+</resources>
