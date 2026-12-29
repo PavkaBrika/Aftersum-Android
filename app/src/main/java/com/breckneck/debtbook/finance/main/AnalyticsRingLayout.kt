@@ -38,12 +38,15 @@ internal data class RingSlice(
     val sweep: Float,
 ) {
     val middle get() = start + sweep / 2
+    val fine get() = sweep < 18f // 5% of the currently displayed ring
 }
 
 internal data class AnalyticsRingLayout(
     val slices: List<RingSlice>,
     val small: List<CategoryTotal>,
     val smallTotal: BigDecimal,
+    val expanded: Boolean,
+    val rotation: Float,
 ) {
     val grouped get() = small.size > MaxInlineMarkers
 }
@@ -59,11 +62,13 @@ internal fun FinanceTotals.ringLayout(expanded: Boolean, groupColor: Color): Ana
         grouped -> sectors.filter { it.row.amount >= threshold }
         else -> sectors
     }.map { RingSlice(it.row, it.color, it.start, it.sweep) }.toMutableList()
+    val sweep = if (small.isEmpty()) 0f else sum.divide(total, MathContext.DECIMAL64).toFloat() * 360f
     if (grouped && !expanded) {
-        val sweep = sum.divide(total, MathContext.DECIMAL64).toFloat() * 360f
         slices += RingSlice(null, groupColor, 360f - sweep, sweep)
     }
-    return AnalyticsRingLayout(slices, small, sum)
+    // Centre the small sector(s) at twelve o’clock, including the inline marker layout.
+    val detail = grouped && expanded
+    return AnalyticsRingLayout(slices, small, sum, detail, if (detail) 0f else sweep / 2)
 }
 
 // The denominator is always the full period, even inside the expanded ring.

@@ -1428,6 +1428,16 @@ class FinanceFlowTest {
         node(marker).performScrollTo().assertIsSelected()
         group.performScrollTo().performClick()
         compose.onNode(marker).assertDoesNotExist()
+        summaryList().performScrollToIndex(0)
+        val ring = hasText(str(R.string.finance_category_shares))
+        fun tapHousing() = compose.onNode(ring).performTouchInput {
+            click(Offset(center.x + width * .39f, center.y))
+        }
+        tapHousing()
+        compose.onNode(ring and hasText("Жильё")).assertIsDisplayed()
+        shot("selected")
+        tapHousing()
+        compose.onNode(ring and hasText(str(R.string.expenses))).assertIsDisplayed()
         assertEquals(initial, tabs())
     }
 

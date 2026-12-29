@@ -26,6 +26,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -34,6 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
@@ -42,7 +44,6 @@ import com.breckneck.debtbook.common.MoneyRegion
 import com.breckneck.debtbook.common.regionalDateLocale
 import com.breckneck.debtbook.core.ui.components.*
 import com.breckneck.debtbook.core.ui.theme.bubbleAmount
-import com.breckneck.debtbook.core.ui.theme.bubbleHeading
 import com.breckneck.debtbook.finance.FinanceTracking
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.debtbook.finance.moneyLabel
@@ -84,10 +85,12 @@ internal fun AnalyticsWeeklyChart(
         color = palette.container,
         contentColor = palette.content,
     ) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+        val compact = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() <= 355.dp }
+        Column(Modifier.padding(horizontal = if (compact) 10.dp else 14.dp).padding(top = 12.dp, bottom = 13.dp)) {
             val balance = income - expenses
             val formatted = balance.moneyLabel(currency, signed = true)
             val balanceStyle = MaterialTheme.typography.headlineSmall.bubbleAmount()
+                .copy(fontSize = 25.sp, lineHeight = 30.sp, letterSpacing = (-1).sp)
             val measurer = rememberTextMeasurer()
             val balanceWidth = measurer.measure(formatted.text, balanceStyle.copy(fontSize = 12.sp)).size.width
             // Measure the localized reset action first. Let a long balance use the entire next line
@@ -101,7 +104,7 @@ internal fun AnalyticsWeeklyChart(
                     ) { period ->
                         if (period == null) {
                             Text(stringResource(R.string.finance_period_total), color = palette.muted,
-                                style = MaterialTheme.typography.labelLarge.bubbleHeading())
+                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, lineHeight = 22.sp))
                         } else FinancePeriodLabel(period, inline = true)
                     }
                     BoxWithConstraints {
@@ -165,12 +168,12 @@ private fun ResetWeekButton(visible: Boolean, palette: BubbleBalancePalette, tra
                 contentColor = palette.content, containerColor = palette.content.copy(alpha = .1f),
             ),
             contentPadding = PaddingValues(horizontal = 9.dp, vertical = 4.dp),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(8.dp),
         ) {
             Text(stringResource(R.string.finance_chart_all_period), Modifier.weight(1f, false),
                 style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.width(4.dp))
-            Icon(Icons.Default.Close, null, Modifier.size(16.dp))
+            Icon(Icons.Default.Close, null, Modifier.size(14.dp))
         }
     }
 }
@@ -179,9 +182,10 @@ private fun ResetWeekButton(visible: Boolean, palette: BubbleBalancePalette, tra
 private fun WeekTotals(income: BalanceFlow, expenses: BalanceFlow, muted: Color) {
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelMedium
-    val minimum = MaterialTheme.typography.titleMedium.copy(fontSize = 12.sp, fontFeatureSettings = "tnum")
+    val valueStyle = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+    val minimum = valueStyle.copy(fontSize = 12.sp, fontFeatureSettings = "tnum")
     val flows = listOf(income, expenses)
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp).animateContentSize()) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 10.dp).animateContentSize()) {
         val density = LocalDensity.current
         val available = constraints.maxWidth
         val half = (available - with(density) { 10.dp.roundToPx() }) / 2
@@ -194,19 +198,19 @@ private fun WeekTotals(income: BalanceFlow, expenses: BalanceFlow, muted: Color)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 flows.forEach { flow ->
                     val fits = measurer.measure(flow.formattedAmount.text, minimum).size.width <= available
-                    BalanceFlowValue(flow, muted, Modifier.fillMaxWidth(), singleLineAmount = fits)
+                    BalanceFlowValue(flow, muted, Modifier.fillMaxWidth(), valueStyle, singleLineAmount = fits)
                 }
             }
         } else {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                flows.forEach { BalanceFlowValue(it, muted, Modifier.weight(1f), singleLineAmount = true) }
+                flows.forEach { BalanceFlowValue(it, muted, Modifier.weight(1f), valueStyle, singleLineAmount = true) }
             }
         }
     }
 }
 
-private val plotHeight = 100.dp
-private val tickHeight = 22.dp
+private val plotHeight = 101.dp
+private val tickHeight = 24.dp
 
 @Composable
 private fun WeekColumns(
@@ -238,13 +242,13 @@ private fun WeekColumns(
     }
     Row(Modifier.fillMaxWidth()) {
         Column(
-            Modifier.widthIn(max = 56.dp).height(plotHeight + tickHeight).padding(end = 4.dp),
+            Modifier.widthIn(min = 41.dp, max = 56.dp).height(plotHeight + tickHeight).padding(end = 4.dp),
             verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.End,
         ) {
             ticks.forEach { tick ->
-                Box(Modifier.height(tickHeight), contentAlignment = Alignment.CenterEnd) {
-                    Text(tick, style = MaterialTheme.typography.labelSmall, color = palette.muted, maxLines = 1,
+                Box(Modifier.height(tickHeight), contentAlignment = Alignment.CenterStart) {
+                    Text(tick, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Normal,
+                        color = palette.muted, maxLines = 1,
                         autoSize = MaxFirstTextAutoSize(8.sp, 11.sp))
                 }
             }
@@ -260,7 +264,8 @@ private fun WeekColumns(
             val scroll = rememberLazyListState(
                 initialFirstVisibleItemIndex = if (selected == null) 0 else weeks.indexOf(selected).coerceAtLeast(0),
             )
-            val dash = remember { PathEffect.dashPathEffect(floatArrayOf(6f, 6f)) }
+            val dashSize = with(LocalDensity.current) { 3.dp.toPx() }
+            val dash = remember(dashSize) { PathEffect.dashPathEffect(floatArrayOf(dashSize, dashSize)) }
             LazyRow(
                 state = scroll,
                 userScrollEnabled = scrollable,
@@ -288,7 +293,7 @@ private fun WeekColumns(
                     val active = selected?.period == period
                     val action = if (active) EntryAction.CLEAR_CHART_WEEK_BAR else EntryAction.SELECT_CHART_WEEK
                     WeekPair(
-                        week, label, limit, active, selected != null && !active,
+                        week, label, limit, active, selected != null && !active, barWidth = minOf(14.dp, width * .32f),
                         modifier = Modifier
                             .width(width)
                             .testTag("financeWeek-${period.day}")
@@ -309,6 +314,7 @@ private fun WeekPair(
     limit: BigDecimal,
     active: Boolean,
     dimmed: Boolean,
+    barWidth: Dp,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
@@ -319,11 +325,11 @@ private fun WeekPair(
     val opacity by animateFloatAsState(if (dimmed) .46f else 1f, tween(180), label = "Week emphasis")
     val interactions = rememberButtonInteractions()
     Column(
-        modifier.buttonPressScale(interactions)
-            .clip(RoundedCornerShape(8.dp))
+        modifier.padding(top = tickHeight / 2)
+            .buttonPressScale(interactions)
+            .clip(RoundedCornerShape(7.dp))
             .background(background)
-            .selectable(active, interactions, ripple(), role = Role.Button, onClick = onClick)
-            .padding(top = tickHeight / 2, bottom = 2.dp),
+            .selectable(active, interactions, ripple(), role = Role.Button, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(
@@ -331,11 +337,11 @@ private fun WeekPair(
             horizontalArrangement = Arrangement.spacedBy(3.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
-            WeekBar(week.income, limit, BalanceDirection.Incoming.onHero())
-            WeekBar(week.expenses, limit, BalanceDirection.Outgoing.onHero())
+            WeekBar(week.income, limit, BalanceDirection.Incoming.onHero(), barWidth)
+            WeekBar(week.expenses, limit, BalanceDirection.Outgoing.onHero(), barWidth)
         }
         Text(
-            label, Modifier.padding(start = 2.dp, end = 2.dp, top = 4.dp).clearAndSetSemantics { },
+            label, Modifier.padding(start = 2.dp, end = 2.dp, top = 7.dp).clearAndSetSemantics { },
             style = MaterialTheme.typography.labelMedium, maxLines = 1, autoSize = MaxFirstTextAutoSize(8.sp, 12.sp),
             color = if (active) palette.content else palette.muted,
             fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
@@ -344,11 +350,11 @@ private fun WeekPair(
 }
 
 @Composable
-private fun WeekBar(amount: BigDecimal, limit: BigDecimal, color: Color) {
+private fun WeekBar(amount: BigDecimal, limit: BigDecimal, color: Color, width: Dp) {
     val fraction = remember(amount, limit) { amount.divide(limit, MathContext.DECIMAL64).toFloat() }
     val height by rememberAnimatedProgress(fraction)
     Spacer(
-        Modifier.width(14.dp).fillMaxHeight(height)
-            .background(color, RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)),
+        Modifier.width(width).fillMaxHeight(height)
+            .background(color, RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 1.dp, bottomEnd = 1.dp)),
     )
 }
