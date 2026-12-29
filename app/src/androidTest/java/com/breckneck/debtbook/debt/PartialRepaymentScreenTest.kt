@@ -10,10 +10,12 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityWindowInfo
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -95,7 +97,15 @@ class PartialRepaymentScreenTest {
     private fun open(name: String = "R2 test") {
         compose.openDebts()
         compose.waitUntil(8000) { compose.onNodeWithText(name).isDisplayed() }
-        compose.onNodeWithText(name).performClick()
+        val row = compose.onNodeWithText(name)
+        val add = compose.onAllNodesWithTag("addHumanButton").fetchSemanticsNodes().singleOrNull()
+        if (add != null) {
+            val overlap = row.fetchSemanticsNode().boundsInWindow.bottom - add.boundsInWindow.top
+            if (overlap > 0f) {
+                compose.awaitTag("peopleList").performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, overlap) }
+            }
+        }
+        row.performClick()
         ready()
     }
     private fun openPayment() {
@@ -487,6 +497,51 @@ class PartialRepaymentScreenTest {
         }
     }
 
+    // Also run on a 320 dp phone at 1.3× font scale. The balance must fit even if labels wrap.
+    @Test fun largeRepaymentBalanceAndLabelsStayReadable() {
+        prefs.edit().putString("default_currency", "RUB").commit()
+        dao.insertHuman(Human(humanId, "Mira", BigDecimal.ZERO, "RUB"))
+        val original = Debt(originalId, BigDecimal("1234567.89"), humanId, null, "2026-11-16", recordedAsLoan = true)
+        dao.saveDebt(original)
+        dao.saveDebt(Debt(
+            0, BigDecimal("-100000"), humanId, null, "2026-11-20",
+            repaymentOfId = originalId, operationId = "large-balance-repayment",
+        ))
+        ActivityScenario.launch(MainActivity::class.java).use {
+            open("Mira")
+            openPayment()
+            screenshot("repayment-large-balance")
+
+            fun readable(label: String): TextLayoutResult {
+                val text = compose.onNode(hasText(label) and hasAnyAncestor(isDialog()), useUnmergedTree = true)
+                val before = text.fetchSemanticsNode()
+                if (before.boundsInWindow.height < before.size.height - 1) text.performScrollTo()
+                val layouts = mutableListOf<TextLayoutResult>()
+                text.assertIsDisplayed().performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                val node = text.fetchSemanticsNode()
+                assertTrue("Clipped text: $label", node.boundsInWindow.height >= node.size.height - 1)
+                val layout = layouts.single()
+                assertFalse(label, layout.didOverflowHeight)
+                assertEquals(label, label.length, layout.getLineEnd(layout.lineCount - 1))
+                for (line in 0 until layout.lineCount) {
+                    assertFalse(label, layout.isLineEllipsized(line))
+                    assertTrue(label, layout.getLineRight(line) - layout.getLineLeft(line) <= node.size.width + 1f)
+                }
+                return layout
+            }
+
+            readable(context.originalDebtLabel(original.toDomain(), "RUB"))
+            readable(context.getString(R.string.debt_record_remaining))
+            val balance = BigDecimal("1134567.89").financeMoney("RUB")
+            assertEquals(balance, 1, readable(balance).lineCount)
+            readable(context.getString(R.string.repayment_amount))
+            readable(context.getString(R.string.repayment_full))
+            compose.onNodeWithTag("repaymentAmountInput").performTextReplacement("20000")
+            readable(context.getString(R.string.debt_after_repayment, BigDecimal("1114567.89").financeMoney("RUB")))
+        }
+    }
+
+    @OptIn(ExperimentalTestApi::class)
     @Test fun keyboardLeavesRepaymentForecastAndFullAmountActionVisible() {
         prefs.edit().putString("default_currency", "USD").commit()
         dao.insertHuman(Human(humanId, "Lena", BigDecimal.ZERO, "USD"))
@@ -542,7 +597,13 @@ class PartialRepaymentScreenTest {
             screenshot("repayment-forecast-full")
             assertEquals(1, dao.getAllDebtsById(humanId).size)
 
-            amount.performTextReplacement("400")
+            amount.performKeyInput {
+                keyDown(Key.CtrlLeft)
+                pressKey(Key.Z)
+                keyUp(Key.CtrlLeft)
+            }
+            amount.assertTextContains("400")
+            assertAboveKeyboard(forecast(600))
             save.performTouchInput { click() }
             await("partial repayment was not saved") { dao.getAllDebtsById(humanId).size == 2 }
             ready()

@@ -1,30 +1,22 @@
 package com.breckneck.debtbook.debt.details
 
-import com.breckneck.debtbook.common.MoneyRegion
-import com.breckneck.debtbook.core.ui.components.ambiguousAmountMessage
 import android.os.SystemClock
 import android.view.ViewConfiguration
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheetProperties
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,28 +24,36 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.common.MoneyRegion
 import com.breckneck.debtbook.common.regionalDate
+import com.breckneck.debtbook.core.ui.components.BubbleAmountField
+import com.breckneck.debtbook.core.ui.components.BubbleBottomSheet
 import com.breckneck.debtbook.core.ui.components.BubbleButton
+import com.breckneck.debtbook.core.ui.components.BubbleOutlinedButton
 import com.breckneck.debtbook.core.ui.components.BubbleSheetHeader
 import com.breckneck.debtbook.core.ui.components.LocalFullHeightSheet
-import com.breckneck.debtbook.core.ui.components.BubbleValueRow
-import com.breckneck.debtbook.core.ui.components.DebtBookBottomSheet
+import com.breckneck.debtbook.core.ui.components.sheetActionColors
+import com.breckneck.debtbook.core.ui.components.sheetVerticalInsets
+import com.breckneck.debtbook.core.ui.theme.bubbleAmount
 import com.breckneck.debtbook.core.ui.theme.bubbleColors
-import com.breckneck.debtbook.core.ui.theme.spacing
 import com.breckneck.debtbook.finance.financeMoney
 import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.deptbook.domain.util.DecimalInput
@@ -87,7 +87,6 @@ internal fun RepaymentSheet(vm: DebtDetailsViewModel, debt: DebtDomain, original
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RepaymentEntrySheet(
     currency: String,
@@ -108,11 +107,9 @@ internal fun RepaymentEntrySheet(
     val title = stringResource(if (editing) R.string.repayment_edit_amount else R.string.debt_repay)
     val submit = if (editing) stringResource(R.string.save) else title
     val interactive = !busy && !saved
-    val ready = interactive && canSubmit
     val scope = rememberCoroutineScope()
     val closeStartedAt = remember(saved) { SystemClock.uptimeMillis() }
     val rest = remaining.financeMoney(currency)
-    val spacing = MaterialTheme.spacing
     val colors = bubbleColors()
     val errorText = when (error) {
         RepaymentError.INVALID_AMOUNT -> stringResource(R.string.repayment_invalid)
@@ -122,9 +119,16 @@ internal fun RepaymentEntrySheet(
         RepaymentError.SAVE_FAILED -> stringResource(R.string.repayment_save_failed)
         null -> null
     }
-    val inputError = ambiguousAmountMessage(amount, currency, remaining, previousPayment) ?: errorText?.takeUnless { error == RepaymentError.SAVE_FAILED }
+    val input = rememberTextFieldState(amount)
+    val visibleAmount = input.text.toString()
+    // Undo and redo bypass the field's input transformation. Keep the saved draft in sync too.
+    LaunchedEffect(visibleAmount) {
+        if (visibleAmount != amount && interactive) onAmountChange(visibleAmount)
+    }
+    val resolved = DecimalInput.resolve(visibleAmount, currency, remaining, MoneyRegion.locale, previousPayment)
+    val entered = resolved.amount?.takeIf { repaymentValidationError(it, remaining) == null }
 
-    DebtBookBottomSheet(
+    BubbleBottomSheet(
         onDismiss = {
             if (saved) {
                 scope.launch {
@@ -138,92 +142,150 @@ internal fun RepaymentEntrySheet(
             }
         },
         hideRequested = saved,
-        gesturesEnabled = interactive, containerColor = colors.background, contentColor = colors.ink,
-        properties = ModalBottomSheetProperties(
-            shouldDismissOnBackPress = interactive,
-            shouldDismissOnClickOutside = interactive
-        )
-    ) {
-        // Dismiss the IME from its owning dialog before the activity regains focus.
-        // On Android 6 the activity can otherwise retain the keyboard inset after resume.
+        dismissEnabled = interactive,
+        scrollState = null,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
+    ) { enabled, close ->
+        val ready = enabled && canSubmit
+        val save = {
+            if (ready) {
+                val text = input.text.toString()
+                if (text != amount) onAmountChange(text)
+                onSave()
+            }
+        }
+        // Hide the dialog's keyboard before the activity regains focus on Android 6.
         val keyboard = LocalSoftwareKeyboardController.current
         LaunchedEffect(saved) {
             if (saved) keyboard?.hide()
         }
-        val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-        val verticalPadding = if (keyboardVisible) spacing.space12 else spacing.space24
-        val sectionSpacing = if (keyboardVisible) spacing.space8 else spacing.space12
-        val fieldSpacing = if (keyboardVisible) spacing.space4 else spacing.space8
-        // Anchor the form at its last row while the keyboard shrinks the viewport.
-        val scrollState = key(keyboardVisible) { rememberScrollState() }
-        val showPartialHint = !editing && !keyboardVisible
+        val density = LocalDensity.current
+        val compact = LocalWindowInfo.current.containerSize.height < with(density) { 480.dp.roundToPx() }
+        val edgePadding = if (compact) 8.dp else 16.dp
+        val anchorAtBottom = WindowInsets.ime.getBottom(density) > 0 || error != null
+        val scroll = key(anchorAtBottom) { rememberScrollState() }
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = spacing.space24, vertical = verticalPadding)
-                .semantics { testTagsAsResourceId = true },
-            verticalArrangement = Arrangement.spacedBy(sectionSpacing)
+            Modifier.fillMaxWidth().sheetVerticalInsets().padding(horizontal = 16.dp),
         ) {
-            BubbleSheetHeader(title, onDismiss, enabled = interactive)
+            // In short windows let the heading scroll away before the amount and forecast.
             Column(
-                Modifier.weight(1f, fill = false).verticalScroll(
-                    scrollState, enabled = LocalFullHeightSheet.current, reverseScrolling = keyboardVisible,
-                ),
-                verticalArrangement = Arrangement.spacedBy(fieldSpacing)
+                Modifier.weight(1f, fill = false)
+                    .verticalScroll(scroll, enabled = LocalFullHeightSheet.current, reverseScrolling = anchorAtBottom)
+                    .padding(top = edgePadding),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 14.dp),
             ) {
-                Text(originalDebtLabel, style = MaterialTheme.typography.bodySmall, color = colors.muted)
-                paymentDay?.let { Text(regionalDate(it), style = MaterialTheme.typography.bodySmall, color = colors.muted) }
-                BubbleValueRow(
-                    stringResource(if (editing) R.string.repayment_edit_limit else R.string.debt_record_remaining),
-                    remaining.financeMoney(currency),
-                )
-                OutlinedTextField(
-                    value = amount,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
-                    onValueChange = { if (interactive) onAmountChange(it) },
-                    modifier = Modifier.fillMaxWidth().testTag("repaymentAmountInput")
-                        .semantics { if (inputError != null) error(inputError) },
-                    label = { Text(stringResource(R.string.repayment_amount)) },
-                    placeholder = { Text("0") },
-                    leadingIcon = { Icon(Icons.Outlined.Edit, null) },
-                    trailingIcon = { Text(currency, Modifier.padding(horizontal = 12.dp)) },
-                    supportingText = if (showPartialHint || inputError != null) {
-                        {
-                            Column {
-                                if (showPartialHint) {
-                                    Text(stringResource(R.string.repayment_partial_hint), color = colors.muted)
-                                }
-                                if (inputError != null) Text(inputError, color = MaterialTheme.colorScheme.error)
-                            }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    BubbleSheetHeader(title, close, enabled = enabled)
+                    Text(originalDebtLabel, style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+                    paymentDay?.let {
+                        Text(regionalDate(it), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+                    }
+                }
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.padding(end = 8.dp)) {
+                        Text(
+                            stringResource(if (editing) R.string.repayment_edit_limit else R.string.debt_record_remaining),
+                            style = MaterialTheme.typography.bodyMedium, color = colors.muted,
+                        )
+                        Text(rest, style = MaterialTheme.typography.headlineSmall.bubbleAmount())
+                    }
+                    if (!editing && remaining.signum() > 0) {
+                        BubbleOutlinedButton(
+                            onClick = {
+                                val text = DecimalInput.format(remaining, currency = currency, locale = MoneyRegion.locale)
+                                input.setTextAndPlaceCursorAtEnd(text)
+                                onAmountChange(text)
+                            },
+                            enabled = ready,
+                            modifier = Modifier.testTag("repaymentFullButton"),
+                        ) {
+                            Text(stringResource(R.string.repayment_full), color = colors.action, textAlign = TextAlign.Center)
                         }
-                    } else null,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = colors.paper, unfocusedContainerColor = colors.paper,
-                        focusedBorderColor = colors.action, unfocusedBorderColor = colors.muted,
-                    ),
-                    singleLine = true,
-                    isError = inputError != null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { if (ready) onSave() })
-                )
-                if (!editing && remaining.signum() > 0) {
-                    TextButton(
-                        onClick = { onAmountChange(DecimalInput.format(remaining, currency = currency, locale = MoneyRegion.locale)) },
-                        enabled = ready,
-                        modifier = Modifier.testTag("repaymentFullButton"),
-                    ) { Text(stringResource(R.string.repayment_full)) }
+                    }
                 }
-                val entered = DecimalInput.resolve(amount, currency, remaining, MoneyRegion.locale, previousPayment).amount
-                if (entered != null && repaymentValidationError(entered, remaining) == null) {
-                    Text(stringResource(R.string.debt_after_repayment, (remaining - entered).financeMoney(currency)), color = colors.muted)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BubbleAmountField(
+                        state = input,
+                        currency = currency,
+                        onValueChange = onAmountChange,
+                        modifier = Modifier.testTag("repaymentAmountInput"),
+                        label = stringResource(R.string.repayment_amount),
+                        acceptEdits = enabled,
+                        previous = remaining,
+                        alternate = previousPayment,
+                        errorMessage = errorText?.takeUnless { error == RepaymentError.SAVE_FAILED },
+                        onKeyboardAction = { save() },
+                        verticalPadding = if (compact) 4.dp else 10.dp,
+                        textStyle = MaterialTheme.typography.headlineSmall,
+                    )
+                    RepaymentMessage(
+                        error = errorText,
+                        forecast = entered?.let { (remaining - it).financeMoney(currency) },
+                        showHint = !editing,
+                        ambiguous = resolved.ambiguous,
+                    )
                 }
             }
-            if (error == RepaymentError.SAVE_FAILED && errorText != null) {
-                Text(errorText, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
-            BubbleButton(onClick = onSave, enabled = ready,
-                modifier = Modifier.fillMaxWidth().testTag("repaymentSaveButton")) {
-                Text(submit)
-            }
+            BubbleButton(
+                onClick = save,
+                enabled = ready,
+                colors = sheetActionColors(colors.action, colors.onAction),
+                modifier = Modifier.fillMaxWidth()
+                    .padding(top = if (compact) 6.dp else 12.dp, bottom = edgePadding)
+                    .testTag("repaymentSaveButton"),
+            ) { Text(submit, textAlign = TextAlign.Center) }
+        }
+    }
+}
+
+private enum class MessageKind { Hint, Forecast, Error, None }
+
+@Composable
+private fun RepaymentMessage(error: String?, forecast: String?, showHint: Boolean, ambiguous: Boolean) {
+    val colors = bubbleColors()
+    val kind = when {
+        ambiguous -> MessageKind.None // BubbleAmountField already explains this input.
+        error != null -> MessageKind.Error
+        forecast != null -> MessageKind.Forecast
+        showHint -> MessageKind.Hint
+        else -> MessageKind.None
+    }
+    val text = when (kind) {
+        MessageKind.Error -> error.orEmpty()
+        MessageKind.Forecast -> stringResource(R.string.debt_after_repayment, forecast.orEmpty())
+        MessageKind.Hint -> stringResource(R.string.repayment_partial_hint)
+        MessageKind.None -> ""
+    }
+    val message = buildAnnotatedString {
+        append(text)
+        if (kind == MessageKind.Forecast && forecast != null) {
+            val start = text.indexOf(forecast)
+            if (start >= 0) addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, start + forecast.length)
+        }
+    }
+    AnimatedContent(
+        targetState = kind to message,
+        contentKey = { it.first },
+        label = "Repayment feedback",
+    ) { (state, label) ->
+        if (state != MessageKind.None) {
+            Text(
+                label,
+                modifier = Modifier.fillMaxWidth().animateContentSize()
+                    .semantics { if (state == MessageKind.Error) liveRegion = LiveRegionMode.Polite },
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodyMedium,
+                color = when (state) {
+                    MessageKind.Error -> colors.danger
+                    MessageKind.Forecast -> colors.ink
+                    else -> colors.muted
+                },
+            )
         }
     }
 }
