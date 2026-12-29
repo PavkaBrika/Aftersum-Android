@@ -440,6 +440,7 @@ class AuthAccessTest {
                 val savePicker = awaitPicker()
                 openDownloads(savePicker)
                 val fileNameField = awaitSystemNode(savePicker) { it.isEditable }
+                assertEquals("Aftersum-backup.json", fileNameField.text.toString())
                 val fileNameArgs = Bundle().apply {
                     putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, filename)
                 }
