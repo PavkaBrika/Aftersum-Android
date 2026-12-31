@@ -294,24 +294,23 @@ internal fun DebtListScreen(
             if (failed) item(key = "retry") { DebtListRetry(vm::setListStateLoading) }
             if (balance == null && !failed) item(key = "loading") { BubbleListProgress() }
             if (balance != null && people.isEmpty() && !failed) {
-                item(key = "empty") {
-                    val message = if (showingResults && query.isNotBlank()) R.string.debt_empty_search
-                        else R.string.debt_empty_currency
-                    BubbleGroup(Modifier.animateItem()) {
-                        Text(stringResource(message), Modifier.fillMaxWidth().padding(22.dp),
-                            textAlign = TextAlign.Center, color = colors.muted)
+                val currencies = if (showingResults) emptyList() else otherCurrencies.entries.toList()
+                if (currencies.isEmpty()) {
+                    item(key = "empty") {
+                        val message = if (showingResults && query.isNotBlank()) R.string.debt_empty_search
+                            else R.string.debt_empty_currency
+                        BubbleGroup(Modifier.animateItem()) {
+                            Text(stringResource(message), Modifier.fillMaxWidth().padding(22.dp),
+                                textAlign = TextAlign.Center, color = colors.muted)
+                        }
                     }
-                }
-                if (!showingResults) {
-                    val currencies = otherCurrencies.entries.toList()
+                } else {
                     itemsIndexed(
                         currencies,
                         key = { _, entry -> "openLoans-${entry.key}" },
                         contentType = { _, _ -> "currencyShortcut" },
                     ) { index, (code, count) ->
-                        BubbleGroupedRow(index, currencies.size, Modifier.animateItem().padding(
-                            top = if (index == 0) 8.dp else 0.dp,
-                        )) {
+                        BubbleGroupedRow(index, currencies.size, Modifier.animateItem()) {
                             DebtCurrencyRow(code, count, shortcutActive) {
                                 if (vm.showOtherCurrency(code)) {
                                     if (peopleScroll.firstVisibleItemIndex > 0) peopleScroll.requestScrollToItem(0)
