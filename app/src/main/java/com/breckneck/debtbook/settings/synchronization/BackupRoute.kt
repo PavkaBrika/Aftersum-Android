@@ -258,7 +258,7 @@ internal fun BackupActivityIntegration(
             driveAvailable = driveAvailable,
             snackbar = snackbar,
             feedback = feedback,
-            exportFile = { export("SimpleDebt-backup.json") },
+            exportFile = { export("${activity.getString(R.string.app_name)}-backup.json") },
             pickingFile = pickingFile,
             importFile = ::importFile,
             signIn = ::requestSignIn,

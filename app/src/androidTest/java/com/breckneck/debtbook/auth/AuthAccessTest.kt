@@ -17,6 +17,8 @@ import android.os.SystemClock
 import android.util.Base64
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
@@ -30,6 +32,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
@@ -422,16 +425,23 @@ class AuthAccessTest {
             ActivityScenario.launch(AuthorizationActivity::class.java).use {
                 "1234".forEach { digit -> compose.onNodeWithText(digit.toString()).performClick() }
                 compose.onNodeWithText(context.getString(R.string.settings)).performClick()
-                compose.onNodeWithText(context.getString(R.string.synchronization)).performScrollTo().performClick()
+                compose.awaitRoute("Settings")
+                // The floating tab bar can cover the tile after scrolling it into view.
+                compose.onNodeWithText(context.getString(R.string.synchronization))
+                    .performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
                 compose.awaitRoute("Backup")
 
+                automation.serviceInfo = automation.serviceInfo.apply {
+                    flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+                }
                 for (action in listOf(save, restore)) {
                     action.performScrollTo().performClick()
                     val picker = awaitPicker()
+                    // A closing picker can remain the active accessibility window during its animation.
+                    val keyboardVisible = automation.windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
                     shell("input keyevent KEYCODE_BACK")
                     automation.waitForIdle(500, 5_000)
-                    // The save dialog can consume the first Back to close its keyboard.
-                    if (automation.rootInActiveWindow?.packageName?.toString() == picker) {
+                    if (keyboardVisible && automation.rootInActiveWindow?.packageName?.toString() == picker) {
                         shell("input keyevent KEYCODE_BACK")
                     }
                     assertUnlockedBackup()
@@ -440,6 +450,7 @@ class AuthAccessTest {
                 val savePicker = awaitPicker()
                 openDownloads(savePicker)
                 val fileNameField = awaitSystemNode(savePicker) { it.isEditable }
+                assertEquals("Aftersum-backup.json", fileNameField.text.toString())
                 val fileNameArgs = Bundle().apply {
                     putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, filename)
                 }
@@ -464,7 +475,9 @@ class AuthAccessTest {
 
                 restore.performClick()
                 val restorePicker = awaitPicker()
-                tapSystemNode(filename, restorePicker)
+                val file = awaitSystemNode(restorePicker) { it.text?.toString() == filename }
+                val row = generateSequence(file) { it.parent }.first { it.isClickable }
+                assertTrue(row.performAction(AccessibilityNodeInfo.ACTION_CLICK))
                 val preview = context.getString(R.string.backup_confirm_restore_title)
                 compose.waitUntil(5_000) { compose.onAllNodesWithText(preview).fetchSemanticsNodes(false).isNotEmpty() }
                 compose.onNodeWithText(preview).assertIsDisplayed()
