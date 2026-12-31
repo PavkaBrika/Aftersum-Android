@@ -29,6 +29,7 @@ internal class DebtOverview(
     val amounts = mutableMapOf<Int, BigDecimal>()
     val deadlines = mutableMapOf<Int, String?>()
     val settled = mutableSetOf<Int>()
+    private val loanCounts = Filter.entries.associateWith { sortedMapOf<String, Int>() }
     private val positive = mutableSetOf<Int>()
     private val negative = mutableSetOf<Int>()
     var hasEarlyEntries = false
@@ -57,8 +58,16 @@ internal class DebtOverview(
                 if (balance.signum() > 0) positive += id
                 if (balance.signum() < 0) negative += id
             }
+            // A journal can change which direction shows this person. Never suggest an empty list.
+            for ((filter, counts) in loanCounts) {
+                if (!matches(id, filter)) continue
+                val count = history.openLoans.count { history.includesEntry(it.original, filter) }
+                if (count > 0) counts[person.currency] = (counts[person.currency] ?: 0) + count
+            }
         }
     }
+
+    fun openLoanCounts(filter: Filter): Map<String, Int> = loanCounts.getValue(filter)
 
     val ordered by lazy { sortHumans(people, order) { amounts.getValue(it.id) } }
     val balances = people.groupBy { it.currency }.mapValues { (currency, group) ->

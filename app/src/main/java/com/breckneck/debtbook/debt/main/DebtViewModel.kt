@@ -93,6 +93,15 @@ class DebtViewModel @Inject constructor(
 
     internal fun dismissCurrencyHint() = upgradeGuidance.completeCurrencyHint()
 
+    private val _otherCurrencies = MutableLiveData<Map<String, Int>>()
+    internal val otherCurrencies: LiveData<Map<String, Int>> get() = _otherCurrencies
+
+    internal fun showOtherCurrency(code: String): Boolean {
+        if (_otherCurrencies.value?.containsKey(code) != true || loadFailed.value == true) return false
+        selectCurrencyFromPicker(code)
+        return true
+    }
+
     private val _resultedHumanList = MutableLiveData<List<HumanDomain>>()
     val resultedHumanList: LiveData<List<HumanDomain>>
         get() = _resultedHumanList
@@ -197,6 +206,7 @@ class DebtViewModel @Inject constructor(
                 person.name.contains(query, ignoreCase = true) &&
                 data.matches(person.id, filter)
         }
+        _otherCurrencies.value = if (!searching && visible.isEmpty()) data.openLoanCounts(filter) else emptyMap()
         _resultedHumanList.value = if (presorted) visible else {
             sortHumans(visible, order) { data.amounts.getValue(it.id) }
         }

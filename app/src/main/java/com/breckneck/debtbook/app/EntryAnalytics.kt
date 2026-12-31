@@ -23,6 +23,7 @@ internal enum class EntryScreen(val eventValue: String) {
     COMPARISON_PERIOD("comparison_period"),
     COMPARISON_DATE("comparison_date"),
     COMPARISON_CATEGORY("comparison_category"),
+    DEBTS("debts"),
     FINANCES("finances"),
     FINANCE_SEARCH("finance_search"),
     LIMITS("monthly_limits"),
@@ -37,6 +38,7 @@ internal enum class EntryScreen(val eventValue: String) {
 }
 
 internal enum class EntryAction(val eventValue: String, val screen: EntryScreen = EntryScreen.QUICK_ENTRY) {
+    SHOW_OTHER_CURRENCY("show_other_currency", EntryScreen.DEBTS),
     OPEN_SEARCH("open_search", EntryScreen.FINANCES),
     CLOSE_SEARCH("close", EntryScreen.FINANCE_SEARCH),
     CLEAR_SEARCH("clear_search", EntryScreen.FINANCE_SEARCH),
