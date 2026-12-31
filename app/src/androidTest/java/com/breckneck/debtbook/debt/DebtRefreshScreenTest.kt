@@ -12,6 +12,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.R
 import com.breckneck.debtbook.app.App
+import com.breckneck.debtbook.app.EntryAnalytics
+import com.breckneck.debtbook.debt.main.signedMoney
+import com.breckneck.deptbook.domain.model.DebtDomain
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.onboarding.FirstEntrySection
 import com.breckneck.debtbook.testing.resetFirstRun
@@ -66,6 +69,54 @@ class DebtRefreshScreenTest {
         }
     }
 
+    @Test fun emptyCurrencyOffersOpenLoansWithoutChangingDefaultOrDuplicatingEvents() {
+        val original = repo.getAllAppData()
+        val app = context as App
+        val analytics = app.entryAnalytics
+        val events = mutableListOf<String>()
+        val prefs = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)
+        val currency = prefs.getString("default_currency", null)
+        try {
+            prefs.edit().putString("default_currency", "USD").commit()
+            app.onboarding.recordCreated(FirstEntrySection.DEBTS)
+            app.entryAnalytics = EntryAnalytics(true) { name, params ->
+                if (params == mapOf("screen" to "debts", "action" to "show_other_currency")) events += name
+            }
+            val person = HumanDomain(990001, "Rita Vale", BigDecimal("849.95"), "EUR", BigDecimal.ZERO)
+            val loan = DebtDomain(1, BigDecimal("1250.75"), person.id, null, "2026-12-26", recordedAsLoan = true)
+            val payment = DebtDomain(2, BigDecimal("-400.80"), person.id, null, "2026-12-28",
+                repaymentOfId = loan.id, operationId = "currency-test-payment")
+            repo.replaceAllAppData(empty.copy(humanList = listOf(person), debtList = listOf(loan, payment)))
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                compose.openDebts()
+                val shortcut = compose.onNodeWithTag("openLoans-EUR")
+                await { shortcut.isDisplayed() }
+                shortcut.assertTextContains("1")
+                assertEquals(listOf("action_shown"), events)
+                scenario.moveToState(Lifecycle.State.CREATED)
+                scenario.moveToState(Lifecycle.State.RESUMED)
+                compose.onNode(hasText(context.getString(R.string.show_negative)) and hasClickAction()).performClick()
+                await { !shortcut.isDisplayed() }
+                compose.onNode(hasText(context.getString(R.string.show_positive)) and hasClickAction()).performClick()
+                await { shortcut.isDisplayed() }
+                assertEquals(listOf("action_shown"), events)
+                compose.awaitTag("bottomTab-settings").performClick()
+                compose.awaitRoute("Settings")
+                compose.openDebts()
+                await { shortcut.isDisplayed() && events.size >= 2 }
+                shortcut.performTouchInput { click() }
+                compose.awaitTag("person-${person.id}").assertTextContains(person.sumDebt.signedMoney("EUR"))
+                shortcut.assertDoesNotExist()
+                assertEquals("USD", prefs.getString("default_currency", null))
+                assertEquals(listOf("action_shown", "action_shown", "action_pressed"), events)
+            }
+        } finally {
+            app.entryAnalytics = analytics
+            prefs.edit().putString("default_currency", currency).commit()
+            repo.replaceAllAppData(original)
+        }
+    }
+
     @Test fun emptyListThenCreateThenReplaceThenEmptyRefreshWithoutRestart() {
         val original = repo.getAllAppData()
         val prefs = context.getSharedPreferences("shared_prefs_settings", Context.MODE_PRIVATE)
@@ -100,7 +151,8 @@ class DebtRefreshScreenTest {
                 await { compose.onNodeWithText("Refresh test").isDisplayed() }
 
                 fun replaceAndResume(data: AppDataLists) {
-                    scenario.moveToState(Lifecycle.State.STARTED)
+                    // RefreshOnStart observes ON_START, so stop the activity before replacing the book.
+                    scenario.moveToState(Lifecycle.State.CREATED)
                     repo.replaceAllAppData(data)
                     scenario.moveToState(Lifecycle.State.RESUMED)
                 }

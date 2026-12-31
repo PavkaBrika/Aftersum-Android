@@ -12,6 +12,7 @@ import androidx.navigation.toRoute
 import com.breckneck.debtbook.core.MainActivity
 import com.breckneck.debtbook.core.navigation.CURRENCY_RESULT
 import com.breckneck.debtbook.core.navigation.Currencies
+import com.breckneck.debtbook.core.navigation.DEBTS_TAB_VISIT
 import com.breckneck.debtbook.core.navigation.DEBT_LIST_CURRENCY
 import com.breckneck.debtbook.core.navigation.DEBT_PERSON_RESULT
 import com.breckneck.debtbook.core.navigation.DebtForm
@@ -49,6 +50,8 @@ internal fun NavGraphBuilder.debtDestinations(
             vm.setListStateLoading()
         }
         DebtListScreen(
+            analytics = activity.entryAnalytics,
+            tabVisit = entry.savedStateHandle[DEBTS_TAB_VISIT] ?: 0,
             vm = vm,
             hostInsets = insets(),
             visible = isResumed() && activity.canAccessApp(),

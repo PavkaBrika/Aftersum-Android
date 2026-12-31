@@ -12,6 +12,7 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -19,6 +20,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -29,10 +31,14 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.app.EntryAction
+import com.breckneck.debtbook.app.EntryAnalytics
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.AdScreen
 import com.breckneck.debtbook.core.navigation.InlinePlacement
+import com.breckneck.debtbook.core.navigation.LocalRouteActive
 import com.breckneck.debtbook.core.navigation.MainTab
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import com.breckneck.debtbook.core.navigation.adSections
@@ -54,6 +60,7 @@ import com.breckneck.deptbook.domain.util.Filter
 import com.breckneck.deptbook.domain.util.LedgerDate
 import com.breckneck.deptbook.domain.util.MoneyDisplay
 import java.math.BigDecimal
+import kotlinx.coroutines.flow.first
 
 private val debtSearchButtonSize = 48.dp
 
@@ -89,6 +96,8 @@ internal fun dueLabel(day: String, open: Boolean, today: String): String = when 
 @Composable
 internal fun DebtListScreen(
     vm: DebtViewModel,
+    analytics: EntryAnalytics,
+    tabVisit: Int,
     hostInsets: PaddingValues,
     visible: Boolean,
     claimAddTip: () -> Boolean,
@@ -132,7 +141,18 @@ internal fun DebtListScreen(
     val filter by (if (showingResults) vm.searchFilter else vm.humanFilter).observeAsState(Filter.ALL)
     val order = vm.humanOrder.observeAsState().value
     val orderOpen by vm.isSortDialogOpened.observeAsState(false)
+    val otherCurrencies by vm.otherCurrencies.observeAsState(emptyMap())
+    var shortcutShown by key(tabVisit) { rememberSaveable { mutableStateOf(false) } }
+    val shortcutActive = visible && LocalRouteActive.current && LocalWindowInfo.current.isWindowFocused &&
+        !searching && !orderOpen && guidance?.showNotice != true
     val peopleScroll = rememberLazyListState()
+    if (shortcutActive && !shortcutShown && !failed && otherCurrencies.isNotEmpty()) {
+        LaunchedEffect(peopleScroll, tabVisit) {
+            snapshotFlow { peopleScroll.layoutInfo.hasVisibleCurrencyRow() }.first { it }
+            shortcutShown = true
+            analytics.actionShown(EntryAction.SHOW_OTHER_CURRENCY)
+        }
+    }
     val searchScroll = rememberLazyListState()
     val focus = LocalFocusManager.current
     val layoutDirection = LocalLayoutDirection.current
@@ -247,7 +267,10 @@ internal fun DebtListScreen(
                 }
             }
             item(key = "peopleHeader") {
-                BubbleSectionTitle(stringResource(R.string.debt_people), Modifier.padding(top = 12.dp)) {
+                BubbleSectionTitle(
+                    stringResource(R.string.debt_people), Modifier.padding(top = 12.dp),
+                    autoSize = MaxFirstTextAutoSize(12.sp, MaterialTheme.typography.headlineSmall.fontSize),
+                ) {
                     Row(Modifier.clip(CircleShape).combinedClickable(onClick = vm::onHumanSortDialogOpen,
                         onLongClick = onFilterLongClick).testTag("filterHumanButton")
                         .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -270,9 +293,34 @@ internal fun DebtListScreen(
             }
             if (failed) item(key = "retry") { DebtListRetry(vm::setListStateLoading) }
             if (balance == null && !failed) item(key = "loading") { BubbleListProgress() }
-            if (balance != null && people.isEmpty() && !failed) item(key = "empty") {
-                BubbleGroup { Text(stringResource(if (showingResults && query.isNotBlank()) R.string.debt_empty_search else R.string.debt_empty_currency),
-                    Modifier.fillMaxWidth().padding(22.dp), textAlign = TextAlign.Center, color = colors.muted) }
+            if (balance != null && people.isEmpty() && !failed) {
+                val currencies = if (showingResults) emptyList() else otherCurrencies.entries.toList()
+                if (currencies.isEmpty()) {
+                    item(key = "empty") {
+                        val message = if (showingResults && query.isNotBlank()) R.string.debt_empty_search
+                            else R.string.debt_empty_currency
+                        BubbleGroup(Modifier.animateItem()) {
+                            Text(stringResource(message), Modifier.fillMaxWidth().padding(22.dp),
+                                textAlign = TextAlign.Center, color = colors.muted)
+                        }
+                    }
+                } else {
+                    itemsIndexed(
+                        currencies,
+                        key = { _, entry -> "openLoans-${entry.key}" },
+                        contentType = { _, _ -> "currencyShortcut" },
+                    ) { index, (code, count) ->
+                        BubbleGroupedRow(index, currencies.size, Modifier.animateItem()) {
+                            DebtCurrencyRow(code, count, shortcutActive) {
+                                if (vm.showOtherCurrency(code)) {
+                                    if (peopleScroll.firstVisibleItemIndex > 0) peopleScroll.requestScrollToItem(0)
+                                    onTick()
+                                    analytics.actionPressed(EntryAction.SHOW_OTHER_CURRENCY)
+                                }
+                            }
+                        }
+                    }
+                }
             }
             adSections(people.size, after, banner) { start, count ->
                 items(count, key = { people[start + it].id }, contentType = { "person" }) { index ->
@@ -321,6 +369,32 @@ internal fun DebtListScreen(
             if (rememberChoice) vm.saveHumanOrder(choice)
             onTick()
         }
+    }
+}
+
+// LazyColumn extends behind the fixed controls. Only count the unobstructed part of a row.
+private fun LazyListLayoutInfo.hasVisibleCurrencyRow(): Boolean {
+    val bottom = viewportEndOffset - afterContentPadding
+    return visibleItemsInfo.any { row ->
+        row.contentType == "currencyShortcut" && row.size > 0 &&
+            minOf(row.offset + row.size, bottom) - maxOf(row.offset, 0) >= row.size / 2f
+    }
+}
+
+@Composable
+private fun DebtCurrencyRow(code: String, count: Int, active: Boolean, onClick: () -> Unit) {
+    val colors = bubbleColors()
+    BubbleListRow(
+        modifier = Modifier.testTag("openLoans-$code")
+            .clickable(enabled = active, role = Role.Button, onClick = onClick)
+            .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+        leading = { Text(code, color = colors.action, style = MaterialTheme.typography.titleMedium) },
+        trailing = {
+            Text(count.toString(), style = MaterialTheme.typography.titleMedium)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp), tint = colors.action)
+        },
+    ) {
+        Text(stringResource(R.string.open_debts), style = MaterialTheme.typography.bodyMedium)
     }
 }
 

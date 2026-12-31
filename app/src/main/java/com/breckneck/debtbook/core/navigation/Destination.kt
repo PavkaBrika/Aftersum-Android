@@ -157,6 +157,7 @@ internal class Destination(
 
 internal const val CURRENCY_RESULT = "currencyResult"
 internal const val CATEGORY_RESULT = "categoryResult"
+internal const val DEBTS_TAB_VISIT = "debtsTabVisit"
 internal const val DEBT_LIST_CURRENCY = "debtListCurrency"
 internal const val DEBT_PERSON_RESULT = "debtPersonChanged"
 internal const val GOAL_EDIT_RESULT = "goalEdited"

@@ -40,6 +40,7 @@
 
 | Статус / первая версия или PR | Что измеряем | `screen` / `action` / `placement` | Показ → нажатие → результат | Где отправляем |
 | --- | --- | --- | --- | --- |
+| [#303](https://github.com/PavkaBrika/Aftersum-Android/issues/303) | Переход к открытым долгам в другой валюте из пустого списка | `debts` / `show_other_currency` / — | `action_shown` один раз за посещение вкладки, когда видна хотя бы половина строки любой доступной валюты → `action_pressed` при принятом выборе. Без кода валюты, суммы, числа долгов и имени | [Список долгов](../app/src/main/java/com/breckneck/debtbook/debt/main/DebtListScreen.kt) |
 | [Поиск операций](plans/finance-comment-search.md) | Лупа на вкладке «Финансы» | `finances` / `open_search` / — | `action_shown` при видимости меню в шапке → `action_pressed` при переходе | [Кнопка](../app/src/main/java/com/breckneck/debtbook/finance/main/FinanceScreen.kt), [маршрут](../app/src/main/java/com/breckneck/debtbook/core/navigation/FinanceRoutes.kt) |
 | [Поиск операций](plans/finance-comment-search.md) | Поиск по комментарию | `finance_search` / — / — | `screen_shown` при первом показе активного экрана | [Поиск](../app/src/main/java/com/breckneck/debtbook/finance/main/EntrySearchScreen.kt) |
 | [Поиск операций](plans/finance-comment-search.md) | Крестик при пустом поле | `finance_search` / `close` / — | `action_shown` → `action_pressed` при закрытии кнопкой. Системный возврат исключён | [Поиск](../app/src/main/java/com/breckneck/debtbook/finance/main/EntrySearchScreen.kt) |

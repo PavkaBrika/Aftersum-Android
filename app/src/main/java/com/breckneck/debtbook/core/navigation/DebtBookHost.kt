@@ -429,6 +429,7 @@ internal fun NavHostController.selectTab(tab: MainTab): Boolean {
     // Restoring a tab also restores its impressions. Selecting it again starts a new visit.
     val visitKey = when (tab) {
         MainTab.OVERVIEW -> OVERVIEW_VISIT
+        MainTab.DEBTS -> DEBTS_TAB_VISIT
         MainTab.FINANCES -> FINANCE_TAB_VISIT
         MainTab.SETTINGS -> SETTINGS_TAB_VISIT
         else -> null
