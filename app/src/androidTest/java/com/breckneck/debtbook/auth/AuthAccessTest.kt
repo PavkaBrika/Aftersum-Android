@@ -17,6 +17,7 @@ import android.os.SystemClock
 import android.util.Base64
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
@@ -30,6 +31,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
@@ -422,7 +424,10 @@ class AuthAccessTest {
             ActivityScenario.launch(AuthorizationActivity::class.java).use {
                 "1234".forEach { digit -> compose.onNodeWithText(digit.toString()).performClick() }
                 compose.onNodeWithText(context.getString(R.string.settings)).performClick()
-                compose.onNodeWithText(context.getString(R.string.synchronization)).performScrollTo().performClick()
+                compose.awaitRoute("Settings")
+                // The floating tab bar can cover the tile after scrolling it into view.
+                compose.onNodeWithText(context.getString(R.string.synchronization))
+                    .performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
                 compose.awaitRoute("Backup")
 
                 for (action in listOf(save, restore)) {
