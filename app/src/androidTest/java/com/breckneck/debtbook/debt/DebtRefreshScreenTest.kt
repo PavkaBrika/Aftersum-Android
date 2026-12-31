@@ -151,7 +151,8 @@ class DebtRefreshScreenTest {
                 await { compose.onNodeWithText("Refresh test").isDisplayed() }
 
                 fun replaceAndResume(data: AppDataLists) {
-                    scenario.moveToState(Lifecycle.State.STARTED)
+                    // RefreshOnStart observes ON_START, so stop the activity before replacing the book.
+                    scenario.moveToState(Lifecycle.State.CREATED)
                     repo.replaceAllAppData(data)
                     scenario.moveToState(Lifecycle.State.RESUMED)
                 }
