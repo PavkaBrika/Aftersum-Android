@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInWindow
@@ -105,6 +106,7 @@ internal fun CreateFinanceScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     val amount = key(draft, "amount") { rememberTextFieldState(vm.amount) }
     val comment = key(draft, "comment") { rememberTextFieldState(vm.comment) }
+    var amountFocused by remember { mutableStateOf(false) }
     val amountFocus = remember { FocusRequester() }
     var focusedDraft by rememberSaveable { mutableIntStateOf(if (vm.fromReminder) -1 else 0) }
     val fieldAlpha = remember { Animatable(1f) }
@@ -231,7 +233,8 @@ internal fun CreateFinanceScreen(
                     amount,
                     currency,
                     vm::changeAmount,
-                    modifier = Modifier.focusRequester(amountFocus).graphicsLayer { alpha = fieldAlpha.value },
+                    modifier = Modifier.focusRequester(amountFocus).onFocusChanged { amountFocused = it.isFocused }
+                        .graphicsLayer { alpha = fieldAlpha.value },
                     acceptEdits = enabled,
                     previous = vm.originalAmount,
                     errorMessage = amountError,
@@ -261,7 +264,10 @@ internal fun CreateFinanceScreen(
                 BubbleCurrencyWarning(if (precisionError) stringResource(R.string.currency_precision_amount, currency) else null)
                 if (amountError != null) Text(amountError, Modifier.padding(horizontal = 12.dp), color = colors.danger)
                 if (expense && id > 0) key(draft) {
-                    ExpenseLimitNotice(vm, id, currency, vm.parsedAmount())
+                    ExpenseLimitNotice(
+                        vm, id, currency, vm.parsedAmount(),
+                        editingAmount = amountFocused && keyboardHeight > 0 && !scrollBars,
+                    )
                 }
             }
 

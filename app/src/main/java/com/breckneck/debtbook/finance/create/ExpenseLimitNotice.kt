@@ -1,7 +1,14 @@
 package com.breckneck.debtbook.finance.create
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Modifier
@@ -38,6 +45,7 @@ internal fun ExpenseLimitNotice(
     categoryId: Int,
     currency: String,
     amount: BigDecimal?,
+    editingAmount: Boolean = false,
 ) {
     val day by vm.day.observeAsState(requireNotNull(vm.day.value))
     // Only a different category, book currency or month requires a new read. Never keep the
@@ -65,10 +73,28 @@ internal fun ExpenseLimitNotice(
             stringResource(R.string.limit_already_over, visible.previous.financeMoney(currency))
         else stringResource(R.string.limit_will_exceed, visible.projected.financeMoney(currency))
         val month = FinancePeriod(FinanceInterval.MONTH, day).label(regionalDateLocale())
-        val details = if (alreadyOver && visible.projected > visible.previous)
+        val increasesExcess = alreadyOver && visible.projected > visible.previous
+        val details = if (increasesExcess)
             stringResource(R.string.limit_after, visible.projected.financeMoney(currency))
         else stringResource(R.string.limit_progress, row.spent.financeMoney(currency), row.limit.amount.financeMoney(currency))
-        BubbleNoticeCard(
+        if (editingAmount) {
+            val requester = remember { BringIntoViewRequester() }
+            val message = if (increasesExcess) details else title
+            Text(
+                message,
+                Modifier.fillMaxWidth().bringIntoViewRequester(requester)
+                    .background(colors.dangerContainer, MaterialTheme.shapes.medium)
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                color = colors.danger, style = MaterialTheme.typography.labelLarge,
+            )
+            // Wait for the expanding notice to occupy its full height before scrolling.
+            LaunchedEffect(transition.currentState, message) {
+                if (transition.currentState == EnterExitState.Visible) {
+                    requester.bringIntoView()
+                }
+            }
+        } else BubbleNoticeCard(
             title, "$month · $details",
             modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
             containerColor = colors.dangerContainer, contentColor = colors.danger,

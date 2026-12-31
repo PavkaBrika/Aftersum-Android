@@ -788,6 +788,65 @@ class FinanceFlowTest {
         awaitText(context.getString(R.string.limit_left, cent))
     }
 
+    @Test fun expenseLimitWarningStaysAboveSaveWithKeyboardOpen() {
+        val day = LedgerDate.today()
+        val name = if (context.regionalDateLocale().language == "tr") "Ulaşım" else "Transporte"
+        val category = dao.insertFinanceCategory(
+            FinanceCategoryData(0, name, FinanceCategoryStateData.EXPENSE, "#C5E1A5", 0x1F68C)
+        ).toInt()
+        dao.insertFinance(FinanceData(0, 100.toBigDecimal(), requireNotNull(LedgerDate.localDate(day)),
+            null, category, "EUR", day))
+        dao.saveExpenseLimit(ExpenseLimitData(category, "EUR", 250.toBigDecimal()))
+        act(R.string.debts)
+        act(R.string.finances)
+        currency("RUB", R.string.eur)
+        act(R.string.limits_title)
+        compose.awaitRoute("FinanceLimits")
+        node(hasTestTag("monthlyLimits")).performScrollToNode(hasText(name))
+        act(name)
+        val excess = 30.toBigDecimal().financeMoney("EUR")
+        val message = context.getString(R.string.limit_will_exceed, excess)
+        fun keyboardVisible() = activity {
+            ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        }
+        fun enterExpense(): SemanticsNodeInteraction {
+            awaitText(str(R.string.limit_remaining))
+            act(R.string.finance_add_expense)
+            compose.awaitRoute("FinanceForm")
+            val amount = node(hasText(str(R.string.sum)) and hasSetTextAction())
+            amount.performTouchInput { click() }
+            compose.waitUntil(8000) { keyboardVisible() }
+            instrumentation.sendStringSync("180")
+            val warning = node(hasText(message))
+            val save = node(hasText(str(R.string.finance_save_entry)) and hasClickAction())
+            compose.waitForIdle()
+            capture("warning")
+            assertTrue(keyboardVisible())
+            amount.assertIsFocused().assertTextContains("180")
+            val bounds = warning.fetchSemanticsNode().boundsInWindow
+            val full = warning.getUnclippedBoundsInRoot()
+            val saveTop = save.fetchSemanticsNode().boundsInWindow.top
+            assertEquals(with(compose.density) { (full.bottom - full.top).toPx() }, bounds.height, 1f)
+            assertTrue("Warning $bounds overlaps Save at $saveTop", bounds.bottom <= saveTop)
+            return save
+        }
+
+        enterExpense()
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        node(hasText(message)).assertIsDisplayed()
+        capture("closed")
+        back()
+        compose.awaitRoute("FinanceLimits")
+        assertEquals(1, dao.getAllFinances().count { it.financeCategoryId == category })
+
+        enterExpense().performTouchInput { click() }
+        compose.awaitRoute("FinanceLimits")
+        awaitText(str(R.string.limit_excess))
+        awaitText(context.getString(R.string.limit_progress,
+            280.toBigDecimal().financeMoney("EUR"), 250.toBigDecimal().financeMoney("EUR")))
+        capture("saved")
+    }
+
     @Test fun monthlyLimitSurvivesNavigationAndWarnsBeforeRecording() {
         val name = "Маршрут"
         addSearchEntry(name, 0x1F68C, LedgerDate.today(), 1850, "RUB", note)
