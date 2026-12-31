@@ -17,6 +17,7 @@ import android.os.SystemClock
 import android.util.Base64
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
@@ -430,13 +431,17 @@ class AuthAccessTest {
                     .performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
                 compose.awaitRoute("Backup")
 
+                automation.serviceInfo = automation.serviceInfo.apply {
+                    flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+                }
                 for (action in listOf(save, restore)) {
                     action.performScrollTo().performClick()
                     val picker = awaitPicker()
+                    // A closing picker can remain the active accessibility window during its animation.
+                    val keyboardVisible = automation.windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
                     shell("input keyevent KEYCODE_BACK")
                     automation.waitForIdle(500, 5_000)
-                    // The save dialog can consume the first Back to close its keyboard.
-                    if (automation.rootInActiveWindow?.packageName?.toString() == picker) {
+                    if (keyboardVisible && automation.rootInActiveWindow?.packageName?.toString() == picker) {
                         shell("input keyevent KEYCODE_BACK")
                     }
                     assertUnlockedBackup()
@@ -470,7 +475,9 @@ class AuthAccessTest {
 
                 restore.performClick()
                 val restorePicker = awaitPicker()
-                tapSystemNode(filename, restorePicker)
+                val file = awaitSystemNode(restorePicker) { it.text?.toString() == filename }
+                val row = generateSequence(file) { it.parent }.first { it.isClickable }
+                assertTrue(row.performAction(AccessibilityNodeInfo.ACTION_CLICK))
                 val preview = context.getString(R.string.backup_confirm_restore_title)
                 compose.waitUntil(5_000) { compose.onAllNodesWithText(preview).fetchSemanticsNodes(false).isNotEmpty() }
                 compose.onNodeWithText(preview).assertIsDisplayed()
