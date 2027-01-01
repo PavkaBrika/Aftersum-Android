@@ -416,6 +416,63 @@ class FinanceFlowTest {
         assertIncome()
     }
 
+    @Test fun searchDeletionIdentifiesTheSelectedCopyBeforeConfirmation() {
+        val today = LedgerDate.today()
+        val yesterday = FinancePeriod(FinanceInterval.DAY, today).shifted(-1).day
+        val comment = "Skate 01"
+        val amount = "400.80".toBigDecimal()
+        val category = dao.insertFinanceCategory(FinanceCategoryData(
+            0, str(R.string.preset_shopping), FinanceCategoryStateData.EXPENSE, "#BFE4D7", 0x1F6CD,
+        )).toInt()
+        dao.insertFinance(FinanceData(0, amount, requireNotNull(LedgerDate.localDate(yesterday)),
+            comment, category, "EUR", yesterday))
+        fun purchases() = dao.getAllFinances().filter { it.info == comment }
+        val original = purchases().single()
+        searchButton().performClick()
+        compose.awaitRoute("EntrySearch")
+        node(hasSetTextAction()).performTextReplacement("SKATE 01")
+        compose.hideKeyboardBeforeBack(activity { it.window })
+        showCount(1)
+        val rows = compose.onAllNodes(hasText(comment) and hasClickAction() and !hasSetTextAction())
+        rows[0].performClick()
+        act(R.string.finance_repeat_today)
+        compose.awaitRoute("FinanceForm")
+        act(R.string.finance_save_entry)
+        compose.awaitRoute("EntrySearch")
+        showCount(2)
+        val both = purchases().sortedBy { it.id }
+        assertEquals(2, both.size)
+
+        fun confirmRow(index: Int, day: String) {
+            rows[index].performClick()
+            act(R.string.delete)
+            awaitText(str(R.string.finance_delete_entry))
+            searchShot("delete-$day")
+            val inSheet = hasAnyAncestor(isDialog())
+            val date = LedgerDate.display(day, context.regionalDateLocale())
+            for (detail in listOf(date, amount.financeMoney("EUR"), comment, str(R.string.finance_delete_entry_message))) {
+                compose.onNode(inSheet and hasText(detail, substring = true)).assertIsDisplayed()
+            }
+        }
+
+        fun assertCancelled() {
+            compose.waitUntil(8000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
+            showCount(2)
+            assertEquals(both, purchases().sortedBy { it.id })
+        }
+
+        confirmRow(0, today)
+        act(R.string.cancel)
+        assertCancelled()
+        confirmRow(1, yesterday)
+        back()
+        assertCancelled()
+        confirmRow(0, today)
+        act(R.string.delete)
+        showCount(1)
+        assertEquals(original, purchases().single())
+    }
+
     @Test fun searchWaitsForTypingAndGroupsMatchingAmountsPerDayAndCurrency() {
         val day = "2026-11-14"
         val earlier = "2026-11-13"

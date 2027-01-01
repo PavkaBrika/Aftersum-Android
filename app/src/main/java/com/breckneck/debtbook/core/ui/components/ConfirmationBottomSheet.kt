@@ -52,11 +52,13 @@ internal fun ConfirmationContent(
     onDismiss: () -> Unit,
     enabled: Boolean = true,
     errorMessage: String? = null,
+    details: (@Composable () -> Unit)? = null,
 ) {
     val colors = bubbleColors()
     val fullHeight = LocalFullHeightSheet.current
     if (fullHeight) BubbleSheetHeader(title, onDismiss, enabled = enabled)
     else Text(title, style = MaterialTheme.typography.headlineSmall)
+    details?.invoke()
     Text(message)
     if (errorMessage != null) Text(errorMessage, color = colors.danger)
     BubbleButton(
