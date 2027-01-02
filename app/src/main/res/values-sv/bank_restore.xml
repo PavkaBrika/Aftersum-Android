@@ -1,0 +1,3 @@
+<resources>
+    <string name="bank_restore_warning">Återställningen ersätter konton och importhistorik. Ställ sedan in bankaviseringar igen.</string>
+</resources>

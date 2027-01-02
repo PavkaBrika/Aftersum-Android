@@ -1,0 +1,3 @@
+<resources>
+    <string name="bank_restore_warning">복원하면 계좌와 가져오기 기록이 교체됩니다. 복원 후 은행 알림을 다시 설정하세요.</string>
+</resources>

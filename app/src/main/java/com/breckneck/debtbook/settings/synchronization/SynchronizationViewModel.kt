@@ -73,6 +73,10 @@ class SynchronizationViewModel @Inject internal constructor(
         val goalCount: Int,
         val photoCount: Int,
         val expenseLimitCount: Int,
+        val bankAccountCount: Int,
+        val pendingCount: Int,
+        val transferCount: Int,
+        val replacesBankAccounts: Boolean,
         val legacy: Boolean,
         val legacyFinanceCurrency: String,
         val source: RestoreSource,
@@ -254,9 +258,16 @@ class SynchronizationViewModel @Inject internal constructor(
 
     private suspend fun preview(content: String, source: RestoreSource, fileName: String? = null): RestorePreview {
         val document = backupTransfer.preview(content)
+        val entries = document.data.bankEntries
+        val hasAccounts = document.data.bankAccounts.isNotEmpty() ||
+            database.AppDataBase(context).bankDao().accounts().isNotEmpty()
         return RestorePreview(
             createdAt = document.createdAt,
-            operationCount = document.data.financeList.size,
+            operationCount = document.data.financeList.size - entries.count { it.state == "transfer" && it.financeId != null },
+            bankAccountCount = document.data.bankAccounts.size,
+            pendingCount = entries.count { it.state == "review" },
+            transferCount = entries.count { it.state == "transfer" && (it.pairId ?: it.id) >= it.id },
+            replacesBankAccounts = hasAccounts,
             debtCount = document.data.debtList.count { it.repaymentOfId == null },
             goalCount = document.data.goalList.size,
             photoCount = document.photos.size,

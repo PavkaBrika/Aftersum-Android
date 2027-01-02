@@ -1,0 +1,3 @@
+<resources>
+    <string name="bank_restore_warning">Il ripristino sostituisce i conti e la cronologia delle importazioni. Poi configura di nuovo le notifiche bancarie.</string>
+</resources>

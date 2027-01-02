@@ -1,0 +1,3 @@
+<resources>
+    <string name="bank_restore_warning">復元すると口座とインポート履歴が置き換わります。復元後に銀行の通知を再設定してください。</string>
+</resources>

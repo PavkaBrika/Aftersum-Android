@@ -1,0 +1,3 @@
+<resources>
+    <string name="bank_restore_warning">Restoring replaces accounts and import history. Set up bank notifications again afterwards.</string>
+</resources>

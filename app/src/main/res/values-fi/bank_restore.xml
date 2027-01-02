@@ -1,0 +1,3 @@
+<resources>
+    <string name="bank_restore_warning">Palautus korvaa tilit ja tuontihistorian. Määritä sen jälkeen pankki-ilmoitukset uudelleen.</string>
+</resources>

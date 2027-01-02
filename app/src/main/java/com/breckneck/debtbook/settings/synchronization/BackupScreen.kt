@@ -210,6 +210,12 @@ internal fun BackupRestoreSheets(
                         R.string.backup_restore_previous_local else R.string.backup_confirm_restore_title), close, enabled = active)
                     Text(current.fileName ?: stringResource(sourceTitle(current.source)), style = MaterialTheme.typography.titleMedium)
                     Text(previewDetails(current))
+                    if (current.replacesBankAccounts) {
+                        BubbleNoticeCard(
+                            title = stringResource(R.string.bank_title),
+                            description = stringResource(R.string.bank_restore_warning),
+                        )
+                    }
                     if (current.legacy) Text(stringResource(R.string.backup_legacy_warning,
                         TimeZone.getDefault().displayName, current.legacyFinanceCurrency))
                     Text(stringResource(R.string.recover_all_data_from_the_cloud_this_will_delete_the_current_application_data))
@@ -239,8 +245,15 @@ private fun sourceTitle(source: RestoreSource) = when (source) {
 @Composable
 private fun previewDetails(preview: RestorePreview): String {
     val date = preview.createdAt?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM, regionalDateLocale()).format(Date(it)) } ?: stringResource(R.string.backup_unknown_date)
-    return stringResource(
+    val summary = stringResource(
         R.string.backup_preview, date, preview.operationCount, preview.debtCount,
         preview.goalCount, preview.photoCount, preview.expenseLimitCount,
     )
+    if (!preview.replacesBankAccounts) return summary
+    return listOf(
+        summary,
+        "${stringResource(R.string.bank_accounts)} · ${preview.bankAccountCount}",
+        "${stringResource(R.string.bank_own)} · ${preview.transferCount}",
+        "${stringResource(R.string.bank_review)} · ${preview.pendingCount}",
+    ).joinToString("\n")
 }

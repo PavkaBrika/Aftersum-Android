@@ -1,0 +1,3 @@
+<resources>
+    <string name="bank_restore_warning">O restauro substitui as contas e o histórico de importação. Depois, volte a configurar as notificações bancárias.</string>
+</resources>
