@@ -41,6 +41,15 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
         createdAt: Long = System.currentTimeMillis(),
         firstEntries: FirstEntryHistory = FirstEntryHistory(),
     ): String {
+        // Drop the growable writer before validating the immutable document.
+        val content = writeDocument(data, photos, createdAt, firstEntries)
+        readDocument(content, data)
+        return content
+    }
+
+    private fun writeDocument(
+        data: AppDataLists, photos: Map<Int, String>, createdAt: Long, firstEntries: FirstEntryHistory,
+    ): String {
         val version = when {
             data.hasBankData -> VERSION
             data.expenseLimits.isNotEmpty() -> LIMIT_VERSION
@@ -48,7 +57,9 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
         }
         // Stream each table directly. Large statements otherwise hold a Gson
         // object tree for every observation while verifying the output again.
-        val buffer = StringWriter()
+        // Near the 50k import limit, reserve once. Growing and copying the
+        // backing UTF-16 array can otherwise exhaust a 192 MiB heap.
+        val buffer = if (data.bankEntries.size >= 30_000) StringWriter(MAX_CHARACTERS) else StringWriter()
         gson.newJsonWriter(buffer).use { writer ->
             writer.beginObject()
             writer.name("format").value(FORMAT)
@@ -91,17 +102,25 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
             }
             writer.endObject()
         }
-        return buffer.toString().also { decode(it) } // Exports must meet the same contract as imports.
+        return buffer.toString()
     }
 
-    fun decode(content: String): Document {
+    fun decode(content: String): Document = readDocument(content, null)
+
+    private fun readDocument(content: String, original: AppDataLists?): Document {
         require(content.length <= MAX_CHARACTERS) { "Backup too large" }
         val accounts = mutableListOf<BankAccount>()
         val batches = mutableListOf<BankBatch>()
         val entries = mutableListOf<BankEntry>()
         val versionedFinances = mutableListOf<Finance>()
+        // The same strict reader handles exports and imports. On export only,
+        // share identical records already resident in the source snapshot.
         val root = parseStrict(content, mapOf(
-            "financeList" to { row -> versionedFinances.add(row.finance(false)) },
+            "financeList" to { row ->
+                val decoded = row.finance(false)
+                val source = original?.financeList?.getOrNull(versionedFinances.size)
+                versionedFinances.add(source?.takeIf { it == decoded } ?: decoded)
+            },
             "bankAccounts" to { row ->
                 accounts.add(BankAccount(row.string("id"), row.string("bank"), row.string("alias"),
                     row.string("currency"), row.string("mask"), row.boolean("hidden")))
@@ -111,7 +130,7 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
                     row.string("source"), row.long("created")))
             },
             "bankEntries" to { row ->
-                entries.add(BankEntry(
+                val decoded = BankEntry(
                     row.string("id"), row.string("batchId"), row.string("accountId"), row.string("day"),
                     row.money("amount", false), row.string("currency"), row.boolean("income"),
                     row.string("merchant"), row.optionalString("externalId"), row.string("kind"),
@@ -120,7 +139,9 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
                     row.optionalString("originalCurrency"), row.string("state"),
                     if (row.has("financeId")) row.integer("financeId") else null, row.boolean("createdFinance"),
                     row.optionalString("snapshot"), row.optionalString("parentId"), row.optionalString("pairId"),
-                ))
+                )
+                val source = original?.bankEntries?.getOrNull(entries.size)
+                entries.add(source?.takeIf { it == decoded } ?: decoded)
             },
         )).let { require(it.isJsonObject); it.asJsonObject }
         val legacy = !root.has("format") && !root.has("formatVersion")
@@ -334,7 +355,7 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
     private fun JsonObject.optionalString(name: String): String? =
         if (!has(name) || get(name).isJsonNull) null else string(name)
     private fun JsonObject.long(name: String): Long = get(name).let {
-        require(it != null && it.isJsonPrimitive && it.asJsonPrimitive.isNumber && Regex("-?[0-9]+").matches(it.asString)) { "Missing integer" }
+        require(it != null && it.isJsonPrimitive && it.asJsonPrimitive.isNumber && INTEGER.matches(it.asString)) { "Missing integer" }
         it.asString.toLong()
     }
     private fun JsonObject.integer(name: String): Int = long(name).also { require(it in Int.MIN_VALUE..Int.MAX_VALUE) }.toInt()
@@ -347,7 +368,7 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
         require(it != null && it.isJsonPrimitive &&
             (if (legacy) it.asJsonPrimitive.isNumber else it.asJsonPrimitive.isString)) { "Missing decimal amount" }
         require(it.asString.length <= 220)
-        if (!legacy) require(Regex("-?[0-9]+(?:\\.[0-9]+)?").matches(it.asString))
+        if (!legacy) require(DECIMAL.matches(it.asString))
         BigDecimal(it.asString).also(MoneyPolicy::stored).stripTrailingZeros()
     }
     private fun JsonObject.date(name: String, legacy: Boolean, optional: Boolean = false): Date? {
@@ -393,6 +414,8 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
         const val MAX_PERSON_PHOTO_CHARACTERS = 64 * 1024
         private const val MAX_FIELD_CHARACTERS = MAX_PERSON_PHOTO_CHARACTERS
         const val MAX_RECORDS = 100_000
+        private val INTEGER = Regex("-?[0-9]+")
+        private val DECIMAL = Regex("-?[0-9]+(?:\\.[0-9]+)?")
         private val PHOTO_BASE64 = Regex("[A-Za-z0-9+/]*={0,2}")
         fun count(data: AppDataLists): Int = data.humanList.size + data.debtList.size + data.financeList.size + data.financeCategoryList.size + data.goalList.size + data.goalDepositList.size + data.journalEntryList.size + data.expenseLimits.size +
             data.bankAccounts.size + data.bankBatches.size + data.bankEntries.size
