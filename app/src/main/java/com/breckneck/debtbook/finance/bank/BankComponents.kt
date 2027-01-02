@@ -53,6 +53,9 @@ internal class BankTracking(
 
     fun press(action: String, block: () -> Unit) {
         if (!host.active || host.busy) return
+        // A tap can reach us before the first post-layout effect runs.
+        // The navigation button does not participate in conditional impressions.
+        impression(action.takeUnless { it == "back" }, available = true)
         host.analytics.bankEvent(screen, actionName(action), true)
         block()
     }
@@ -84,11 +87,13 @@ internal fun BankPage(title: String, screen: String, onBack: () -> Unit, content
                 if (host.busy) onBack() else page.press("back", onBack)
             }, host.insets)
         }, scrollBehindBarsWithIme = true) { padding ->
-            LazyColumn(Modifier.fillMaxSize().testTag("bank-list"), state = scroll, contentPadding = padding,
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (host.busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                if (host.error != 0) item { Text(stringResource(host.error), color = bubbleColors().danger) }
-                content()
+            Box(Modifier.fillMaxSize()) {
+                LazyColumn(Modifier.fillMaxSize().testTag("bank-list"), state = scroll, contentPadding = padding,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (host.error != 0) item { Text(stringResource(host.error), color = bubbleColors().danger) }
+                    content()
+                }
+                if (host.busy) LinearProgressIndicator(Modifier.padding(padding).fillMaxWidth())
             }
         }
     }

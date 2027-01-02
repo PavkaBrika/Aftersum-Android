@@ -104,6 +104,7 @@ class BankIndex(entries: List<BankEntry>, manual: List<ManualPayment>) {
 }
 
 fun BankEntry.canPair(other: BankEntry) = accountId != other.accountId && income != other.income &&
+    (currency != other.currency || amount.compareTo(other.amount) == 0) &&
     pairId == null && other.pairId == null && parentId == null && other.parentId == null &&
     state != "skip" && other.state != "skip" && kind !in setOf("hold", "reversal", "refund") &&
     other.kind !in setOf("hold", "reversal", "refund") &&

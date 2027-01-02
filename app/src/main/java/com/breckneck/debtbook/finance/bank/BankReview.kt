@@ -82,15 +82,16 @@ internal fun StatementPreview(vm: BankViewModel, data: StatementReview, commit: 
     val currency = rows.first().currency
     val book = data.book
     val groups = remember(data) { data.matches.indices.groupBy { data.matches[it].reason } }
+    val newByDirection = remember(data) { groups[BankReason.NEW].orEmpty().groupBy { rows[it].income } }
+    val period = remember(data) { "${rows.minOf { it.day }} – ${rows.maxOf { it.day }}" }
     var bulk by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    val fresh = groups[BankReason.NEW].orEmpty()
     val decisions = vm.decisions.toMap()
     val chosen = remember(decisions) { decisions.values.count { it is BankChoice.Record } }
     BankPage(stringResource(R.string.bank_file), "statement_preview", vm::back) {
         item {
             BubbleGroup {
                 BubbleValueRow(book.accountNames[data.batch.accountId].orEmpty(), currency)
-                BubbleValueRow(stringResource(R.string.date), "${rows.minOf { it.day }} – ${rows.maxOf { it.day }}")
+                BubbleValueRow(stringResource(R.string.date), period)
                 BubbleValueRow(stringResource(R.string.csv_operations), rows.size.toString())
             }
         }
@@ -104,12 +105,12 @@ internal fun StatementPreview(vm: BankViewModel, data: StatementReview, commit: 
             return@BankPage
         }
         for (income in listOf(false,true)) {
-            val new = fresh.filter { rows[it].income == income }
+            val new = newByDirection[income].orEmpty()
             if (new.isEmpty()) continue
             item {
                 val label = stringResource(if (income) R.string.revenues else R.string.expenses)
                 BankOption("$label · ${new.size}", "bulk", stringResource(R.string.bank_bulk),
-                    new.sumOf { rows[it].amount }.financeMoney(currency)) {
+                    remember(new) { new.sumOf { rows[it].amount } }.financeMoney(currency)) {
                     bulk = if (bulk == income) null else income
                 }
             }
@@ -174,8 +175,9 @@ internal fun BankDetails(vm: BankViewModel, book: BankBook, row: BankEntry, matc
     val category = book.payments[row.financeId]?.financeCategoryId
     var pairing by rememberSaveable(row.id) { mutableStateOf(false) }
     var expanded by remember(row.id) { mutableStateOf(false) }
-    val peers = remember(book, row, pairing) {
-        if (pairing) book.entries.filter { it.canPair(row) } else match.opposite
+    var showAllPeers by rememberSaveable(row.id) { mutableStateOf(false) }
+    val peers = remember(book, row, match, showAllPeers) {
+        if (showAllPeers) book.entries.filter { it.canPair(row) } else match.opposite
     }
     BankPage(stringResource(R.string.bank_review), "bank_review", vm::back) {
         item {
@@ -238,6 +240,9 @@ internal fun BankDetails(vm: BankViewModel, book: BankBook, row: BankEntry, matc
             if (pairing) {
                 if (row.state != "transfer") item {
                     BankOption(stringResource(R.string.bank_missing), "one_side") { vm.decide(book, row, BankChoice.Transfer()) }
+                }
+                if (!showAllPeers) item {
+                    BankOption(stringResource(R.string.show_all), "show_more") { showAllPeers = true }
                 }
                 items(peers.filter { BankChoice.Transfer(it.id) !in occupied }) { peer ->
                     BankOption(book.accountNames[peer.accountId].orEmpty(), "confirm_pair", "${peer.day} · ${peer.merchant}",

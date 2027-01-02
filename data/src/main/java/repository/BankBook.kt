@@ -103,7 +103,7 @@ class BankStore(private val db: AppDataBase) {
         checkCurrent(book)
         require(account.alias.isNotBlank() && account.alias.length <= 60 && !Regex("\\d{5}").containsMatchIn(account.alias))
         require(account.mask.isEmpty() || account.mask.matches(Regex("[0-9]{4}(,[0-9]{4}){0,7}")))
-        require(account.currency.matches(Regex("[A-Z]{3}")))
+        account.validate()
         val old = book.accounts.find { it.id == account.id }
         if (old == null) dao.insertAccount(account) else {
             require(old.bank == account.bank && old.currency == account.currency)

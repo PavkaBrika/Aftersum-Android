@@ -156,6 +156,16 @@ class BankStoreTest {
         assertEquals(listOf(edited), dao.getAllFinances())
     }
 
+    @Test fun differentValuesInOneCurrencyRequireAnExplicitFeeBreakdown() = withBook { _, store ->
+        store.commit(store.preview(a, listOf(transfer), "outgoing", ""), emptyMap())
+        val incoming = transfer.copy(income = true, amount = 19999.toBigDecimal())
+        val preview = store.preview(b, listOf(incoming), "incoming", "")
+        assertNull(preview.matches.single().target)
+        val pair = BankChoice.Transfer(preview.book.entries.single().id)
+        assertTrue(runCatching { store.commit(preview, mapOf(0 to pair)) }.isFailure)
+        assertEquals(preview.book, store.read())
+    }
+
     @Test fun pairAndUnpairExistingRecordsAcrossYearAndCurrencies() = withBook { db, store ->
         val c = BankAccount("c", "us.chase", "C", "USD")
         db.bankDao().insertAccount(c)
