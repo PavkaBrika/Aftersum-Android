@@ -41,6 +41,39 @@ class BankStoreTest {
         }
     }
 
+    @Test fun correctWithoutLosingTheSourceOrReopeningTheBudgetOnReplay() = withBook { _, store ->
+        val review = store.preview(b, listOf(food), "correction", "")
+        val choice = BankChoice.Record(1, 95.toBigDecimal(), "2026-01-07", false)
+        assertTrue(store.commit(review, mapOf(0 to choice)))
+        val revisedFile = store.preview(b, listOf(food), "another", "")
+        assertEquals(BankReason.REPEAT, revisedFile.matches.single().reason)
+        assertTrue(store.commit(revisedFile, emptyMap()))
+        val book = store.read()
+        val payment = book.finances.single()
+        assertEquals(95.toBigDecimal(), payment.sum)
+        assertEquals(1, payment.financeCategoryId)
+        assertEquals("2026-01-07", payment.calendarDay)
+        assertEquals(food.amount, book.entries.first().amount)
+        val changed = store.preview(b, listOf(food.copy(amount = 110.toBigDecimal())), "changed", "")
+        assertEquals(BankReason.CONFLICT, changed.matches.single().reason)
+        assertTrue(store.commit(changed, emptyMap()))
+        assertEquals(listOf(payment), store.read().finances)
+    }
+
+    @Test fun manualLinkBeyondTheFirstPage() = withBook { db, store ->
+        repeat(41) {
+            db.appDao().insertFinance(FinanceData(it + 1, coffee.amount, LedgerDate.localDate(coffee.day)!!,
+                "cafe", 1, "RUB", coffee.day))
+        }
+        val review = store.preview(b, listOf(coffee), "many", "")
+        val firstPage = review.matches.single().manual
+        assertEquals(40, firstPage.size)
+        val last = review.book.index.match(review.rows.single(), limit = Int.MAX_VALUE).manual.single { it !in firstPage }
+        assertTrue(store.commit(review, mapOf(0 to BankChoice.Attach(last))))
+        assertEquals(last, store.read().entries.single().financeId)
+        assertEquals(41, store.read().finances.size)
+    }
+
     @Test fun controlBookInBothOrdersWithAndWithoutReferences() {
         for (reverse in listOf(false,true)) for (identified in listOf(false,true)) withBook { db, store ->
             val dao = db.appDao()

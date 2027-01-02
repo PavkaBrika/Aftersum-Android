@@ -138,7 +138,7 @@ class BankAlertService : NotificationListenerService() {
         val proposal = sample.propose(account, LedgerDate.fromDate(Date(posted)), source.rules, app.verifiedFor(account) && key !in current.recentKeys)
         if (proposal != null) {
             BankLedger(applicationContext).receive(
-                account.id, delivery, proposal.row, proposal.automaticCategory, event.epoch,
+                account.id, delivery, proposal.row, proposal.automaticCategory, event.epoch, expectedAccount = account,
             ) { allowed(event) }
         }
         PushSources.update(applicationContext, event.epoch) { state ->

@@ -65,7 +65,7 @@ class BankIndex(entries: List<BankEntry>, manual: List<ManualPayment>) {
         }
     }
 
-    fun match(row: BankEntry, repeatedId: Boolean = false, repeatedRef: Boolean = false): BankMatch {
+    fun match(row: BankEntry, repeatedId: Boolean = false, repeatedRef: Boolean = false, limit: Int = 40): BankMatch {
         val strong = byExternal[row.accountId to row.externalId].orEmpty().filter { it.id != row.id }
         val roots = strong.mapNotNull { byId[it.parentId ?: it.id] }.distinctBy { it.id }
         if (strong.isNotEmpty() || repeatedId) {
@@ -82,11 +82,11 @@ class BankIndex(entries: List<BankEntry>, manual: List<ManualPayment>) {
         val key = row.key()
         val nearby = (0..3).flatMap { if (it == 0) listOf(0) else listOf(-it, it) }.map { key.copy(day = key.day + it) }
         val same = nearby.asSequence().flatMap { byValue[it].orEmpty() }
-            .filter { it.id != row.id && it.accountId == row.accountId }.take(40).toList()
-        val unassigned = nearby.asSequence().flatMap { free[it].orEmpty() }.map { it.id }.take(40).toList()
+            .filter { it.id != row.id && it.accountId == row.accountId }.take(limit).toList()
+        val unassigned = nearby.asSequence().flatMap { free[it].orEmpty() }.map { it.id }.take(limit).toList()
         val references = byTransfer[row.transferRef].orEmpty().filter { it.id != row.id }
         val other = nearby.asSequence().flatMap { byValue[it.copy(income = !it.income)].orEmpty() }
-            .filter { it.canPair(row) }.take(40).toList()
+            .filter { it.canPair(row) }.take(limit).toList()
         val peer = references.singleOrNull()?.takeIf {
             !repeatedRef && it.canPair(row) && it.currency == row.currency && it.amount.compareTo(row.amount) == 0 &&
                 it.kind in setOf("transfer", "own") && row.kind in setOf("transfer", "own") &&
