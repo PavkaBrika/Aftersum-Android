@@ -51,6 +51,7 @@ class BankBackupCodecTest {
         reject(book.copy(bankAccounts = listOf(account)))
         reject(book.copy(bankAccounts = listOf(account, account)))
         reject(book.copy(bankBatches = book.bankBatches + file.copy(id = "double")))
+        reject(book.copy(bankBatches = book.bankBatches + file.copy(id = "empty", digest = "0".repeat(64))))
         reject(book.copy(bankEntries = listOf(transfer)))
         reject(book.copy(bankEntries = listOf(transfer, peer.copy(pairId = null))))
         reject(book.copy(bankEntries = listOf(transfer, peer.copy(income = false))))

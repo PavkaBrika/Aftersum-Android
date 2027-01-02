@@ -56,11 +56,16 @@ fun AppDataLists.validateBankData() {
         require(deliveries.add(batch.digest))
         require(batch.accountId == null || batch.accountId in accounts)
     }
+    // A file or alert is inserted in the same transaction as its observations.
+    // The legacy CSV replay marker is the only valid batch without rows.
+    deliveries.clear()
+    bankBatches.forEach { if (it.source != "csv") deliveries.add(it.id) }
     val finances = financeList.associateByTo(hashMapOf()) { it.id }
     val categories = financeCategoryList.associateBy { it.id }
     val usedFinanceIds = hashSetOf<Int>()
     bankEntries.forEach { entry ->
         entry.validate()
+        deliveries.remove(entry.batchId)
         require(accounts[entry.accountId]?.currency == entry.currency)
         require(batches[entry.batchId]?.accountId == entry.accountId)
         entry.financeId?.let { id ->
@@ -77,6 +82,8 @@ fun AppDataLists.validateBankData() {
             val peer = requireNotNull(entries[id])
             require(peer.pairId == entry.id && peer.state == "transfer")
             require(peer.accountId != entry.accountId && peer.income != entry.income)
+            require(peer.currency != entry.currency || peer.amount.compareTo(entry.amount) == 0)
         }
     }
+    require(deliveries.isEmpty())
 }
