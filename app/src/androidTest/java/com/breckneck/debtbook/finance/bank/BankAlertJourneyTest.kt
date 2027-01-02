@@ -85,7 +85,7 @@ class BankAlertJourneyTest {
                     if (draft) continue
                     val amount = checkNotNull(sample.suggested)
                     val next = (rule ?: PushRule(sample.structure, amount.anchor, false, category))
-                        .confirm(example.delivery, bankKey(amount.amount.toPlainString()), System.currentTimeMillis())
+                        .confirm(example.notificationKey, bankKey(amount.amount.toPlainString()), System.currentTimeMillis())
                     assertEquals(index == 2, next.ready)
                     rule = next
                     PushSources.update(context, epoch) {

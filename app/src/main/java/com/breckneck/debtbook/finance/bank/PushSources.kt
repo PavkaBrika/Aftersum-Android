@@ -11,6 +11,7 @@ import android.provider.Settings
 import android.provider.Telephony
 import android.util.AtomicFile
 import com.breckneck.debtbook.BuildConfig
+import com.breckneck.deptbook.domain.bank.BankAccount
 import com.breckneck.deptbook.domain.bank.PushExample
 import com.breckneck.deptbook.domain.bank.PushRule
 import com.breckneck.deptbook.domain.bank.bankDigest
@@ -40,8 +41,20 @@ private val publisherPins = mapOf(
     ),
 )
 
-internal data class PushApp(val pkg: String, val signer: String, val verified: Boolean, val label: String)
+internal data class PushApp(val pkg: String, val signer: String, val verified: Boolean, val label: String) {
+    fun verifiedFor(account: BankAccount): Boolean = verified && when (pkg) {
+        "co.uk.getmondo" -> account.bank == "gb.monzo"
+        "com.nu.production" -> account.bank == "br.nubank"
+        "com.revolut.revolut" -> account.bank == "gb.revolut"
+        else -> BuildConfig.DEBUG && pkg == "com.breckneck.bankfixture"
+    }
+}
 
+// A financial name is only a picker filter, never proof of publisher identity.
+private val financial = Regex(
+    "bank|banco|банк|banka|finance|финанс|wallet|карта|card|money|pay|kaspi|halyk|сбер|sber|tinkoff|втб|vtb|псб|psb|приват|privat|chase|capital.?one|wells.?fargo|barclays|starling|santander|itau|itaú|garanti|bbva|banorte|n26|dkb|hdfc|icici|sbi|rbc|ing[. ]|td canada|銀行|银行|بنك",
+    RegexOption.IGNORE_CASE,
+)
 private val excluded = Regex("mail|browser|firefox|messag|whatsapp|telegram|viber|signal|discord|messenger|sms|chrome|outlook|skype|wechat|chat|threema|webview|яндекс браузер|почта|сообщен", RegexOption.IGNORE_CASE)
 
 @Suppress("DEPRECATION")
@@ -57,6 +70,7 @@ internal fun Context.bankApp(pkg: String): PushApp? {
         ?.singleOrNull()?.let { bankDigest(it.toByteArray()) } ?: return null
     val label = info.applicationInfo?.loadLabel(manager)?.toString()?.take(60)?.replace(Regex("""[\p{Cf}\p{Cc}]"""), "") ?: return null
     if (excluded.containsMatchIn(label)) return null
+    if (pkg !in publisherPins && !financial.containsMatchIn("$pkg $label")) return null
     val verified = signer in publisherPins[pkg].orEmpty() ||
         BuildConfig.DEBUG && pkg == "com.breckneck.bankfixture" &&
             manager.checkSignatures(pkg, packageName) == PackageManager.SIGNATURE_MATCH
@@ -83,7 +97,7 @@ internal data class PushSource(
     val recentKeys: List<String> = emptyList(),
 )
 
-internal data class LiveExample(val sample: PushExample, val delivery: String, val received: Long)
+internal data class LiveExample(val sample: PushExample, val notificationKey: String, val received: Long)
 internal data class PushState(val epoch: String, val sources: List<PushSource>, val gap: Boolean = false) {
     fun source(pkg: String) = sources.singleOrNull { it.pkg == pkg }
 }
@@ -163,7 +177,15 @@ internal object PushSources {
 
     @Synchronized
     fun show(source: PushSource, example: LiveExample) {
-        if (mutable.value.source(source.pkg)?.since == source.since) live.value += source.pkg to example
+        val current = mutable.value.source(source.pkg) ?: return
+        if (current.enabled && current.since == source.since && current.last == example.received) {
+            live.value += source.pkg to example
+        }
+    }
+
+    @Synchronized
+    fun expireExamples(now: Long) {
+        live.value = live.value.filterValues { now - it.received in 0L until 15 * 60_000L }
     }
 
     @Synchronized

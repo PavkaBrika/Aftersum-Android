@@ -17,6 +17,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import java.util.Date
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -34,6 +36,12 @@ class BankAlertService : NotificationListenerService() {
     override fun onCreate() {
         super.onCreate()
         scope.launch {
+            while (isActive) {
+                delay(60_000)
+                PushSources.expireExamples(System.currentTimeMillis())
+            }
+        }
+        scope.launch {
             for (event in pending) {
                 try {
                     process(event)
@@ -48,6 +56,8 @@ class BankAlertService : NotificationListenerService() {
     }
 
     override fun onListenerConnected() {
+        // Duplicate connected callbacks must invalidate the previous queue without disabling intake.
+        disconnect()
         val token = generation.incrementAndGet()
         scope.launch {
             try {
@@ -112,7 +122,7 @@ class BankAlertService : NotificationListenerService() {
                 lines.forEach { add(it.toString()) }
             }
         }
-        if (parts.all(String::isBlank)) {
+        if (parts.none { part -> part.any(Char::isDigit) }) {
             markGap()
             return
         }
@@ -120,11 +130,12 @@ class BankAlertService : NotificationListenerService() {
         if (!allowed(event)) return
         val key = bankKey(source.pkg, event.alert.key)
         val posted = event.alert.postTime
-        val delivery = bankKey(key, posted.toString(), sample.structure, sample.values.toString())
-        val live = LiveExample(sample, delivery, posted)
+        val facts = sample.values.joinToString("|") { "${it.anchor}:${it.amount.toPlainString()}:${it.currency}" }
+        val delivery = bankKey(key, posted.toString(), sample.structure, facts, sample.day.orEmpty(), sample.card.orEmpty())
+        val live = LiveExample(sample, key, posted)
         val current = PushSources.state.value.source(source.pkg) ?: return
         // Reusing an Android key is not a bank identifier. An update may change the amount.
-        val proposal = sample.propose(account, LedgerDate.fromDate(Date(posted)), source.rules, app.verified && key !in current.recentKeys)
+        val proposal = sample.propose(account, LedgerDate.fromDate(Date(posted)), source.rules, app.verifiedFor(account) && key !in current.recentKeys)
         if (proposal != null) {
             BankLedger(applicationContext).receive(
                 account.id, delivery, proposal.row, proposal.automaticCategory, event.epoch,
