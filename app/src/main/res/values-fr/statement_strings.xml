@@ -1,0 +1,18 @@
+<resources>
+    <string name="bank_columns">Colonnes du relevé</string>
+    <string name="bank_header">Ligne des titres</string>
+    <string name="bank_date_order">Format de date</string>
+    <string name="bank_statement_status">État</string>
+    <string name="bank_original">Origine</string>
+    <string name="bank_own_id">ID du virement interne</string>
+    <string name="bank_posted_day">Date comptable</string>
+    <string name="bank_mapping_save">Mémoriser les colonnes</string>
+    <string name="bank_mapping_forget">Oublier les colonnes</string>
+    <string name="bank_mapping_hint">Choisissez la date et le montant signé ou des colonnes de dépenses et de revenus séparées.</string>
+    <string name="bank_formula">Remplacez les formules par des valeurs.</string>
+    <string name="bank_unbalanced">Vérifiez les soldes.</string>
+    <string name="bank_pdf_unknown">PDF non pris en charge. Lecture du texte à partir d’Android 15. Essayez CSV ou XLSX.</string>
+    <string name="bank_pdf_locked">PDF protégé. Essayez CSV ou XLSX.</string>
+    <string name="bank_pdf_scan">PDF sans texte. Essayez CSV ou XLSX.</string>
+    <string name="bank_statement_invalid">Relevé illisible. Essayez CSV ou XLSX.</string>
+</resources>

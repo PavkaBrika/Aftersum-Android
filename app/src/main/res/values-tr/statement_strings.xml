@@ -1,0 +1,18 @@
+<resources>
+    <string name="bank_columns">Ekstre sütunları</string>
+    <string name="bank_header">Başlık satırı</string>
+    <string name="bank_date_order">Tarih biçimi</string>
+    <string name="bank_statement_status">Durum</string>
+    <string name="bank_original">Dönüşüm öncesi</string>
+    <string name="bank_own_id">Virman kimliği</string>
+    <string name="bank_posted_day">Kayıt tarihi</string>
+    <string name="bank_mapping_save">Sütunları hatırla</string>
+    <string name="bank_mapping_forget">Sütunları unut</string>
+    <string name="bank_mapping_hint">Tarihi ve işaretli tutarı ya da gider ve gelir için ayrı sütunları seçin.</string>
+    <string name="bank_formula">Formülleri değerlerle değiştirin.</string>
+    <string name="bank_unbalanced">Bakiyeleri kontrol edin.</string>
+    <string name="bank_pdf_unknown">Desteklenmeyen PDF. Metin okumak için en az Android 15 gerekir. CSV veya XLSX deneyin.</string>
+    <string name="bank_pdf_locked">Korumalı PDF. CSV veya XLSX deneyin.</string>
+    <string name="bank_pdf_scan">PDF metin içermiyor. CSV veya XLSX deneyin.</string>
+    <string name="bank_statement_invalid">Ekstre okunamadı. CSV veya XLSX deneyin.</string>
+</resources>

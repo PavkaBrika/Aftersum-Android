@@ -1,0 +1,18 @@
+<resources>
+    <string name="bank_columns">Столбцы выписки</string>
+    <string name="bank_header">Строка заголовков</string>
+    <string name="bank_date_order">Формат даты</string>
+    <string name="bank_statement_status">Статус</string>
+    <string name="bank_original">До конвертации</string>
+    <string name="bank_own_id">ID перевода между своими счетами</string>
+    <string name="bank_posted_day">Дата проводки</string>
+    <string name="bank_mapping_save">Запомнить столбцы</string>
+    <string name="bank_mapping_forget">Забыть столбцы</string>
+    <string name="bank_mapping_hint">Укажите дату и сумму со знаком или два столбца для расходов и доходов.</string>
+    <string name="bank_formula">Замените формулы значениями.</string>
+    <string name="bank_unbalanced">Проверьте остатки.</string>
+    <string name="bank_pdf_unknown">Этот PDF не поддерживается. Для чтения текста нужен Android 15 или новее. Попробуйте CSV или XLSX.</string>
+    <string name="bank_pdf_locked">PDF защищён. Попробуйте CSV или XLSX.</string>
+    <string name="bank_pdf_scan">В PDF нет текста. Попробуйте CSV или XLSX.</string>
+    <string name="bank_statement_invalid">Не удалось прочитать выписку. Попробуйте CSV или XLSX.</string>
+</resources>

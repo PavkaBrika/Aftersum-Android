@@ -1,0 +1,18 @@
+<resources>
+    <string name="bank_columns">स्टेटमेंट के कॉलम</string>
+    <string name="bank_header">शीर्षक पंक्ति</string>
+    <string name="bank_date_order">तारीख का फ़ॉर्मैट</string>
+    <string name="bank_statement_status">स्थिति</string>
+    <string name="bank_original">मूल</string>
+    <string name="bank_own_id">अपने खातों में ट्रांसफ़र की आईडी</string>
+    <string name="bank_posted_day">दर्ज होने की तारीख</string>
+    <string name="bank_mapping_save">कॉलम याद रखें</string>
+    <string name="bank_mapping_forget">कॉलम भूलें</string>
+    <string name="bank_mapping_hint">तारीख और चिह्न वाली राशि चुनें या खर्च और आय के लिए अलग कॉलम चुनें।</string>
+    <string name="bank_formula">फ़ॉर्मूलों को मान से बदलें।</string>
+    <string name="bank_unbalanced">शेष राशि जाँचें।</string>
+    <string name="bank_pdf_unknown">यह PDF समर्थित नहीं है। टेक्स्ट पढ़ने के लिए Android 15 या नया चाहिए। CSV या XLSX आज़माएँ।</string>
+    <string name="bank_pdf_locked">PDF संरक्षित है। CSV या XLSX आज़माएँ।</string>
+    <string name="bank_pdf_scan">PDF में टेक्स्ट नहीं है। CSV या XLSX आज़माएँ।</string>
+    <string name="bank_statement_invalid">स्टेटमेंट पढ़ा नहीं जा सका। CSV या XLSX आज़माएँ।</string>
+</resources>

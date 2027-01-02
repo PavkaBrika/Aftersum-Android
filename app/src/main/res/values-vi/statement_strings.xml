@@ -1,0 +1,18 @@
+<resources>
+    <string name="bank_columns">Cột sao kê</string>
+    <string name="bank_header">Hàng tiêu đề</string>
+    <string name="bank_date_order">Định dạng ngày</string>
+    <string name="bank_statement_status">Trạng thái</string>
+    <string name="bank_original">Ban đầu</string>
+    <string name="bank_own_id">ID chuyển giữa các tài khoản của tôi</string>
+    <string name="bank_posted_day">Ngày hạch toán</string>
+    <string name="bank_mapping_save">Ghi nhớ cột</string>
+    <string name="bank_mapping_forget">Quên cột</string>
+    <string name="bank_mapping_hint">Chọn ngày và số tiền có dấu hoặc cột riêng cho chi và thu.</string>
+    <string name="bank_formula">Thay công thức bằng giá trị.</string>
+    <string name="bank_unbalanced">Kiểm tra số dư.</string>
+    <string name="bank_pdf_unknown">Không hỗ trợ PDF này. Cần Android 15 trở lên để đọc văn bản. Thử CSV hoặc XLSX.</string>
+    <string name="bank_pdf_locked">PDF được bảo vệ. Thử CSV hoặc XLSX.</string>
+    <string name="bank_pdf_scan">PDF không có văn bản. Thử CSV hoặc XLSX.</string>
+    <string name="bank_statement_invalid">Không đọc được sao kê. Thử CSV hoặc XLSX.</string>
+</resources>

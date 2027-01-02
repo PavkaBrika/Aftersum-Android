@@ -1,0 +1,18 @@
+<resources>
+    <string name="bank_columns">أعمدة كشف الحساب</string>
+    <string name="bank_header">صف العناوين</string>
+    <string name="bank_date_order">تنسيق التاريخ</string>
+    <string name="bank_statement_status">الحالة</string>
+    <string name="bank_original">الأصلي</string>
+    <string name="bank_own_id">معرّف التحويل بين حساباتي</string>
+    <string name="bank_posted_day">تاريخ القيد</string>
+    <string name="bank_mapping_save">تذكّر الأعمدة</string>
+    <string name="bank_mapping_forget">نسيان الأعمدة</string>
+    <string name="bank_mapping_hint">اختر التاريخ والمبلغ مع الإشارة أو عمودين منفصلين للمصروفات والدخل.</string>
+    <string name="bank_formula">استبدل الصيغ بالقيم.</string>
+    <string name="bank_unbalanced">تحقق من الأرصدة.</string>
+    <string name="bank_pdf_unknown">ملف PDF غير مدعوم. تتطلب قراءة النص إصدار Android 15 أو أحدث. جرّب CSV أو XLSX.</string>
+    <string name="bank_pdf_locked">ملف PDF محمي. جرّب CSV أو XLSX.</string>
+    <string name="bank_pdf_scan">لا يوجد نص في ملف PDF. جرّب CSV أو XLSX.</string>
+    <string name="bank_statement_invalid">تعذرت قراءة كشف الحساب. جرّب CSV أو XLSX.</string>
+</resources>

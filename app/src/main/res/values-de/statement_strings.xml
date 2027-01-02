@@ -1,0 +1,18 @@
+<resources>
+    <string name="bank_columns">Spalten im Kontoauszug</string>
+    <string name="bank_header">Kopfzeile</string>
+    <string name="bank_date_order">Datumsformat</string>
+    <string name="bank_statement_status">Buchungsstatus</string>
+    <string name="bank_original">Ursprünglich</string>
+    <string name="bank_own_id">ID der Eigenüberweisung</string>
+    <string name="bank_posted_day">Buchungstag</string>
+    <string name="bank_mapping_save">Spalten merken</string>
+    <string name="bank_mapping_forget">Spalten vergessen</string>
+    <string name="bank_mapping_hint">Datum und Betrag mit Vorzeichen oder getrennte Spalten für Ausgaben und Einnahmen wählen.</string>
+    <string name="bank_formula">Formeln durch Werte ersetzen.</string>
+    <string name="bank_unbalanced">Kontostände prüfen.</string>
+    <string name="bank_pdf_unknown">PDF nicht unterstützt. Texterkennung ab Android 15. CSV oder XLSX versuchen.</string>
+    <string name="bank_pdf_locked">PDF geschützt. CSV oder XLSX versuchen.</string>
+    <string name="bank_pdf_scan">PDF ohne Text. CSV oder XLSX versuchen.</string>
+    <string name="bank_statement_invalid">Kontoauszug nicht lesbar. CSV oder XLSX versuchen.</string>
+</resources>

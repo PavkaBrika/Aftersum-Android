@@ -1,0 +1,18 @@
+<resources>
+    <string name="bank_columns">對帳單欄位</string>
+    <string name="bank_header">標題列</string>
+    <string name="bank_date_order">日期格式</string>
+    <string name="bank_statement_status">狀態</string>
+    <string name="bank_original">原始</string>
+    <string name="bank_own_id">本人帳戶間轉帳 ID</string>
+    <string name="bank_posted_day">入帳日</string>
+    <string name="bank_mapping_save">記住欄位</string>
+    <string name="bank_mapping_forget">忘記欄位</string>
+    <string name="bank_mapping_hint">請選取日期和有正負號的金額，或分別選取支出和收入欄位。</string>
+    <string name="bank_formula">請將公式換成數值。</string>
+    <string name="bank_unbalanced">請核對餘額。</string>
+    <string name="bank_pdf_unknown">不支援此 PDF。讀取文字需要 Android 15 以上版本。 請試試 CSV 或 XLSX。</string>
+    <string name="bank_pdf_locked">受保護的 PDF。 請試試 CSV 或 XLSX。</string>
+    <string name="bank_pdf_scan">PDF 沒有文字。 請試試 CSV 或 XLSX。</string>
+    <string name="bank_statement_invalid">無法讀取對帳單。 請試試 CSV 或 XLSX。</string>
+</resources>

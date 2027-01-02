@@ -1,0 +1,18 @@
+<resources>
+    <string name="bank_columns">Kolumny wyciągu</string>
+    <string name="bank_header">Wiersz nagłówków</string>
+    <string name="bank_date_order">Format daty</string>
+    <string name="bank_statement_status">Stan</string>
+    <string name="bank_original">Pierwotne</string>
+    <string name="bank_own_id">ID przelewu własnego</string>
+    <string name="bank_posted_day">Data księgowania</string>
+    <string name="bank_mapping_save">Zapamiętaj kolumny</string>
+    <string name="bank_mapping_forget">Zapomnij kolumny</string>
+    <string name="bank_mapping_hint">Wybierz datę i kwotę ze znakiem lub osobne kolumny wydatków i przychodów.</string>
+    <string name="bank_formula">Zastąp formuły wartościami.</string>
+    <string name="bank_unbalanced">Sprawdź salda.</string>
+    <string name="bank_pdf_unknown">Nieobsługiwany PDF. Odczyt tekstu wymaga Androida 15 lub nowszego. Wypróbuj CSV lub XLSX.</string>
+    <string name="bank_pdf_locked">Chroniony PDF. Wypróbuj CSV lub XLSX.</string>
+    <string name="bank_pdf_scan">PDF bez tekstu. Wypróbuj CSV lub XLSX.</string>
+    <string name="bank_statement_invalid">Nie można odczytać wyciągu. Wypróbuj CSV lub XLSX.</string>
+</resources>

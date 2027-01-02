@@ -33,7 +33,7 @@ enum class Column {
     NONE, DATE, AMOUNT, DEBIT, CREDIT, CURRENCY, MERCHANT, STATUS, ID, ORIGINAL, ORIGINAL_CURRENCY, POSTED_DATE, OWN_TRANSFER_ID
 }
 
-data class StatementTable(
+class StatementTable(
     val rows: List<List<String>>,
     val scope: String = "",
     val source: String = "",

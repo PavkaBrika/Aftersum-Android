@@ -1,0 +1,18 @@
+<resources>
+    <string name="bank_columns">Utdragets kolumner</string>
+    <string name="bank_header">Rubrikrad</string>
+    <string name="bank_date_order">Datumformat</string>
+    <string name="bank_statement_status">Bokföringsstatus</string>
+    <string name="bank_original">Ursprunglig</string>
+    <string name="bank_own_id">ID för egen överföring</string>
+    <string name="bank_posted_day">Bokföringsdatum</string>
+    <string name="bank_mapping_save">Kom ihåg kolumner</string>
+    <string name="bank_mapping_forget">Glöm kolumner</string>
+    <string name="bank_mapping_hint">Välj datum och belopp med tecken eller separata kolumner för utgifter och inkomster.</string>
+    <string name="bank_formula">Ersätt formler med värden.</string>
+    <string name="bank_unbalanced">Kontrollera saldon.</string>
+    <string name="bank_pdf_unknown">PDF stöds inte. Textläsning kräver Android 15 eller senare. Prova CSV eller XLSX.</string>
+    <string name="bank_pdf_locked">Skyddad PDF. Prova CSV eller XLSX.</string>
+    <string name="bank_pdf_scan">PDF utan text. Prova CSV eller XLSX.</string>
+    <string name="bank_statement_invalid">Kan inte läsa utdraget. Prova CSV eller XLSX.</string>
+</resources>

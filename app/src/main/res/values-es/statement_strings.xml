@@ -1,0 +1,18 @@
+<resources>
+    <string name="bank_columns">Columnas del extracto</string>
+    <string name="bank_header">Fila de encabezados</string>
+    <string name="bank_date_order">Formato de fecha</string>
+    <string name="bank_statement_status">Estado</string>
+    <string name="bank_original">De origen</string>
+    <string name="bank_own_id">ID de transferencia propia</string>
+    <string name="bank_posted_day">Fecha contable</string>
+    <string name="bank_mapping_save">Recordar columnas</string>
+    <string name="bank_mapping_forget">Olvidar columnas</string>
+    <string name="bank_mapping_hint">Elige fecha e importe con signo o columnas separadas para gastos e ingresos.</string>
+    <string name="bank_formula">Sustituye las fórmulas por valores.</string>
+    <string name="bank_unbalanced">Comprueba los saldos.</string>
+    <string name="bank_pdf_unknown">PDF no compatible. La lectura del texto requiere Android 15 o posterior. Prueba con CSV o XLSX.</string>
+    <string name="bank_pdf_locked">PDF protegido. Prueba con CSV o XLSX.</string>
+    <string name="bank_pdf_scan">PDF sin texto. Prueba con CSV o XLSX.</string>
+    <string name="bank_statement_invalid">No se puede leer el extracto. Prueba con CSV o XLSX.</string>
+</resources>

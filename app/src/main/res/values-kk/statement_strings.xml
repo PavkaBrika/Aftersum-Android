@@ -1,0 +1,18 @@
+<resources>
+    <string name="bank_columns">Үзінді көшірме бағандары</string>
+    <string name="bank_header">Тақырып жолы</string>
+    <string name="bank_date_order">Күн пішімі</string>
+    <string name="bank_statement_status">Күй</string>
+    <string name="bank_original">Бастапқы</string>
+    <string name="bank_own_id">Өз шоттары арасындағы аударым ID</string>
+    <string name="bank_posted_day">Есепке алу күні</string>
+    <string name="bank_mapping_save">Бағандарды есте сақтау</string>
+    <string name="bank_mapping_forget">Бағандарды ұмыту</string>
+    <string name="bank_mapping_hint">Күнді және таңбалы соманы немесе шығыс пен кіріске бөлек бағандарды таңдаңыз.</string>
+    <string name="bank_formula">Формулаларды мәндермен ауыстырыңыз.</string>
+    <string name="bank_unbalanced">Қалдықтарды тексеріңіз.</string>
+    <string name="bank_pdf_unknown">PDF қолдау таппайды. Мәтінді оқу үшін Android 15 немесе одан жаңа нұсқа қажет. CSV немесе XLSX қолданып көріңіз.</string>
+    <string name="bank_pdf_locked">PDF қорғалған. CSV немесе XLSX қолданып көріңіз.</string>
+    <string name="bank_pdf_scan">PDF ішінде мәтін жоқ. CSV немесе XLSX қолданып көріңіз.</string>
+    <string name="bank_statement_invalid">Үзінді көшірмені оқу мүмкін болмады. CSV немесе XLSX қолданып көріңіз.</string>
+</resources>

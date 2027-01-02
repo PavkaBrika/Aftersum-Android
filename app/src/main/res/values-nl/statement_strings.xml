@@ -1,0 +1,18 @@
+<resources>
+    <string name="bank_columns">Kolommen van afschrift</string>
+    <string name="bank_header">Koprij</string>
+    <string name="bank_date_order">Datumnotatie</string>
+    <string name="bank_statement_status">Boekingsstatus</string>
+    <string name="bank_original">Oorspronkelijk</string>
+    <string name="bank_own_id">ID eigen overboeking</string>
+    <string name="bank_posted_day">Boekdatum</string>
+    <string name="bank_mapping_save">Kolommen onthouden</string>
+    <string name="bank_mapping_forget">Kolommen vergeten</string>
+    <string name="bank_mapping_hint">Kies een datum en een bedrag met teken, of aparte kolommen voor uitgaven en inkomsten.</string>
+    <string name="bank_formula">Vervang formules door waarden.</string>
+    <string name="bank_unbalanced">Controleer de saldi.</string>
+    <string name="bank_pdf_unknown">PDF niet ondersteund. Tekst lezen vereist Android 15 of hoger. Probeer CSV of XLSX.</string>
+    <string name="bank_pdf_locked">Beveiligde PDF. Probeer CSV of XLSX.</string>
+    <string name="bank_pdf_scan">PDF zonder tekst. Probeer CSV of XLSX.</string>
+    <string name="bank_statement_invalid">Afschrift onleesbaar. Probeer CSV of XLSX.</string>
+</resources>

@@ -1,0 +1,18 @@
+<resources>
+    <string name="bank_columns">Colonne estratto conto</string>
+    <string name="bank_header">Riga di intestazione</string>
+    <string name="bank_date_order">Formato data</string>
+    <string name="bank_statement_status">Stato</string>
+    <string name="bank_original">Originale</string>
+    <string name="bank_own_id">ID giroconto</string>
+    <string name="bank_posted_day">Data contabile</string>
+    <string name="bank_mapping_save">Ricorda colonne</string>
+    <string name="bank_mapping_forget">Dimentica colonne</string>
+    <string name="bank_mapping_hint">Scegli data e importo con segno o colonne separate per spese ed entrate.</string>
+    <string name="bank_formula">Sostituisci le formule con valori.</string>
+    <string name="bank_unbalanced">Controlla i saldi.</string>
+    <string name="bank_pdf_unknown">PDF non supportato. Il testo è leggibile da Android 15. Prova CSV o XLSX.</string>
+    <string name="bank_pdf_locked">PDF protetto. Prova CSV o XLSX.</string>
+    <string name="bank_pdf_scan">PDF senza testo. Prova CSV o XLSX.</string>
+    <string name="bank_statement_invalid">Impossibile leggere l’estratto conto. Prova CSV o XLSX.</string>
+</resources>

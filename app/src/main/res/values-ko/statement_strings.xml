@@ -1,0 +1,18 @@
+<resources>
+    <string name="bank_columns">명세서 열</string>
+    <string name="bank_header">머리글 행</string>
+    <string name="bank_date_order">날짜 형식</string>
+    <string name="bank_statement_status">상태</string>
+    <string name="bank_original">환전 전</string>
+    <string name="bank_own_id">내 계좌 간 이체 ID</string>
+    <string name="bank_posted_day">기장일</string>
+    <string name="bank_mapping_save">열 기억하기</string>
+    <string name="bank_mapping_forget">열 설정 삭제</string>
+    <string name="bank_mapping_hint">날짜와 부호가 있는 금액 또는 지출과 수입을 구분한 열을 선택하세요.</string>
+    <string name="bank_formula">수식을 값으로 바꾸세요.</string>
+    <string name="bank_unbalanced">잔액을 확인하세요.</string>
+    <string name="bank_pdf_unknown">지원하지 않는 PDF입니다. 텍스트를 읽으려면 Android 15 이상이 필요합니다. CSV 또는 XLSX를 사용하세요.</string>
+    <string name="bank_pdf_locked">보호된 PDF입니다. CSV 또는 XLSX를 사용하세요.</string>
+    <string name="bank_pdf_scan">PDF에 텍스트가 없습니다. CSV 또는 XLSX를 사용하세요.</string>
+    <string name="bank_statement_invalid">명세서를 읽을 수 없습니다. CSV 또는 XLSX를 사용하세요.</string>
+</resources>

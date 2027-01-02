@@ -1,0 +1,18 @@
+<resources>
+    <string name="bank_columns">Kolonner i kontoutskrift</string>
+    <string name="bank_header">Overskriftsrad</string>
+    <string name="bank_date_order">Datoformat</string>
+    <string name="bank_statement_status">Bokføringsstatus</string>
+    <string name="bank_original">Opprinnelig</string>
+    <string name="bank_own_id">ID for egen overføring</string>
+    <string name="bank_posted_day">Bokføringsdato</string>
+    <string name="bank_mapping_save">Husk kolonner</string>
+    <string name="bank_mapping_forget">Glem kolonner</string>
+    <string name="bank_mapping_hint">Velg dato og beløp med fortegn eller egne kolonner for utgifter og inntekter.</string>
+    <string name="bank_formula">Erstatt formler med verdier.</string>
+    <string name="bank_unbalanced">Sjekk saldoene.</string>
+    <string name="bank_pdf_unknown">PDF støttes ikke. Tekstlesing krever Android 15 eller nyere. Prøv CSV eller XLSX.</string>
+    <string name="bank_pdf_locked">Beskyttet PDF. Prøv CSV eller XLSX.</string>
+    <string name="bank_pdf_scan">PDF uten tekst. Prøv CSV eller XLSX.</string>
+    <string name="bank_statement_invalid">Kan ikke lese kontoutskriften. Prøv CSV eller XLSX.</string>
+</resources>
