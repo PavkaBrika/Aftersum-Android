@@ -5,6 +5,7 @@ import com.breckneck.deptbook.domain.util.MoneyPolicy
 import java.math.BigDecimal
 import java.nio.ByteBuffer
 import java.nio.charset.Charset
+import java.util.BitSet
 import java.util.Locale
 
 const val MAX_STATEMENT_BYTES = 8 * 1024 * 1024
@@ -39,7 +40,7 @@ class StatementTable(
     val source: String = "",
     val excel1904: Boolean? = null,
     val fixed: Boolean = false,
-    val numericCells: Set<Int> = emptySet(),
+    internal val numericCells: BitSet = BitSet(),
 ) {
     init {
         checkLimit(rows.size in 1..MAX_ROWS + 100)
@@ -154,7 +155,10 @@ fun StatementTable.read(
         if (index % 128 == 0) work.check()
         val row = rows[index]
         fun field(role: Column) = row.getOrNull(indexes.getValue(role))?.trim().orEmpty()
-        fun numeric(role: Column) = numericCells.contains(index * MAX_COLUMNS + indexes.getValue(role))
+        fun numeric(role: Column): Boolean {
+            val column = indexes.getValue(role)
+            return column >= 0 && numericCells[index * MAX_COLUMNS + column]
+        }
         fun fail(problem: StatementProblem): Nothing = throw StatementException(problem)
         try {
             if (INVALID_CELL in row) fail(StatementProblem.FORMULA)
@@ -218,6 +222,9 @@ fun StatementTable.read(
             }
             val kind = if (transfer != null && status in setOf("posted", "transfer")) "own" else status
             val id = field(Column.ID).takeUnless { it.isBlank() || numeric(Column.ID) }
+            // Shared XLSX strings can reference a long value from every row.
+            // Do not expand such values into the observation list.
+            if (id != null && id.length > 256) fail(StatementProblem.FORMAT)
             val rowId = id?.takeIf { it != "0" }?.let { "table:$it" }
             if (kind != "hold" && kind != "reversal") net += value
             result += BankRow(day, value.abs(), currency, value.signum() > 0, label,
@@ -252,7 +259,7 @@ fun readDelimited(
         bytes.size >= 2 && setOf(bytes[0], bytes[1]) == setOf((-1).toByte(), (-2).toByte()) -> Charsets.UTF_16
         else -> Charsets.UTF_8
     }
-    val text = decode(bytes, charset).replace("\r\n", "\n").replace('\r', '\n')
+    val text = decode(bytes, charset)
     val candidates = listOf(';', ',', '\t')
     val sample = text.take(32_768).lineSequence().take(100).toList()
     val delimiter = candidates.maxBy { char ->
@@ -272,7 +279,8 @@ fun readDelimited(
     var count = 0
     for (i in 0..text.length) {
         if (i % 8192 == 0) work.check()
-        val c = text.getOrNull(i) ?: '\n'
+        if (i < text.length && text[i] == '\n' && i > 0 && text[i - 1] == '\r') continue
+        val c = if (i == text.length || text[i] == '\r') '\n' else text[i]
         when {
             quoted -> if (c == '"') { quoted = false; closed = true } else field.append(c)
             c == delimiter || c == '\n' -> {

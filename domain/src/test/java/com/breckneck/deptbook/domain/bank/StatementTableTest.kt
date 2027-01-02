@@ -32,6 +32,9 @@ class StatementTableTest {
             assertEquals("2026-04-03", result.rows.first().day)
             assertEquals("80000", result.rows.last().amount.toPlainString())
         }
+        val expected = readDelimited(csv.toByteArray()).analyze()
+        for (separator in listOf("\r\n", "\r"))
+            assertEquals(expected, readDelimited(csv.replace("\n", separator).toByteArray()).analyze())
         assertThrows<StatementException> { readDelimited((csv + "\"").toByteArray()) }
         assertThrows<StatementException> { readDelimited(csv.toByteArray(charset("windows-1251"))) }
     }
@@ -58,6 +61,18 @@ class StatementTableTest {
         assertTrue(readDelimited(input.replace("89", "90").toByteArray()).analyze().errors.isEmpty())
         assertThrows<StatementException> { readDelimited(ByteArray(MAX_STATEMENT_BYTES + 1)) }
         assertThrows<StatementException> { readDelimited("date,amount\n2026-01-01,\"-10".toByteArray()) }
+    }
+
+    @Test fun typingAndRepeatedValuesAreScopedToTheirFields() {
+        val file = "Date;Amount;Currency;Original amount;Original currency;Status;Transaction ID\n" +
+            "2026-06-01;-10.25;USD;10.25;EUR;posted;ONE\n" +
+            "2026-06-01;-10.25;USD;10.25;JPY;posted;TWO\n" +
+            "2026-06-01;-10.25;USD;10.25;EUR;ОТМЕНЕНА;THREE\n" +
+            "2026-06-01;-10.25;USD;10.25;EUR;posted;" + "x".repeat(257)
+        val result = readDelimited(file.toByteArray()).analyze("USD")
+        assertEquals(listOf("posted", "reversal"), result.rows.map { it.kind })
+        assertEquals(StatementProblem.AMOUNT, result.errors[3])
+        assertEquals(StatementProblem.FORMAT, result.errors[5])
     }
 
     @Test fun maximumSizeAndCancellation() {

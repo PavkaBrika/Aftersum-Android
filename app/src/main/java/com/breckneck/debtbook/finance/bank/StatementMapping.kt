@@ -31,7 +31,7 @@ private fun source(context: Context, bytes: ByteArray, legacy: Boolean, work: St
     val prefix = String(bytes, 0, minOf(1024, bytes.size), Charsets.UTF_8).trimStart('\uFEFF', ' ', '\n', '\r', '\t')
     if (prefix.startsWith("PK\u0003\u0004")) {
         val workbook = readWorkbook(bytes, work)
-        return Source(workbook.names, workbook::sheet)
+        return Source(workbook.names.map { it.masked() }, workbook::sheet)
     }
     val tables = when {
         prefix.startsWith("%PDF-") -> listOf(readBankPdf(context, bytes, work))
@@ -148,9 +148,9 @@ internal fun StatementMapping(
     val error = (document?.exceptionOrNull() ?: loaded?.exceptionOrNull()) as? StatementException
     val pair = loaded?.getOrNull()
     val table = pair?.first
-    var header by rememberSaveable(index, legacy) { mutableIntStateOf(-1) }
-    var roles by rememberSaveable(index, legacy) { mutableStateOf("") }
-    var order by rememberSaveable(index, legacy) { mutableIntStateOf(-1) }
+    var header by rememberSaveable(selected, legacy) { mutableIntStateOf(-1) }
+    var roles by rememberSaveable(selected, legacy) { mutableStateOf("") }
+    var order by rememberSaveable(selected, legacy) { mutableIntStateOf(-1) }
     var edit by remember { mutableIntStateOf(-1) }
     val row = if (header >= 0) header else pair?.second?.header ?: table?.suggestedHeader ?: 0
     val fields = remember(table, row, roles) {
@@ -172,9 +172,9 @@ internal fun StatementMapping(
     BankPage(stringResource(R.string.bank_columns), "statement_mapping", onBack) {
         if (source != null && source.names.size > 1) {
             if (index == -1) items(source.names.size) { i ->
-                BankOption("${i + 1} · " + source.names[i].masked(), "select_sheet") { selected = i }
+                BankOption("${i + 1} · " + source.names[i], "select_sheet") { selected = i }
             } else item {
-                BankOption("${index + 1} · " + source.names[index].masked(), "change_sheet") {
+                BankOption("${index + 1} · " + source.names[index], "change_sheet") {
                     selected = -1
                     edit = -1
                 }

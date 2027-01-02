@@ -1,6 +1,7 @@
 package com.breckneck.deptbook.domain.bank
 
 import java.io.ByteArrayOutputStream
+import java.util.BitSet
 import java.util.zip.ZipInputStream
 
 private val sheetPath = Regex("""xl/worksheets/[a-zA-Z0-9_-]{1,128}\.xml""")
@@ -72,7 +73,7 @@ class StatementWorkbook internal constructor(
 ) {
     fun sheet(index: Int, work: StatementWork = StatementWork()): StatementTable {
         val rows = mutableListOf<List<String>>()
-        val numeric = mutableSetOf<Int>()
+        val numeric = BitSet()
         var cells = 0
         val path = paths[index]
         scanWorkbook(bytes, work, { it == path }) { _, xml ->
@@ -119,7 +120,7 @@ class StatementWorkbook internal constructor(
                             text.isEmpty() -> ""
                             type == "s" -> strings[text.toString().toInt()]
                             type == "n" -> {
-                                numeric += rows.size * MAX_COLUMNS + fields.size
+                                numeric.set(rows.size * MAX_COLUMNS + fields.size)
                                 text.toString()
                             }
                             type in setOf("inlineStr", "str", "d") -> text.toString()
