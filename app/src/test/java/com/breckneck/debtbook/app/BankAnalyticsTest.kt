@@ -88,9 +88,18 @@ class BankAnalyticsTest {
     @Test fun correctionAndBackHaveOnlyRegisteredActions() {
         val tracker = BankTracking(host, "bank_review", arrayListOf())
         val actions = listOf("edit_fields", "change_direction", "show_more", "apply_correction", "back")
-        actions.forEach { tracker.press(it) {} }
-        assertEquals(actions, events.map { it.second["action"] })
-        assertTrue(events.all { it.first == "action_pressed" })
+        actions.forEach {
+            tracker.press(it) {}
+            if (it != "back") tracker.impression(it, true)
+        }
+        val screen = mapOf("screen" to "bank_review")
+        val expected = mutableListOf("screen_shown" to screen)
+        actions.forEach {
+            val params = screen + ("action" to it)
+            if (it != "back") expected += "action_shown" to params
+            expected += "action_pressed" to params
+        }
+        assertEquals(expected, events)
     }
 
     @Test fun failureOrDisabledSdkDoesNotBlockSave() {
