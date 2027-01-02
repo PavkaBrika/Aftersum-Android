@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
@@ -79,7 +80,7 @@ internal class FinanceCsvViewModel @Inject constructor(
                             bytes.write(buffer, 0, count)
                         }
                         val text = Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes.toByteArray())).toString()
-                        parseFinanceCsv(text)
+                        parseFinanceCsv(text).copy(fingerprint = com.breckneck.deptbook.domain.bank.bankKey("csv", text))
                     }
                     importer.preview(filename, csv)
                 }
@@ -104,13 +105,17 @@ internal class FinanceCsvViewModel @Inject constructor(
         if (!review.saving) current.value = review.copy(choices = review.choices + (category to id))
     }
 
-    fun add() {
+    fun add(repeat: Boolean = false) {
         val review = current.value as? CsvImportState.Review ?: return
         if (review.saving || !review.preview.canAdd(review.choices)) return
+        val repeatId = if (repeat) java.util.UUID.randomUUID().toString() else null
         current.value = review.copy(saving = true, saveFailed = false)
         viewModelScope.launch {
             try {
-                current.value = when (val result = withContext(Dispatchers.IO) { importer.add(review.preview, review.choices) }) {
+                val commit = database.BankWriteGuard.mutex.withLock {
+                    withContext(Dispatchers.IO) { importer.add(review.preview, review.choices, repeatId) }
+                }
+                current.value = when (val result = commit) {
                     is CsvCommit.Saved -> {
                         savedState["periods"] = ArrayList(result.periods)
                         CsvImportState.Saved(result.periods)

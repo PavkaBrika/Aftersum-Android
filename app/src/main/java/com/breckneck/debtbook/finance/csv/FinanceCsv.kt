@@ -38,6 +38,7 @@ internal data class CsvOperation(
 internal data class FinanceCsv(
     val operations: List<CsvOperation>,
     val errors: List<CsvError>,
+    val fingerprint: String? = null,
 )
 
 private val header = listOf("date", "amount", "currency", "category")

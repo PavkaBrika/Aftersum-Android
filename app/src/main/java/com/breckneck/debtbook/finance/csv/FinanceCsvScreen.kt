@@ -77,6 +77,19 @@ internal fun FinanceCsvScreen(
         uri?.let(vm::open)
     }
     val open = { picker.launch(arrayOf("*/*")) }
+    var confirming by remember(review?.preview) { mutableStateOf(false) }
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text(stringResource(R.string.bank_repeated)) },
+            text = { Text(stringResource(R.string.csv_duplicates_notice)) },
+            dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) } },
+            confirmButton = { BubbleButton({
+                confirming = false
+                vm.add(repeat = true)
+            }) { Text(stringResource(R.string.bank_repeat_csv)) } },
+        )
+    }
     RouteBackHandler(saving) {}
     BubbleScaffold(
         hostInsets = hostInsets,
@@ -94,7 +107,11 @@ internal fun FinanceCsvScreen(
         bottomAction = if (period != null || review?.preview?.csv?.errors?.isEmpty() == true) {
             {
                 BubbleButton(
-                    onClick = { if (period != null) onPeriod(period) else vm.add() },
+                    onClick = {
+                        if (period != null) onPeriod(period)
+                        else if (review?.preview?.previouslyImported == true) confirming = true
+                        else vm.add()
+                    },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
                     enabled = period != null || (review != null && !saving && review.preview.canAdd(review.choices)),
                 ) {

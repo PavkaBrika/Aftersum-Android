@@ -23,6 +23,7 @@ internal data class CsvCategoryMatch(
 
 internal class CsvPreview(
     val filename: String,
+    val previouslyImported: Boolean,
     val csv: FinanceCsv,
     val categories: Map<CsvCategory, List<CsvCategoryMatch>>,
     val newCategories: Map<CsvCategory, FinanceCategory>,
@@ -71,6 +72,7 @@ internal class FinanceCsvImport(
     private val finances: FinanceRepository,
     private val categories: FinanceCategoryRepository,
     private val transaction: DataTransaction,
+    private val history: database.BankDao? = null,
     private val categoryLabel: (FinanceCategory) -> String,
 ) {
     @Inject constructor(
@@ -78,7 +80,7 @@ internal class FinanceCsvImport(
         categories: FinanceCategoryRepository,
         transaction: DataTransaction,
         @ApplicationContext context: Context,
-    ) : this(finances, categories, transaction, { category ->
+    ) : this(finances, categories, transaction, database.AppDataBase(context).bankDao(), { category ->
         GetFinanceCategoryNameInLocalLanguage().execute(category, context)
     })
 
@@ -115,16 +117,28 @@ internal class FinanceCsvImport(
             newCategories[key] = category
             keys.forEach { staged[it] = category }
         }
-        return CsvPreview(filename, csv, mapping, newCategories)
+        val previous = csv.fingerprint?.let { history?.hasDigest(it) } == true
+        return CsvPreview(filename, previous, csv, mapping, newCategories)
     }
 
-    fun add(preview: CsvPreview, choices: Map<CsvCategory, Int>): CsvCommit = transaction.run {
+    fun add(preview: CsvPreview, choices: Map<CsvCategory, Int>, repeatId: String? = null): CsvCommit = transaction.run {
         val existing = categories.getAllFinanceCategories()
         val checked = preview(preview.filename, preview.csv, existing)
         if (!checked.canAdd(choices) || checked.categories != preview.categories ||
             checked.newCategories != preview.newCategories
         ) {
             return@run CsvCommit.Changed(checked)
+        }
+        checked.csv.fingerprint?.let { fingerprint ->
+            val ledger = requireNotNull(history)
+            val digest = if (checked.previouslyImported) {
+                if (repeatId == null || !preview.previouslyImported) return@run CsvCommit.Changed(checked)
+                com.breckneck.deptbook.domain.bank.bankKey(fingerprint, repeatId)
+            } else fingerprint
+            if (ledger.hasDigest(digest)) return@run CsvCommit.Changed(checked)
+            ledger.insertCsvBatch(com.breckneck.deptbook.domain.bank.BankBatch(
+                java.util.UUID.randomUUID().toString(), null, digest, "csv", System.currentTimeMillis(),
+            ))
         }
         val inserted = mutableMapOf<Int, Int>()
         val categoryIds = checked.resolvedCategories(choices).mapValues { (key, category) ->
@@ -140,6 +154,7 @@ internal class FinanceCsvImport(
                 financeCategoryId = categoryIds.getValue(row.category),
             )
         })
+        if (checked.csv.fingerprint != null) history?.ensureCsvCapacity()
         // The finance screen keeps this range when switching to another imported currency.
         val start = checked.byCurrency.values.minOf { it.startDay }
         val end = checked.byCurrency.values.maxOf { it.endDay }
