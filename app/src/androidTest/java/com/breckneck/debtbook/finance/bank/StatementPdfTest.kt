@@ -14,14 +14,17 @@ import org.junit.Test
 
 class StatementPdfTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private fun pdf(vararg pages: List<String>): ByteArray = PdfDocument().use { doc ->
-        val paint = Paint().apply { textSize = 14f }
-        pages.forEachIndexed { index, lines ->
-            val page = doc.startPage(PdfDocument.PageInfo.Builder(600, 800, index + 1).create())
-            lines.forEachIndexed { row, text -> page.canvas.drawText(text, 10f, 40f + row * 25, paint) }
-            doc.finishPage(page)
-        }
-        ByteArrayOutputStream().also { doc.writeTo(it) }.toByteArray()
+    private fun pdf(vararg pages: List<String>): ByteArray {
+        val doc = PdfDocument()
+        try {
+            val paint = Paint().apply { textSize = 14f }
+            pages.forEachIndexed { index, lines ->
+                val page = doc.startPage(PdfDocument.PageInfo.Builder(600, 800, index + 1).create())
+                lines.forEachIndexed { row, text -> page.canvas.drawText(text, 10f, 40f + row * 25, paint) }
+                doc.finishPage(page)
+            }
+            return ByteArrayOutputStream().also { doc.writeTo(it) }.toByteArray()
+        } finally { doc.close() }
     }
 
     @Test fun textAcrossPagesOrExplicitFallback() {
