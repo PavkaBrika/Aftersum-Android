@@ -259,10 +259,60 @@ object DatabaseMigrations {
         }
     }
 
+    val MIGRATION_26_27 = object : Migration(26, 27) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            // Demo #157 also called its schema 26. Room ignores extra tables during
+            // migration validation; accepting them would silently omit data on backup.
+            db.query("""
+                SELECT 1 FROM sqlite_master WHERE type = 'table' AND name IN
+                    ('GoalSplitRuleData', 'LoanCheckData', 'OrderLinkData', 'WorkOrderData')
+            """.trimIndent()).use { check(!it.moveToFirst()) { "Incompatible demo schema" } }
+            db.execSQL("""
+                CREATE TABLE BankAccount (
+                    id TEXT NOT NULL PRIMARY KEY, bank TEXT NOT NULL, alias TEXT NOT NULL,
+                    currency TEXT NOT NULL, mask TEXT NOT NULL, hidden INTEGER NOT NULL
+                )
+            """.trimIndent())
+            db.execSQL("""
+                CREATE TABLE BankBatch (
+                    id TEXT NOT NULL PRIMARY KEY, accountId TEXT, digest TEXT NOT NULL,
+                    source TEXT NOT NULL, created INTEGER NOT NULL,
+                    FOREIGN KEY(accountId) REFERENCES BankAccount(id)
+                )
+            """.trimIndent())
+            db.execSQL("CREATE INDEX index_BankBatch_accountId ON BankBatch(accountId)")
+            db.execSQL("CREATE UNIQUE INDEX index_BankBatch_digest ON BankBatch(digest)")
+            db.execSQL("""
+                CREATE TABLE BankEntry (
+                    id TEXT NOT NULL PRIMARY KEY, batchId TEXT NOT NULL, accountId TEXT NOT NULL,
+                    day TEXT NOT NULL, amount TEXT NOT NULL, currency TEXT NOT NULL, income INTEGER NOT NULL,
+                    merchant TEXT NOT NULL, externalId TEXT, kind TEXT NOT NULL, transferRef TEXT,
+                    originalAmount TEXT, originalCurrency TEXT, state TEXT NOT NULL, financeId INTEGER,
+                    createdFinance INTEGER NOT NULL, snapshot TEXT, parentId TEXT, pairId TEXT,
+                    FOREIGN KEY(batchId) REFERENCES BankBatch(id),
+                    FOREIGN KEY(accountId) REFERENCES BankAccount(id),
+                    FOREIGN KEY(financeId) REFERENCES FinanceData(id) ON DELETE SET NULL,
+                    FOREIGN KEY(pairId) REFERENCES BankEntry(id) DEFERRABLE INITIALLY DEFERRED,
+                    FOREIGN KEY(parentId) REFERENCES BankEntry(id) DEFERRABLE INITIALLY DEFERRED
+                )
+            """.trimIndent())
+            db.execSQL("CREATE INDEX index_BankEntry_batchId ON BankEntry(batchId)")
+            db.execSQL("CREATE INDEX index_BankEntry_accountId_externalId ON BankEntry(accountId, externalId)")
+            db.execSQL("CREATE INDEX index_BankEntry_currency_amount_income_day ON BankEntry(currency, amount, income, day)")
+            db.execSQL("CREATE INDEX index_BankEntry_transferRef ON BankEntry(transferRef)")
+            db.execSQL("CREATE UNIQUE INDEX index_BankEntry_financeId ON BankEntry(financeId)")
+            db.execSQL("CREATE INDEX index_BankEntry_parentId ON BankEntry(parentId)")
+            db.execSQL("CREATE UNIQUE INDEX index_BankEntry_pairId ON BankEntry(pairId)")
+            db.execSQL("CREATE TABLE BankEpoch (id INTEGER NOT NULL PRIMARY KEY, token TEXT NOT NULL)")
+            db.execSQL("CREATE VIEW `BudgetFinance` AS ${entity.BUDGET_QUERY}")
+        }
+    }
+
     fun forCurrency(currency: String) = arrayOf(
         MIGRATION_5_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15,
         migration15To16(currency), MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20,
         MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26,
+        MIGRATION_26_27,
     )
 
     val ALL = forCurrency("USD")
