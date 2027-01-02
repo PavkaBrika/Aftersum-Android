@@ -13,12 +13,14 @@ if [[ ${2:-install} == install ]]; then
     trap 'rm -r "$temp"' EXIT
     cd "$temp"
     "$bt/aapt2" link -I "$jar" --manifest "$source_dir/AndroidManifest.xml" -o sender.apk
-    javac -source 8 -target 8 -bootclasspath "$jar" -encoding UTF-8 -d . "$source_dir/Example.java"
-    "$bt/d8" --lib "$jar" --min-api 23 com/breckneck/bankfixture/Example.class
+    javac -source 8 -target 8 -bootclasspath "$jar" -encoding UTF-8 -d . "$source_dir/Example.java" "$source_dir/Statement.java"
+    "$bt/d8" --lib "$jar" --min-api 23 com/breckneck/bankfixture/*.class
     zip -q sender.apk classes.dex
     "$bt/zipalign" -f 4 sender.apk aligned.apk
     "$bt/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey --ks-pass pass:android aligned.apk
     "${device[@]}" install -r -g aligned.apk
+elif [[ "$2" == share ]]; then
+    "${device[@]}" shell am start -n com.breckneck.bankfixture/.Example --ez share true
 else
     [[ "$2" =~ ^[0-9]{1,8}$ && "${3:-1}" =~ ^[0-9]{1,8}$ ]] || exit 1
     "${device[@]}" shell am start -n com.breckneck.bankfixture/.Example --ei amount "$2" --ei id "${3:-1}"

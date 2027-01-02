@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import java.text.SimpleDateFormat;
@@ -13,6 +14,18 @@ import java.util.Locale;
 public final class Example extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (getIntent().getBooleanExtra("share", false)) {
+            try (java.io.FileOutputStream out = openFileOutput("test.csv", MODE_PRIVATE)) {
+                out.write("Date,Amount,Description\n2026-01-02,-135,Cafe\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            startActivity(new Intent(Intent.ACTION_SEND).setPackage("com.breckneck.debtbook")
+                .setType("text/csv").putExtra(Intent.EXTRA_STREAM, Statement.URI)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+            finish();
+            return;
+        }
         NotificationManager manager = getSystemService(NotificationManager.class);
         Notification.Builder builder;
         if (Build.VERSION.SDK_INT >= 26) {
