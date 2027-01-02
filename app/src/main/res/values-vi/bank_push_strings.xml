@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_push_title">Thông báo ngân hàng</string>
+    <string name="bank_push_consent">Android cho phép truy cập mọi thông báo. Aftersum chỉ xử lý thông báo của ngân hàng đã chọn trên thiết bị, kể cả khi khóa bằng mã PIN. Ban đầu bạn sẽ duyệt từng giao dịch. Bạn có thể thu hồi quyền trong phần cài đặt Android.</string>
+    <string name="bank_push_access">Quyền truy cập thông báo</string>
+    <string name="bank_push_select">Chọn ứng dụng ngân hàng</string>
+    <string name="bank_push_review">Duyệt trước</string>
+    <string name="bank_push_unverified">Chưa xác minh người gửi. Chỉ duyệt thủ công.</string>
+    <string name="bank_push_gap">Có thể thiếu thông báo. Hãy đối chiếu với sao kê.</string>
+    <string name="bank_push_example">Thiết lập bằng ví dụ</string>
+    <string name="bank_push_text">Ví dụ không chứa mã hay thông tin cá nhân</string>
+    <string name="bank_push_learn">Chọn số tiền và danh mục. Chỉ quy tắc được lưu. Để tự động ghi, cần có ứng dụng đã xác minh, thẻ, ngày và hai thông báo đã xác nhận với số tiền khác nhau.</string>
+    <string name="bank_push_auto">Tự động thêm</string>
+    <string name="bank_push_live">Thông báo gần nhất</string>
+    <string name="bank_push_rule">Số tiền sau “%1$s”</string>
+    <string name="bank_push_no_match">Không xác định được số tiền. Hãy thử ví dụ khác.</string>
+    <string name="bank_push_forget">Xóa quy tắc? Giao dịch đã lưu sẽ được giữ lại.</string>
+    <string name="bank_push_disconnect">Ngắt kết nối ứng dụng và xóa quy tắc? Giao dịch đã lưu sẽ được giữ lại.</string>
+    <string name="bank_push_stop">Tạm dừng tất cả nguồn</string>
+    <string name="bank_push_empty">Không tìm thấy ứng dụng ngân hàng nào khác phù hợp.</string>
+</resources>

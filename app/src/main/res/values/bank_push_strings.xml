@@ -17,4 +17,5 @@
     <string name="bank_push_forget">Remove the rule? Saved transactions will stay.</string>
     <string name="bank_push_disconnect">Disconnect the app and remove its rules? Saved transactions will stay.</string>
     <string name="bank_push_stop">Pause all sources</string>
+    <string name="bank_push_empty">No other eligible banking apps found.</string>
 </resources>

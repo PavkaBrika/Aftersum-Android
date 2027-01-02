@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_push_title">إشعارات البنوك</string>
+    <string name="bank_push_consent">يمنح Android الإذن بالوصول إلى جميع الإشعارات. يعالج Aftersum على هذا الجهاز إشعارات البنوك المحددة فقط حتى عند القفل برمز PIN. تراجع كل معاملة في البداية. يمكنك إلغاء الإذن في إعدادات Android.</string>
+    <string name="bank_push_access">الوصول إلى الإشعارات</string>
+    <string name="bank_push_select">اختيار تطبيق البنك</string>
+    <string name="bank_push_review">المراجعة أولًا</string>
+    <string name="bank_push_unverified">المرسل غير موثّق. المراجعة اليدوية فقط.</string>
+    <string name="bank_push_gap">قد تكون بعض الإشعارات مفقودة. قارنها بكشف الحساب.</string>
+    <string name="bank_push_example">الإعداد باستخدام مثال</string>
+    <string name="bank_push_text">مثال بلا رموز أو بيانات شخصية</string>
+    <string name="bank_push_learn">اختر المبلغ والفئة. سيتم حفظ القاعدة فقط. يتطلب التسجيل التلقائي تطبيقًا موثّقًا وبطاقة وتاريخًا وإشعارين مؤكّدين بمبلغين مختلفين.</string>
+    <string name="bank_push_auto">الإضافة تلقائيًا</string>
+    <string name="bank_push_live">آخر إشعار</string>
+    <string name="bank_push_rule">المبلغ بعد «⁨%1$s⁩»</string>
+    <string name="bank_push_no_match">تعذّر تحديد المبلغ. جرّب مثالًا آخر.</string>
+    <string name="bank_push_forget">حذف القاعدة؟ ستبقى المعاملات المحفوظة.</string>
+    <string name="bank_push_disconnect">فصل التطبيق وحذف قواعده؟ ستبقى المعاملات المحفوظة.</string>
+    <string name="bank_push_stop">إيقاف جميع المصادر مؤقتًا</string>
+    <string name="bank_push_empty">لم يتم العثور على تطبيقات بنكية أخرى مناسبة.</string>
+</resources>

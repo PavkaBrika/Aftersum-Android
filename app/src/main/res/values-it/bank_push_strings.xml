@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_push_title">Notifiche bancarie</string>
+    <string name="bank_push_consent">Android concede accesso a tutte le notifiche. Aftersum elabora sul dispositivo solo quelle delle banche scelte, anche con il blocco PIN. All’inizio controlli ogni operazione. Puoi revocare l’accesso nelle impostazioni Android.</string>
+    <string name="bank_push_access">Accesso alle notifiche</string>
+    <string name="bank_push_select">Scegli l’app bancaria</string>
+    <string name="bank_push_review">Controlla prima</string>
+    <string name="bank_push_unverified">Mittente non verificato. Solo controllo manuale.</string>
+    <string name="bank_push_gap">Potrebbero mancare alcune notifiche. Verifica con l’estratto conto.</string>
+    <string name="bank_push_example">Configura con un esempio</string>
+    <string name="bank_push_text">Esempio senza codici o dati personali</string>
+    <string name="bank_push_learn">Scegli importo e categoria. Si salva solo la regola. L’inserimento automatico richiede un’app verificata, carta, data e due notifiche confermate con importi diversi.</string>
+    <string name="bank_push_auto">Aggiungi automaticamente</string>
+    <string name="bank_push_live">Ultima notifica</string>
+    <string name="bank_push_rule">Importo dopo «%1$s»</string>
+    <string name="bank_push_no_match">Importo incerto. Prova un altro esempio.</string>
+    <string name="bank_push_forget">Eliminare la regola? Le operazioni salvate resteranno.</string>
+    <string name="bank_push_disconnect">Scollegare l’app ed eliminare le sue regole? Le operazioni salvate resteranno.</string>
+    <string name="bank_push_stop">Sospendi tutte le fonti</string>
+    <string name="bank_push_empty">Nessun’altra app bancaria idonea trovata.</string>
+</resources>

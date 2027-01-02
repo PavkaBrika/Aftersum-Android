@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_push_title">Banka bildirimleri</string>
+    <string name="bank_push_consent">Android tüm bildirimlere erişim verir. Aftersum yalnızca seçilen bankaların bildirimlerini cihazda işler. PIN kilidi açıkken de işlem sürer. Başta her işlemi siz kontrol edersiniz. Android ayarlarından erişimi kaldırabilirsiniz.</string>
+    <string name="bank_push_access">Bildirim erişimi</string>
+    <string name="bank_push_select">Banka uygulaması seç</string>
+    <string name="bank_push_review">Önce kontrol et</string>
+    <string name="bank_push_unverified">Gönderen doğrulanmadı. Yalnızca elle kontrol edilebilir.</string>
+    <string name="bank_push_gap">Bazı bildirimler eksik olabilir. Ekstreyle karşılaştırın.</string>
+    <string name="bank_push_example">Örnekle ayarla</string>
+    <string name="bank_push_text">Kod veya kişisel veri içermeyen örnek</string>
+    <string name="bank_push_learn">Tutarı ve kategoriyi seçin. Yalnızca kural kaydedilir. Otomatik kayıt için doğrulanmış bir uygulama, kart, tarih ve farklı tutarlarda iki onaylı bildirim gerekir.</string>
+    <string name="bank_push_auto">Otomatik ekle</string>
+    <string name="bank_push_live">Son bildirim</string>
+    <string name="bank_push_rule">“%1$s” sonrasındaki tutar</string>
+    <string name="bank_push_no_match">Tutar net değil. Başka bir örnek deneyin.</string>
+    <string name="bank_push_forget">Kural silinsin mi? Kayıtlı işlemler kalacak.</string>
+    <string name="bank_push_disconnect">Uygulamanın bağlantısı kesilip kuralları silinsin mi? Kayıtlı işlemler kalacak.</string>
+    <string name="bank_push_stop">Tüm kaynakları duraklat</string>
+    <string name="bank_push_empty">Başka uygun banka uygulaması bulunamadı.</string>
+</resources>

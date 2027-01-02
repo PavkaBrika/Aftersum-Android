@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_push_title">Notifikasi bank</string>
+    <string name="bank_push_consent">Android memberi akses ke semua notifikasi. Aftersum hanya memproses notifikasi bank pilihan di perangkat, meski terkunci dengan PIN. Awalnya Anda meninjau setiap transaksi. Cabut akses di setelan Android kapan saja.</string>
+    <string name="bank_push_access">Akses notifikasi</string>
+    <string name="bank_push_select">Pilih aplikasi bank</string>
+    <string name="bank_push_review">Tinjau dahulu</string>
+    <string name="bank_push_unverified">Pengirim belum terverifikasi. Hanya tinjauan manual.</string>
+    <string name="bank_push_gap">Beberapa notifikasi mungkin terlewat. Cocokkan dengan mutasi rekening.</string>
+    <string name="bank_push_example">Atur lewat contoh</string>
+    <string name="bank_push_text">Contoh tanpa kode atau data pribadi</string>
+    <string name="bank_push_learn">Pilih jumlah dan kategori. Hanya aturan yang disimpan. Pencatatan otomatis memerlukan aplikasi terverifikasi, kartu, tanggal, serta dua notifikasi dengan jumlah berbeda yang sudah dikonfirmasi.</string>
+    <string name="bank_push_auto">Tambahkan otomatis</string>
+    <string name="bank_push_live">Notifikasi terakhir</string>
+    <string name="bank_push_rule">Jumlah setelah “%1$s”</string>
+    <string name="bank_push_no_match">Jumlah tidak jelas. Coba contoh lain.</string>
+    <string name="bank_push_forget">Hapus aturan? Transaksi yang tersimpan tetap ada.</string>
+    <string name="bank_push_disconnect">Putuskan aplikasi dan hapus aturannya? Transaksi yang tersimpan tetap ada.</string>
+    <string name="bank_push_stop">Jeda semua sumber</string>
+    <string name="bank_push_empty">Tidak ditemukan aplikasi bank lain yang sesuai.</string>
+</resources>

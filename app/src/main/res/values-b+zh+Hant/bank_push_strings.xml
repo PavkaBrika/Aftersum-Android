@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_push_title">銀行通知</string>
+    <string name="bank_push_consent">Android 會授予所有通知的存取權。即使使用 PIN 碼鎖定，Aftersum 也只會在裝置上處理所選銀行的通知。預設需先核對每筆交易。你可以在 Android 設定中撤銷權限。</string>
+    <string name="bank_push_access">通知存取權</string>
+    <string name="bank_push_select">選擇銀行應用程式</string>
+    <string name="bank_push_review">先核對</string>
+    <string name="bank_push_unverified">尚未驗證傳送者，僅限手動核對。</string>
+    <string name="bank_push_gap">可能遺漏了部分通知。請與對帳單核對。</string>
+    <string name="bank_push_example">以範例設定</string>
+    <string name="bank_push_text">不含驗證碼或個人資料的範例</string>
+    <string name="bank_push_learn">選擇交易金額和類別。只會儲存規則。自動記帳需要已驗證的應用程式、卡片、日期，以及兩則金額不同且已確認的通知。</string>
+    <string name="bank_push_auto">自動新增</string>
+    <string name="bank_push_live">最新通知</string>
+    <string name="bank_push_rule">「%1$s」後的金額</string>
+    <string name="bank_push_no_match">無法確定金額。請試用其他範例。</string>
+    <string name="bank_push_forget">要刪除規則嗎？已儲存的交易會保留。</string>
+    <string name="bank_push_disconnect">要中斷應用程式連線並刪除其規則嗎？已儲存的交易會保留。</string>
+    <string name="bank_push_stop">暫停所有來源</string>
+    <string name="bank_push_empty">找不到其他合適的銀行應用程式。</string>
+</resources>

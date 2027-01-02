@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_push_title">Bankmitteilungen</string>
+    <string name="bank_push_consent">Android erlaubt den Zugriff auf alle Mitteilungen. Aftersum liest lokal nur Meldungen ausgewählter Banken, auch bei PIN-Sperre. Zuerst prüfst du jede Buchung. Du kannst den Zugriff in den Android-Einstellungen entziehen.</string>
+    <string name="bank_push_access">Zugriff auf Mitteilungen</string>
+    <string name="bank_push_select">Banking-App auswählen</string>
+    <string name="bank_push_review">Erst prüfen</string>
+    <string name="bank_push_unverified">Absender nicht verifiziert. Nur manuelle Prüfung.</string>
+    <string name="bank_push_gap">Möglicherweise fehlen Meldungen. Gleiche die Buchungen mit einem Kontoauszug ab.</string>
+    <string name="bank_push_example">Mit Beispiel einrichten</string>
+    <string name="bank_push_text">Beispiel ohne Codes oder persönliche Daten</string>
+    <string name="bank_push_learn">Wähle Betrag und Kategorie. Nur die Regel wird gespeichert. Die Automatik benötigt eine verifizierte App, Karte, Datum und zwei bestätigte Meldungen mit unterschiedlichen Beträgen.</string>
+    <string name="bank_push_auto">Automatisch hinzufügen</string>
+    <string name="bank_push_live">Letzte Mitteilung</string>
+    <string name="bank_push_rule">Betrag nach „%1$s“</string>
+    <string name="bank_push_no_match">Betrag nicht eindeutig. Versuche ein anderes Beispiel.</string>
+    <string name="bank_push_forget">Regel löschen? Gespeicherte Buchungen bleiben erhalten.</string>
+    <string name="bank_push_disconnect">App trennen und ihre Regeln löschen? Gespeicherte Buchungen bleiben erhalten.</string>
+    <string name="bank_push_stop">Alle Quellen pausieren</string>
+    <string name="bank_push_empty">Keine weiteren geeigneten Banking-Apps gefunden.</string>
+</resources>
