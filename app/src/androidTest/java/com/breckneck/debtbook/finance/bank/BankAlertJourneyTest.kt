@@ -54,7 +54,7 @@ class BankAlertJourneyTest {
             val category = dao.categories().first { !it.archived && it.state == FinanceCategoryStateData.EXPENSE }.id
             check(PushSources.load(context, epoch).sources.isEmpty())
             suspend fun send(amount: Int, id: Int) {
-                val reply = shell("am broadcast -f 0x20 -n 'com.breckneck.bankfixture/.Example\$Publish' " +
+                val reply = shell("am broadcast -f 0x20 -n com.breckneck.bankfixture/.Example\$Publish " +
                     "--ei amount $amount --ei id $id --ez draft $draft")
                 check("result=-1" in reply) { "Test notification was not posted" }
                 delay(900)
