@@ -25,40 +25,57 @@ internal data class BankHost(
     val insets: PaddingValues, val analytics: EntryAnalytics, val active: Boolean, val busy: Boolean, val error: Int,
 )
 internal val LocalBankHost = staticCompositionLocalOf<BankHost> { error("No bank route") }
-private class Tracking(val host: BankHost, val screen: String, val shown: MutableList<String>) {
+/** One instance per host state. The screen owns the set across scroll, rotation and retries. */
+internal class BankTracking(
+    val host: BankHost,
+    private val screen: String,
+    private val shown: MutableList<String>,
+) {
+    // The selected direction is part of the sample. Count one control for both choices.
+    private fun actionName(action: String) = when (action) {
+        "rule_income", "rule_expense" -> "choose_direction"
+        else -> action
+    }
+
+    fun impression(action: String?, available: Boolean) {
+        if (!available || !host.active || (action != null && host.busy)) return
+        if ("screen" !in shown) {
+            shown.add("screen")
+            host.analytics.bankEvent(screen)
+        }
+        if (action == null) return
+        val name = actionName(action)
+        if (name !in shown) {
+            shown.add(name)
+            host.analytics.bankEvent(screen, name)
+        }
+    }
+
     fun press(action: String, block: () -> Unit) {
         if (!host.active || host.busy) return
-        host.analytics.bankEvent(screen, action, true)
+        host.analytics.bankEvent(screen, actionName(action), true)
         block()
     }
 }
-private val LocalTracking = staticCompositionLocalOf<Tracking> { error("No bank page") }
+private val LocalTracking = staticCompositionLocalOf<BankTracking> { error("No bank page") }
 
 @Composable
 private fun Modifier.impression(action: String?, enabled: Boolean = true): Modifier {
     val page = LocalTracking.current
     var visible by remember { mutableStateOf(false) }
-    val ready = enabled && visible && page.host.active && LocalWindowInfo.current.isWindowFocused
-    LaunchedEffect(ready, page, action) {
-        if (ready) {
-            if ("screen" !in page.shown) {
-                page.shown.add("screen")
-                page.host.analytics.bankEvent(page.screen)
-            }
-            if (action != null && action !in page.shown) {
-                page.shown.add(action)
-                page.host.analytics.bankEvent(page.screen, action)
-            }
-        }
+    val ready = enabled && visible && LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(ready, page, action) { page.impression(action, ready) }
+    return onGloballyPositioned {
+        val bounds = it.boundsInWindow()
+        visible = !bounds.isEmpty && bounds.height * bounds.width >= it.size.height * it.size.width * .5f
     }
-    return onGloballyPositioned { visible = !it.boundsInWindow().isEmpty }
 }
 
 @Composable
 internal fun BankPage(title: String, screen: String, onBack: () -> Unit, content: LazyListScope.() -> Unit) {
     val host = LocalBankHost.current
     val seen = rememberSaveable(screen) { arrayListOf<String>() }
-    val page = remember(host, screen) { Tracking(host, screen, seen) }
+    val page = remember(host, screen) { BankTracking(host, screen, seen) }
     val scroll = rememberLazyListState()
     LaunchedEffect(host.error) { if (host.error != 0) scroll.animateScrollToItem(0) }
     CompositionLocalProvider(LocalTracking provides page) {

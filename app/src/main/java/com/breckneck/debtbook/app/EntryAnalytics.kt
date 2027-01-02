@@ -6,7 +6,39 @@ import io.appmetrica.analytics.AppMetrica
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private val BANK_KEY = Regex("[a-z_]{2,48}")
+// A format check alone could pass a merchant, sender or other free text.
+// Only registered screen/action pairs may cross the SDK boundary.
+private val bankActions = mapOf(
+    "bank_sources" to setOf("load", "notifications", "review", "history", "journal", "edit_account", "add_account"),
+    "bank_catalog" to setOf("other", "select_bank"),
+    "bank_account" to setOf("currency", "save_account", "toggle_account"),
+    "statement_account" to setOf("select_account", "add_account"),
+    "statement_mapping" to setOf(
+        "select_sheet", "change_sheet", "change_encoding", "select_header", "select_date_order",
+        "edit_column", "select_column", "save_mapping", "clear_mapping", "preview_statement",
+    ),
+    "statement_preview" to setOf("review", "bulk", "select_category", "save", "inspect"),
+    "statement_saved" to setOf("period", "review"),
+    "bank_pending" to setOf("inspect"),
+    "bank_history" to setOf("filters", "reset", "filter_account", "filter_state", "inspect"),
+    "bank_review" to setOf(
+        "reopen", "link", "attach", "pair", "one_side", "confirm_pair", "skip", "defer", "select_category",
+        "edit_fields", "change_direction", "show_more", "apply_correction",
+    ),
+    "bank_journal" to setOf("inspect_batch"),
+    "bank_undo" to setOf("undo", "inspect"),
+    "bank_notifications" to setOf(
+        "acknowledge_gap", "add_account", "choose_app", "notification_settings", "pause_all",
+        "pause_source", "resume_source", "teach", "pause_rule", "enable_rule", "remove_rule", "disconnect",
+    ),
+    "bank_apps" to setOf("pick_app"),
+    "bank_push_account" to setOf("pick_account"),
+    "bank_consent" to setOf("consent"),
+    "bank_disconnect" to setOf("confirm_disconnect"),
+    "bank_rule_editor" to setOf(
+        "use_notification", "parse_example", "pick_amount", "choose_direction", "rule_category", "save_rule",
+    ),
+)
 
 internal enum class EntryType(val eventValue: String) {
     EXPENSE("expense"),
@@ -32,6 +64,8 @@ internal enum class EntryScreen(val eventValue: String) {
     LIMIT_EDITOR("limit_editor"),
     LIMIT_DELETE("limit_delete"),
     FINANCE_FORM("finance_form"),
+    CSV_PREVIEW("csv_preview"),
+    CSV_REPEAT("csv_repeat"),
     SETTINGS("settings"),
     LANGUAGE("language"),
     DEV_MENU("dev_menu"),
@@ -40,6 +74,9 @@ internal enum class EntryScreen(val eventValue: String) {
 
 internal enum class EntryAction(val eventValue: String, val screen: EntryScreen = EntryScreen.QUICK_ENTRY) {
     OPEN_BANKS("open_banks", EntryScreen.FINANCES),
+    REQUEST_CSV_REPEAT("request_repeat", EntryScreen.CSV_PREVIEW),
+    CONFIRM_CSV_REPEAT("confirm_repeat", EntryScreen.CSV_REPEAT),
+    CANCEL_CSV_REPEAT("cancel", EntryScreen.CSV_REPEAT),
     OPEN_SEARCH("open_search", EntryScreen.FINANCES),
     CLOSE_SEARCH("close", EntryScreen.FINANCE_SEARCH),
     CLEAR_SEARCH("clear_search", EntryScreen.FINANCE_SEARCH),
@@ -155,12 +192,16 @@ internal class EntryAnalytics(
     )
 
     fun bankEvent(screen: String, action: String? = null, pressed: Boolean = false) {
-        if (!screen.matches(BANK_KEY) || action != null && !action.matches(BANK_KEY)) return
-        if (action == null) report("screen_shown", mapOf("screen" to screen))
-        else report(if (pressed) "action_pressed" else "action_shown", mapOf("screen" to screen, "action" to action))
+        val allowed = bankActions[screen] ?: return
+        if (action == null) {
+            if (!pressed) report("screen_shown", mapOf("screen" to screen))
+            return
+        }
+        if (action !in allowed && !(pressed && action == "back")) return
+        report(if (pressed) "action_pressed" else "action_shown", mapOf("screen" to screen, "action" to action))
     }
 
-    fun bankImportSaved() = report("bank_import_saved", mapOf("screen" to "statement_preview"))
+    fun bankImportSaved() = report("bank_import_saved", mapOf("screen" to "statement_preview", "action" to "save"))
 
     fun limitSaved() = report("limit_saved", EntryAction.SAVE_LIMIT.parameters)
 
