@@ -9,11 +9,12 @@ import java.util.Currency
 private val bidi = Regex("[\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]")
 private val grouped = Regex("[0-9]{1,3}([ ,.'٬])[0-9]{3}(?:\\1[0-9]{3})*")
 private val indian = Regex("[0-9]{1,2}(?:,[0-9]{2})+,[0-9]{3}")
-private val currencyCodes by lazy {
+internal val statementCurrencyCodes by lazy {
     Currency.getAvailableCurrencies().filter { it.defaultFractionDigits == MoneyPolicy.scale(it.currencyCode) }
         .map { it.currencyCode }.toSet()
 }
 
+private val dollarCodes = setOf("USD", "CAD", "MXN", "AUD", "NZD", "SGD", "HKD")
 private val symbols = mapOf(
     "R$" to "BRL", "₽" to "RUB", "€" to "EUR", "£" to "GBP", "₸" to "KZT",
     "₴" to "UAH", "₹" to "INR", "₺" to "TRY", "¥" to "JPY", "zł" to "PLN",
@@ -22,7 +23,7 @@ private val symbols = mapOf(
 /** The currency must already be known. A lone separator is decimal, never
  * silently multiply 1.234 by a thousand for a two-decimal currency. */
 fun parseBankAmount(text: String, currency: String): BigDecimal? {
-    if (text.length !in 1..80 || currency !in currencyCodes) return null
+    if (text.length !in 1..80 || currency !in statementCurrencyCodes) return null
     var value = DecimalInput.normalize(text.replace(bidi, "")).trim()
         .replace('\u00a0', ' ').replace('\u202f', ' ').replace('’', '\'')
     var sign: Char? = null
@@ -31,8 +32,8 @@ fun parseBankAmount(text: String, currency: String): BigDecimal? {
         value = value.drop(1).dropLast(1).trim()
     }
     fun readSign(): Boolean {
-        val leading = value.firstOrNull() in listOf('+', '-')
-        val trailing = value.lastOrNull() in listOf('+', '-')
+        val leading = value.startsWith('+') || value.startsWith('-')
+        val trailing = value.endsWith('+') || value.endsWith('-')
         if (!leading && !trailing) return true
         if (sign != null || leading && trailing) return false
         sign = if (leading) value.first() else value.last()
@@ -42,7 +43,7 @@ fun parseBankAmount(text: String, currency: String): BigDecimal? {
     if (!readSign()) return null
     val symbol = when {
         value.startsWith(currency) || value.endsWith(currency) -> currency
-        currency in setOf("USD", "CAD", "MXN", "AUD", "NZD", "SGD", "HKD") -> "$"
+        currency in dollarCodes -> "$"
         else -> symbols.entries.firstOrNull { it.value == currency }?.key
     }
     if (symbol != null) value = when {
@@ -71,6 +72,9 @@ private val bankDay = Regex(
 /** Use the supplied calendar day even when the source provides a time and offset. */
 fun parseBankDay(text: String, order: DateOrder = DateOrder.REQUIRE_EXPLICIT): String? {
     if (text.length !in 1..48) return null
+    if (text.length == 10 && text[4] == '-' && text[7] == '-' &&
+        text.substring(0, 4).toIntOrNull()?.let { it >= 1900 } == true &&
+        text.withIndex().all { (i, c) -> i == 4 || i == 7 || c in '0'..'9' }) return LedgerDate.canonical(text)
     val (first, separator, middle, last) = bankDay.matchEntire(
         DecimalInput.normalize(text.trim().replace(bidi, ""))
     )?.destructured ?: return null

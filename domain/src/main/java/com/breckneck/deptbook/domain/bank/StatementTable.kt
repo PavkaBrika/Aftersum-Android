@@ -82,6 +82,9 @@ private val transfer = Regex("""(?i)\b(?:перевод|переказ|transfer|
 private val refund = Regex("""(?i)\b(?:возврат|повернення|refund|estorno|reembolso)\b""")
 private val hold = Regex("""(?i)\b(?:pending|hold|холд|ожидает|авторизация|processando)\b""")
 private val reversed = Regex("""(?i)\b(?:отмена|отмен[ёе]н[ао]?|отказ|cancelled|canceled|declined|reversed|reverted|cancelado)\b""")
+private val ownReference = Regex("[A-Za-z0-9_.:-]{8,128}")
+private val posted = setOf("", "ok", "posted", "completed", "complete", "processed",
+    "успешно", "проведена", "выполнена", "завершена", "concluído")
 private val total = setOf("total", "итого", "всего", "итог", "saldo", "balance", "остаток")
 private val opening = setOf("opening balance", "начальный остаток", "входящий остаток", "saldo inicial")
 private val closing = setOf("closing balance", "конечный остаток", "исходящий остаток", "saldo final")
@@ -89,14 +92,13 @@ private val whitespace = Regex("""[\s\p{Z}]+""")
 private val privateData = Regex("""[\p{N}\p{Cf}\p{Cc}]|\S+@\S+""")
 
 fun statementKind(status: String, description: String): String {
-    val words = "$status $description"
+    val words = "$status $description".lowercase(Locale.ROOT)
     return when {
         hold.containsMatchIn(words) -> "hold"
         reversed.containsMatchIn(words) -> "reversal"
         refund.containsMatchIn(words) -> "refund"
         transfer.containsMatchIn(words) -> "transfer"
-        status.lowercase(Locale.ROOT) !in setOf("", "ok", "posted", "completed", "complete", "processed",
-            "успешно", "проведена", "выполнена", "завершена", "concluído") -> "review"
+        status.lowercase(Locale.ROOT) !in posted -> "review"
         else -> "posted"
     }
 }
@@ -112,6 +114,13 @@ private fun excelDay(value: String, date1904: Boolean): String? {
     val epoch = if (date1904) "1904-01-01" else if (days < 60) "1899-12-31" else "1899-12-30"
     return LedgerDate.dayFromPickerMillis(LedgerDate.pickerMillis(epoch) + days * 86_400_000L).takeIf { it.length == 10 }
 }
+
+// Local, bounded per import. Reuse parsed values, never collapse row multiplicity.
+private inline fun <K, V : Any> MutableMap<K, V>.cached(key: K, parse: () -> V): V =
+    this[key] ?: parse().also {
+        if (size >= 256) clear()
+        this[key] = it
+    }
 
 /** Omitted rows are always counted. Malformed data blocks the whole confirmation. */
 fun StatementTable.read(
@@ -131,7 +140,11 @@ fun StatementTable.read(
         fixed && (header != 0 || mapping != mapping(0))) throw StatementException(StatementProblem.MAPPING)
     checkLimit(rows.lastIndex - header <= MAX_ROWS)
     val indexes = Column.entries.associateWith(mapping::indexOf)
-    val result = ArrayList<BankRow>()
+    if (currency !in statementCurrencyCodes) throw StatementException(StatementProblem.CURRENCY)
+    val result = ArrayList<BankRow>(rows.lastIndex - header)
+    val dates = hashMapOf<String, String>()
+    val prices = hashMapOf<String, BigDecimal>()
+    val descriptions = hashMapOf<Pair<String, String>, Pair<String, String>>()
     val errors = linkedMapOf<Int, StatementProblem>()
     var skipped = header
     var start: BigDecimal? = null
@@ -168,8 +181,9 @@ fun StatementTable.read(
                 fail(StatementProblem.CURRENCY)
             val dateRole = if (field(Column.DATE).isBlank()) Column.POSTED_DATE else Column.DATE
             val rawDay = field(dateRole)
-            val day = (if (numeric(dateRole) && excel1904 != null) excelDay(rawDay, excel1904)
-                else parseBankDay(rawDay, order)) ?: fail(StatementProblem.DATE)
+            val day = if (numeric(dateRole) && excel1904 != null) {
+                excelDay(rawDay, excel1904) ?: fail(StatementProblem.DATE)
+            } else dates.cached(rawDay) { parseBankDay(rawDay, order) ?: fail(StatementProblem.DATE) }
             fun amount(role: Column, code: String = currency): BigDecimal {
                 val raw = field(role)
                 if (raw.isEmpty()) return BigDecimal.ZERO
@@ -179,7 +193,8 @@ fun StatementTable.read(
                     if (number.scale() !in -20..40) fail(StatementProblem.AMOUNT)
                     return MoneyPolicy.parse(number.stripTrailingZeros().toPlainString(), code) ?: fail(StatementProblem.AMOUNT)
                 }
-                return parseBankAmount(raw, code) ?: fail(StatementProblem.AMOUNT)
+                if (code != currency) return parseBankAmount(raw, code) ?: fail(StatementProblem.AMOUNT)
+                return prices.cached(raw) { parseBankAmount(raw, code) ?: fail(StatementProblem.AMOUNT) }
             }
             val value = if (signed) amount(Column.AMOUNT) else {
                 val debit = amount(Column.DEBIT)
@@ -189,19 +204,23 @@ fun StatementTable.read(
             }
             if (value.signum() == 0) fail(StatementProblem.AMOUNT)
             val originalCode = field(Column.ORIGINAL_CURRENCY).uppercase(Locale.ROOT).ifBlank { null }
+            if (originalCode != null && originalCode !in statementCurrencyCodes) fail(StatementProblem.CURRENCY)
             val original = originalCode?.let { amount(Column.ORIGINAL, it).abs() }
             if (original?.signum() == 0 || originalCode == null && field(Column.ORIGINAL).isNotEmpty())
                 fail(StatementProblem.AMOUNT)
             val merchant = field(Column.MERCHANT)
             // Only an explicitly mapped, shared own-transfer ID column may assert ownership.
             val transfer = field(Column.OWN_TRANSFER_ID).takeUnless { numeric(Column.OWN_TRANSFER_ID) }
-                ?.takeIf { it.length in 8..128 && it.any { c -> c != '0' } }
-            val status = statementKind(field(Column.STATUS), merchant)
+                ?.takeIf { ownReference.matches(it) && it.any { c -> c != '0' } }
+            val state = field(Column.STATUS)
+            val (status, label) = descriptions.cached(merchant to state) {
+                statementKind(state, merchant) to merchantLabel(merchant)
+            }
             val kind = if (transfer != null && status in setOf("posted", "transfer")) "own" else status
             val id = field(Column.ID).takeUnless { it.isBlank() || numeric(Column.ID) }
             val rowId = id?.takeIf { it != "0" }?.let { "table:$it" }
             if (kind != "hold" && kind != "reversal") net += value
-            result += BankRow(day, value.abs(), currency, value.signum() > 0, merchantLabel(merchant),
+            result += BankRow(day, value.abs(), currency, value.signum() > 0, label,
                 rowId, kind, transferRef = transfer?.takeIf { kind == "own" }, originalAmount = original, originalCurrency = originalCode)
         } catch (e: StatementException) {
             errors[index + 1] = e.problem
@@ -245,6 +264,7 @@ fun readDelimited(
         known * 10_000 + (frequency?.value ?: 0) * 100 + (frequency?.key ?: 0).coerceAtMost(99)
     }
     val rows = mutableListOf<List<String>>()
+    val commonValues = hashMapOf<String, String>()
     var row = ArrayList<String>()
     val field = StringBuilder()
     var quoted = false
@@ -257,7 +277,8 @@ fun readDelimited(
             quoted -> if (c == '"') { quoted = false; closed = true } else field.append(c)
             c == delimiter || c == '\n' -> {
                 checkLimit(++count <= MAX_CELLS && row.size < MAX_COLUMNS)
-                row += field.toString()
+                val value = field.toString()
+                row += if (value.length <= 64) commonValues.cached(value) { value } else value
                 field.setLength(0)
                 closed = false
                 if (c == '\n') {
