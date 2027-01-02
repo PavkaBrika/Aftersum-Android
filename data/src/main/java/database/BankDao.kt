@@ -53,8 +53,56 @@ abstract class BankDao {
     """)
     abstract fun observeChanges(): kotlinx.coroutines.flow.Flow<Int>
 
+    @Query("""
+        SELECT e.financeId AS financeId, a.alias AS alias,
+               (b.source = 'push' AND NOT EXISTS (
+                   SELECT 1 FROM BankEntry evidence
+                   JOIN BankBatch file ON file.id = evidence.batchId
+                   WHERE evidence.parentId = e.id AND file.source = 'file'
+               )) AS unverified
+        FROM BankEntry e
+        JOIN BankAccount a ON a.id = e.accountId
+        JOIN BankBatch b ON b.id = e.batchId
+        WHERE e.state = 'budget' AND e.financeId IS NOT NULL
+    """)
+    abstract fun sourceLabels(): kotlinx.coroutines.flow.Flow<List<BankSourceLabel>>
+
     @Query("SELECT * FROM BankAccount")
     abstract suspend fun accounts(): List<BankAccount>
+
+    @Query("SELECT * FROM BankAccount WHERE id = :id")
+    abstract suspend fun account(id: String): BankAccount?
+
+    @Query("SELECT * FROM FinanceCategoryData WHERE id = :id AND archived = 0")
+    abstract suspend fun activeCategory(id: Int): FinanceCategoryData?
+
+    // A notification without a stable ID can only be auto-posted when there is
+    // no plausible match. A single hit suffices, even for identical purchases.
+    // Both directions matter because a credit can be the other leg of a transfer.
+    @Query("""
+        SELECT EXISTS(
+            SELECT 1 FROM BankEntry
+            WHERE currency = :currency AND amount = :amount AND income IN (0, 1)
+              AND day BETWEEN :first AND :last
+        )
+    """)
+    abstract suspend fun nearbyBankEntry(currency: String, amount: String, first: String, last: String): Boolean
+
+    // Room writes MoneyPolicy.stored strings, including on the REAL -> TEXT
+    // migration. Also accept legacy decimals with redundant fractional zeros.
+    // Never cast amounts to SQLite REAL or NUMERIC, even for equality.
+    @Query("""
+        SELECT EXISTS(
+            SELECT 1 FROM FinanceData
+            WHERE currency = :currency
+              AND (calendarDay BETWEEN :first AND :last
+                  OR (calendarDay IS NULL AND date >= :start AND date < :end))
+              AND (sum = :amount OR (instr(sum, '.') > 0 AND rtrim(rtrim(sum, '0'), '.') = :amount))
+        )
+    """)
+    abstract suspend fun nearbyFinance(
+        currency: String, amount: String, first: String, last: String, start: Long, end: Long,
+    ): Boolean
 
     @Query("SELECT * FROM BankBatch")
     abstract suspend fun batches(): List<BankBatch>
@@ -70,6 +118,9 @@ abstract class BankDao {
 
     @Insert
     abstract suspend fun insertFinance(data: FinanceData): Long
+
+    @Insert
+    abstract suspend fun insertFinances(rows: List<FinanceData>): List<Long>
 
     @Query("DELETE FROM FinanceData WHERE id = :id")
     abstract suspend fun deleteFinance(id: Int)
@@ -158,3 +209,5 @@ abstract class BankDao {
 }
 
 data class BackupSize(val rowsCount: Int, val chars: Long?)
+
+data class BankSourceLabel(val financeId: Int, val alias: String, val unverified: Boolean)
