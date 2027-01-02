@@ -25,6 +25,7 @@ public final class Example extends Activity {
         int amount = getIntent().getIntExtra("amount", 360);
         String day = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date());
         String body = "Карта ••8600 Списано " + amount + " ₽. Кафе. Остаток 92 640 ₽. " + day;
+        if (getIntent().getBooleanExtra("draft", false)) body = "Покупка " + amount + " ₽. Доступно 72 ₽.";
         if (amount == 0) body = "Код подтверждения покупки 360 ₽";
         manager.notify(getIntent().getIntExtra("id", 1), builder
             .setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("Aftersum Test Bank")

@@ -10,7 +10,7 @@ source_dir=$(cd "$(dirname "$0")/fixtures/bank" && pwd)
 device=("$sdk/platform-tools/adb" -s "$serial")
 if [[ ${2:-install} == install ]]; then
     temp=$(mktemp -d)
-    trap 'rm -rf "$temp"' EXIT
+    trap 'rm -r "$temp"' EXIT
     cd "$temp"
     "$bt/aapt2" link -I "$jar" --manifest "$source_dir/AndroidManifest.xml" -o sender.apk
     javac -source 8 -target 8 -bootclasspath "$jar" -encoding UTF-8 -d . "$source_dir/Example.java"
