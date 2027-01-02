@@ -1,0 +1,3 @@
+<resources>
+    <string name="bank_restore_warning">Przywrócenie zastąpi konta i historię importu. Następnie ponownie skonfiguruj powiadomienia bankowe.</string>
+</resources>

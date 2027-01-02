@@ -35,6 +35,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.breckneck.debtbook.R
+import com.breckneck.debtbook.app.EntryAction
+import com.breckneck.debtbook.app.EntryAnalytics
+import com.breckneck.debtbook.app.EntryScreen
+import com.breckneck.debtbook.core.navigation.LocalRouteActive
+import com.breckneck.debtbook.finance.rememberFinanceTracking
 import com.breckneck.debtbook.common.regionalDate
 import com.breckneck.debtbook.core.navigation.RouteBackHandler
 import com.breckneck.debtbook.core.ui.components.*
@@ -60,6 +65,7 @@ internal fun FinanceCsvScreen(
     vm: FinanceCsvViewModel,
     hostInsets: PaddingValues,
     onBack: () -> Unit,
+    analytics: EntryAnalytics? = null,
     onPeriod: (CsvImportedPeriod) -> Unit,
 ) {
     val state by vm.state.collectAsState()
@@ -77,9 +83,38 @@ internal fun FinanceCsvScreen(
         uri?.let(vm::open)
     }
     val open = { picker.launch(arrayOf("*/*")) }
+    var confirming by rememberSaveable(review?.preview) { mutableStateOf(false) }
+    val active = LocalRouteActive.current
+    val repeat = review?.preview?.previouslyImported == true
+    val canAdd = review != null && !saving && review.preview.canAdd(review.choices)
+    val tracking = analytics?.let { rememberFinanceTracking(it, EntryScreen.CSV_PREVIEW, active && !confirming) }
+    if (confirming && repeat) {
+        val dialog = analytics?.let { rememberFinanceTracking(it, EntryScreen.CSV_REPEAT, active) }
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text(stringResource(R.string.bank_repeated), dialog?.visible() ?: Modifier) },
+            text = { Text(stringResource(R.string.csv_duplicates_notice)) },
+            dismissButton = {
+                TextButton(onClick = {
+                    if (active && confirming) {
+                        confirming = false
+                        dialog?.pressed(EntryAction.CANCEL_CSV_REPEAT)
+                    }
+                }) { Text(stringResource(R.string.cancel)) }
+            },
+            confirmButton = { BubbleButton({
+                if (active && confirming && canAdd) {
+                    confirming = false
+                    dialog?.pressed(EntryAction.CONFIRM_CSV_REPEAT)
+                    vm.add(repeat = true)
+                }
+            }, enabled = canAdd) { Text(stringResource(R.string.bank_repeat_csv)) } },
+        )
+    }
     RouteBackHandler(saving) {}
     BubbleScaffold(
         hostInsets = hostInsets,
+        modifier = tracking?.visible() ?: Modifier,
         topBar = {
             BubbleTopBar(stringResource(R.string.csv_preview_title), onBack, hostInsets, backEnabled = !saving) { diameter ->
                 if (review != null && review.preview.csv.errors.isEmpty()) {
@@ -94,9 +129,18 @@ internal fun FinanceCsvScreen(
         bottomAction = if (period != null || review?.preview?.csv?.errors?.isEmpty() == true) {
             {
                 BubbleButton(
-                    onClick = { if (period != null) onPeriod(period) else vm.add() },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
-                    enabled = period != null || (review != null && !saving && review.preview.canAdd(review.choices)),
+                    onClick = {
+                        if (period != null) onPeriod(period)
+                        else if (repeat) {
+                            if (active && !confirming && canAdd) {
+                                confirming = true
+                                tracking?.pressed(EntryAction.REQUEST_CSV_REPEAT)
+                            }
+                        } else vm.add()
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)
+                        .then(tracking?.visible(EntryAction.REQUEST_CSV_REPEAT, repeat && canAdd) ?: Modifier),
+                    enabled = period != null || canAdd,
                 ) {
                     Text(stringResource(when {
                         period != null -> R.string.csv_view_period

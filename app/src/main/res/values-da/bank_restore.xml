@@ -1,0 +1,3 @@
+<resources>
+    <string name="bank_restore_warning">Gendannelse erstatter konti og importhistorik. Konfigurer derefter banknotifikationer igen.</string>
+</resources>

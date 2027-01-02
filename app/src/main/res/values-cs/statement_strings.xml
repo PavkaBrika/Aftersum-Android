@@ -1,0 +1,18 @@
+<resources>
+    <string name="bank_columns">Sloupce výpisu</string>
+    <string name="bank_header">Řádek záhlaví</string>
+    <string name="bank_date_order">Formát data</string>
+    <string name="bank_statement_status">Stav</string>
+    <string name="bank_original">Původní</string>
+    <string name="bank_own_id">ID vlastního převodu</string>
+    <string name="bank_posted_day">Datum zaúčtování</string>
+    <string name="bank_mapping_save">Zapamatovat sloupce</string>
+    <string name="bank_mapping_forget">Zapomenout sloupce</string>
+    <string name="bank_mapping_hint">Vyberte datum a částku se znaménkem nebo samostatné sloupce pro výdaje a příjmy.</string>
+    <string name="bank_formula">Nahraďte vzorce hodnotami.</string>
+    <string name="bank_unbalanced">Zkontrolujte zůstatky.</string>
+    <string name="bank_pdf_unknown">Nepodporované PDF. Čtení textu vyžaduje Android 15 nebo novější. Zkuste CSV nebo XLSX.</string>
+    <string name="bank_pdf_locked">Chráněné PDF. Zkuste CSV nebo XLSX.</string>
+    <string name="bank_pdf_scan">PDF bez textu. Zkuste CSV nebo XLSX.</string>
+    <string name="bank_statement_invalid">Výpis nelze přečíst. Zkuste CSV nebo XLSX.</string>
+</resources>

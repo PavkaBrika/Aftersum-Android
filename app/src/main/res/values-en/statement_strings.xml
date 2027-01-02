@@ -1,0 +1,18 @@
+<resources>
+    <string name="bank_columns">Statement columns</string>
+    <string name="bank_header">Header row</string>
+    <string name="bank_date_order">Date order</string>
+    <string name="bank_statement_status">Status</string>
+    <string name="bank_original">Original</string>
+    <string name="bank_own_id">Own transfer ID</string>
+    <string name="bank_posted_day">Posting date</string>
+    <string name="bank_mapping_save">Remember columns</string>
+    <string name="bank_mapping_forget">Forget columns</string>
+    <string name="bank_mapping_hint">Select a date and a signed amount, or separate columns for expenses and income.</string>
+    <string name="bank_formula">Replace formulas with values.</string>
+    <string name="bank_unbalanced">Check the balances.</string>
+    <string name="bank_pdf_unknown">Unsupported PDF. Try CSV or XLSX. Text extraction requires Android 15 or later.</string>
+    <string name="bank_pdf_locked">Protected PDF. Try CSV or XLSX.</string>
+    <string name="bank_pdf_scan">No text in PDF. Try CSV or XLSX.</string>
+    <string name="bank_statement_invalid">Cannot read this statement. Try CSV or XLSX.</string>
+</resources>

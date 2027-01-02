@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_push_title">Bankovní oznámení</string>
+    <string name="bank_push_consent">Android umožňuje přístup ke všem oznámením. Aftersum v zařízení zpracovává pouze oznámení vybraných bank, i při uzamčení PIN kódem. Zpočátku kontrolujete každou transakci. Přístup můžete odebrat v nastavení Androidu.</string>
+    <string name="bank_push_access">Přístup k oznámením</string>
+    <string name="bank_push_select">Vybrat bankovní aplikaci</string>
+    <string name="bank_push_review">Nejdřív zkontrolovat</string>
+    <string name="bank_push_unverified">Neověřený odesílatel. Pouze ruční kontrola.</string>
+    <string name="bank_push_gap">Některá oznámení mohou chybět. Porovnejte je s výpisem.</string>
+    <string name="bank_push_example">Nastavit podle příkladu</string>
+    <string name="bank_push_text">Příklad bez kódů a osobních údajů</string>
+    <string name="bank_push_learn">Vyberte částku a kategorii. Uloží se jen pravidlo. Automatický zápis vyžaduje ověřenou aplikaci, kartu, datum a dvě potvrzená oznámení s různými částkami.</string>
+    <string name="bank_push_auto">Přidávat automaticky</string>
+    <string name="bank_push_live">Poslední oznámení</string>
+    <string name="bank_push_rule">Částka za „%1$s“</string>
+    <string name="bank_push_no_match">Částku nelze určit. Zkuste jiný příklad.</string>
+    <string name="bank_push_forget">Smazat pravidlo? Uložené transakce zůstanou.</string>
+    <string name="bank_push_disconnect">Odpojit aplikaci a smazat její pravidla? Uložené transakce zůstanou.</string>
+    <string name="bank_push_stop">Pozastavit všechny zdroje</string>
+    <string name="bank_push_empty">Nenašly se další vhodné bankovní aplikace.</string>
+</resources>

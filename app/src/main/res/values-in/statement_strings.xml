@@ -1,0 +1,18 @@
+<resources>
+    <string name="bank_columns">Kolom rekening koran</string>
+    <string name="bank_header">Baris judul</string>
+    <string name="bank_date_order">Format tanggal</string>
+    <string name="bank_statement_status">Status transaksi</string>
+    <string name="bank_original">Asal</string>
+    <string name="bank_own_id">ID transfer antar rekening sendiri</string>
+    <string name="bank_posted_day">Tanggal pembukuan</string>
+    <string name="bank_mapping_save">Ingat kolom</string>
+    <string name="bank_mapping_forget">Lupakan kolom</string>
+    <string name="bank_mapping_hint">Pilih tanggal dan nilai bertanda atau pisahkan kolom pengeluaran dan pemasukan.</string>
+    <string name="bank_formula">Ganti rumus dengan nilai.</string>
+    <string name="bank_unbalanced">Periksa saldo.</string>
+    <string name="bank_pdf_unknown">PDF tidak didukung. Teks hanya dapat dibaca di Android 15 atau lebih baru. Coba CSV atau XLSX.</string>
+    <string name="bank_pdf_locked">PDF diproteksi. Coba CSV atau XLSX.</string>
+    <string name="bank_pdf_scan">PDF tanpa teks. Coba CSV atau XLSX.</string>
+    <string name="bank_statement_invalid">Rekening koran tidak terbaca. Coba CSV atau XLSX.</string>
+</resources>

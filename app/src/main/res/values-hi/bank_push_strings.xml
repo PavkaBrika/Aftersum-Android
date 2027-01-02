@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_push_title">बैंक की सूचनाएँ</string>
+    <string name="bank_push_consent">Android सभी सूचनाओं का ऐक्सेस देता है। Aftersum इस डिवाइस पर सिर्फ़ चुने हुए बैंकों की सूचनाएँ पढ़ता है, PIN लॉक होने पर भी। शुरू में आप हर लेन-देन की जाँच करते हैं। Android सेटिंग में ऐक्सेस बंद कर सकते हैं।</string>
+    <string name="bank_push_access">सूचनाओं का ऐक्सेस</string>
+    <string name="bank_push_select">बैंक ऐप चुनें</string>
+    <string name="bank_push_review">पहले जाँचें</string>
+    <string name="bank_push_unverified">भेजने वाले की पुष्टि नहीं हुई। सिर्फ़ मैन्युअल जाँच करें।</string>
+    <string name="bank_push_gap">कुछ सूचनाएँ छूट सकती हैं। स्टेटमेंट से मिलाएँ।</string>
+    <string name="bank_push_example">उदाहरण से सेट करें</string>
+    <string name="bank_push_text">बिना कोड या निजी जानकारी वाला उदाहरण</string>
+    <string name="bank_push_learn">रकम और श्रेणी चुनें। सिर्फ़ नियम सेव होगा। अपने आप जोड़ने के लिए सत्यापित ऐप, कार्ड, तारीख और अलग-अलग रकम वाली दो पुष्ट सूचनाएँ ज़रूरी हैं।</string>
+    <string name="bank_push_auto">अपने आप जोड़ें</string>
+    <string name="bank_push_live">पिछली सूचना</string>
+    <string name="bank_push_rule">“%1$s” के बाद की रकम</string>
+    <string name="bank_push_no_match">रकम साफ़ नहीं है। दूसरा उदाहरण आज़माएँ।</string>
+    <string name="bank_push_forget">नियम हटाएँ? सेव किए गए लेन-देन बने रहेंगे।</string>
+    <string name="bank_push_disconnect">ऐप का कनेक्शन तोड़कर उसके नियम हटाएँ? सेव किए गए लेन-देन बने रहेंगे।</string>
+    <string name="bank_push_stop">सभी स्रोत रोकें</string>
+    <string name="bank_push_empty">कोई और उपयुक्त बैंक ऐप नहीं मिला।</string>
+</resources>

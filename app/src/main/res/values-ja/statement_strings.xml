@@ -1,0 +1,18 @@
+<resources>
+    <string name="bank_columns">明細の列</string>
+    <string name="bank_header">見出し行</string>
+    <string name="bank_date_order">日付形式</string>
+    <string name="bank_statement_status">状態</string>
+    <string name="bank_original">換算前</string>
+    <string name="bank_own_id">自己口座間の振替ID</string>
+    <string name="bank_posted_day">計上日</string>
+    <string name="bank_mapping_save">列を記憶</string>
+    <string name="bank_mapping_forget">列の設定を削除</string>
+    <string name="bank_mapping_hint">日付と符号付き金額、または支出と収入の列を選択してください。</string>
+    <string name="bank_formula">数式を値に置き換えてください。</string>
+    <string name="bank_unbalanced">残高を確認してください。</string>
+    <string name="bank_pdf_unknown">非対応のPDFです。テキストの読み取りにはAndroid 15以降が必要です。 CSV またはXLSXをお試しください。</string>
+    <string name="bank_pdf_locked">保護されたPDFです。 CSV またはXLSXをお試しください。</string>
+    <string name="bank_pdf_scan">PDFにテキストがありません。 CSV またはXLSXをお試しください。</string>
+    <string name="bank_statement_invalid">明細を読み取れません。 CSV またはXLSXをお試しください。</string>
+</resources>

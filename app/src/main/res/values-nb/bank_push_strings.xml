@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_push_title">Bankvarsler</string>
+    <string name="bank_push_consent">Android gir tilgang til alle varsler. Aftersum behandler bare varsler fra valgte banker på enheten, selv med PIN-lås. I starten ser du over hver transaksjon. Tilgangen kan fjernes i Android-innstillingene.</string>
+    <string name="bank_push_access">Varseltilgang</string>
+    <string name="bank_push_select">Velg bankapp</string>
+    <string name="bank_push_review">Se over først</string>
+    <string name="bank_push_unverified">Avsenderen er ikke bekreftet. Bare manuell kontroll.</string>
+    <string name="bank_push_gap">Noen varsler kan mangle. Sammenlign med en kontoutskrift.</string>
+    <string name="bank_push_example">Konfigurer med eksempel</string>
+    <string name="bank_push_text">Eksempel uten koder eller personopplysninger</string>
+    <string name="bank_push_learn">Velg beløp og kategori. Kun regelen lagres. Automatisk registrering krever en bekreftet app, kort, dato og to bekreftede varsler med ulike beløp.</string>
+    <string name="bank_push_auto">Legg til automatisk</string>
+    <string name="bank_push_live">Siste varsel</string>
+    <string name="bank_push_rule">Beløp etter «%1$s»</string>
+    <string name="bank_push_no_match">Beløpet er uklart. Prøv et annet eksempel.</string>
+    <string name="bank_push_forget">Slette regelen? Lagrede transaksjoner beholdes.</string>
+    <string name="bank_push_disconnect">Koble fra appen og slette reglene? Lagrede transaksjoner beholdes.</string>
+    <string name="bank_push_stop">Sett alle kilder på pause</string>
+    <string name="bank_push_empty">Fant ingen andre egnede bankapper.</string>
+</resources>

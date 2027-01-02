@@ -1,0 +1,18 @@
+<resources>
+    <string name="bank_columns">Стовпці виписки</string>
+    <string name="bank_header">Рядок заголовків</string>
+    <string name="bank_date_order">Формат дати</string>
+    <string name="bank_statement_status">Статус</string>
+    <string name="bank_original">До конвертації</string>
+    <string name="bank_own_id">ID переказу між своїми рахунками</string>
+    <string name="bank_posted_day">Дата проведення</string>
+    <string name="bank_mapping_save">Запам’ятати стовпці</string>
+    <string name="bank_mapping_forget">Забути стовпці</string>
+    <string name="bank_mapping_hint">Вкажіть дату й суму зі знаком або окремі стовпці для витрат і доходів.</string>
+    <string name="bank_formula">Замініть формули значеннями.</string>
+    <string name="bank_unbalanced">Перевірте залишки.</string>
+    <string name="bank_pdf_unknown">PDF не підтримується. Для читання тексту потрібен Android 15 або новіший. Спробуйте CSV або XLSX.</string>
+    <string name="bank_pdf_locked">PDF захищено. Спробуйте CSV або XLSX.</string>
+    <string name="bank_pdf_scan">У PDF немає тексту. Спробуйте CSV або XLSX.</string>
+    <string name="bank_statement_invalid">Не вдалося прочитати виписку. Спробуйте CSV або XLSX.</string>
+</resources>

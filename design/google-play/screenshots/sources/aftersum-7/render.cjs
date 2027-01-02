@@ -277,6 +277,20 @@ async function barFrom(name) {
     ;[device, glass] = await Promise.all(['back', 'mask'].map((f) => loadImage(skin + f + '.webp')))
     ;[lightBar, darkBar] = await Promise.all(['finance', 'darkGraph'].map(barFrom))
   }
+  if (process.env.BANK_FRAME) {
+    if (profile || market !== 'ru-RU') throw Error('The bank frame needs the Russian phone capture')
+    const shot = await loadImage(process.env.BANK_FRAME)
+    if (shot.width !== 1080 || shot.height !== 2400) throw Error('Invalid capture size')
+    const { c, ctx } = poster()
+    const frame = { width: 942, top: 417, x: 560, angle: -3.5, fx: -25, fy: 76,
+      pop: [43, 864, 994, 569, 50, 990] }
+    current.h[3] = ['Расходы из', 'разных банков']
+    ground(ctx, 3)
+    phone(ctx, shot, device, glass, frame)
+    headline(ctx, frame, 3)
+    await rgb(c, '01b-banks')
+    return
+  }
   async function read(i) {
     const file = path.join(source, (profile ? cards[i].file : cards[i].source) + '.png')
     if (profile) {

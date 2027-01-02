@@ -6,6 +6,7 @@ import android.content.Intent
 
 internal class HabitReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        (context.applicationContext as? com.breckneck.debtbook.app.App)?.startReminders()
         val pending = goAsync()
         val reminders = HabitReminders.get(context)
         if (intent.action == HabitReminders.SNOOZE || intent.action == HabitReminders.REPEAT) {

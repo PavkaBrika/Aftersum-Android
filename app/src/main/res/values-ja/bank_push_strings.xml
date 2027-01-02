@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_push_title">銀行の通知</string>
+    <string name="bank_push_consent">Android ではすべての通知へのアクセスが許可されます。Aftersum は PIN ロック中でも、選択した銀行の通知だけを端末上で処理します。初期設定では毎回内容を確認します。Android の設定でアクセスを解除できます。</string>
+    <string name="bank_push_access">通知へのアクセス</string>
+    <string name="bank_push_select">銀行アプリを選択</string>
+    <string name="bank_push_review">まず確認する</string>
+    <string name="bank_push_unverified">送信元が未確認のため、手動での確認が必要です。</string>
+    <string name="bank_push_gap">通知が届いていない可能性があります。明細と照合してください。</string>
+    <string name="bank_push_example">例から設定</string>
+    <string name="bank_push_text">コードや個人情報を含まない例</string>
+    <string name="bank_push_learn">取引額とカテゴリを選んでください。ルールだけを保存します。自動記録には確認済みのアプリ、カード、日付、金額が異なる確認済みの通知が2件必要です。</string>
+    <string name="bank_push_auto">自動で追加</string>
+    <string name="bank_push_live">最新の通知</string>
+    <string name="bank_push_rule">「%1$s」の後の金額</string>
+    <string name="bank_push_no_match">金額を判定できません。別の例をお試しください。</string>
+    <string name="bank_push_forget">ルールを削除しますか？保存済みの取引は残ります。</string>
+    <string name="bank_push_disconnect">アプリとの接続を解除し、ルールを削除しますか？保存済みの取引は残ります。</string>
+    <string name="bank_push_stop">すべての通知元を一時停止</string>
+    <string name="bank_push_empty">他に該当する銀行アプリがありません。</string>
+</resources>

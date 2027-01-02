@@ -6,6 +6,7 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
+import com.breckneck.debtbook.core.navigation.Banks
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -192,6 +193,9 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         authGate.onCreate(savedInstanceState)
+        if (savedInstanceState?.getBoolean("statementHandled") == true && intent.action == Intent.ACTION_SEND) {
+            intent.action = null
+        }
         updateWindowPrivacy()
         vm.isPINCodeEnabled.observe(this) { updateWindowPrivacy() }
         handledReminder = savedInstanceState?.getString(HANDLED_REMINDER)
@@ -286,7 +290,7 @@ class MainActivity : AppCompatActivity() {
                 replayOnboarding
             }
             val launchTab = if (showOnboarding || restoreNavigation) null else when (intent.action) {
-                ExpenseShortcut.ACTION -> MainTab.FINANCES
+                Intent.ACTION_SEND, ExpenseShortcut.ACTION -> MainTab.FINANCES
                 DebtReminders.ACTION_OPEN -> MainTab.DEBTS
                 HabitReminders.OPEN -> when (intent.reminderKind()) {
                     ReminderKind.DEBT_REVIEW -> MainTab.DEBTS
@@ -462,8 +466,19 @@ class MainActivity : AppCompatActivity() {
         openExternalDestination()
     }
 
+    internal var statementRequest by androidx.compose.runtime.mutableStateOf<android.net.Uri?>(null)
+
     private fun openExternalDestination() {
         when (intent.action) {
+            Intent.ACTION_SEND -> {
+                val nav = navController ?: return
+                if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !canAccessApp()) return
+                val uri = intent.data?.takeIf { it.scheme == "content" } ?: return
+                intent.action = null
+                intent.data = null
+                statementRequest = uri
+                if (nav.currentDestination?.isScreen<Banks>() != true) nav.navigate(Banks)
+            }
             ExpenseShortcut.ACTION -> {
                 val nav = navController ?: return
                 if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !canAccessApp()) return
@@ -988,6 +1003,7 @@ class MainActivity : AppCompatActivity() {
         authGate.onSaveInstanceState(outState)
         outState.putString(HANDLED_REMINDER, handledReminder)
         outState.putBoolean(SHORTCUT_HANDLED, intent.action != ExpenseShortcut.ACTION)
+        outState.putBoolean("statementHandled", intent.action != Intent.ACTION_SEND)
         outState.putBoolean(TAB_ROOT_STATE, navController != null)
     }
 

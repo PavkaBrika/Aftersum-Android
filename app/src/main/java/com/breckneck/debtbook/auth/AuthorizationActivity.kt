@@ -84,9 +84,19 @@ class AuthorizationActivity : AppCompatActivity() {
             val paymentReturn = intent.action == Intent.ACTION_VIEW &&
                 intent.dataString == "aftersum://payment-return"
             val expense = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && intent.action == ExpenseShortcut.ACTION
+            val statement = if (intent.action == Intent.ACTION_SEND) runCatching {
+                androidx.core.content.IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, android.net.Uri::class.java)
+                    ?.takeIf { it.scheme == "content" && it.authority != null &&
+                        packageManager.resolveContentProvider(it.authority!!, 0)?.packageName != packageName }
+            }.getOrNull() else null
             // Launcher extras are untrusted. Forward only the requested destination.
             startActivity(Intent(this, MainActivity::class.java).apply {
                 action = when {
+                    statement != null -> {
+                        data = statement
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                        Intent.ACTION_SEND
+                    }
                     expense -> ExpenseShortcut.ACTION
                     paymentReturn -> MainActivity.ACTION_OPEN_PAYMENT_RETURN
                     else -> MainActivity.ACTION_OPEN_FROM_LAUNCHER

@@ -3,6 +3,7 @@ package com.breckneck.debtbook.settings.synchronization
 import com.breckneck.deptbook.domain.backup.BackupCodec
 import com.breckneck.deptbook.domain.backup.FirstEntryHistory
 import com.breckneck.deptbook.domain.model.AppDataLists
+import database.BankWriteGuard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -62,8 +63,10 @@ internal class BackupTransfer(
                     goal.copy(photoPath = path)
                 })
                 // Failure to retain a usable previous snapshot cancels restore too.
-                retainPrevious(snapshot())
-                replaceCurrentData(data) // Repository replaces all tables in one Room transaction.
+                BankWriteGuard.mutex.withLock {
+                    retainPrevious(snapshot())
+                    replaceCurrentData(data) // Repository replaces all tables in one Room transaction.
+                }
             } catch (error: Throwable) {
                 createdPhotos.forEach { photos?.discard(it) }
                 throw error

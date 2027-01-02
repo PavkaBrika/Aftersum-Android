@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_push_title">Powiadomienia bankowe</string>
+    <string name="bank_push_consent">Android daje dostęp do wszystkich powiadomień. Aftersum przetwarza na urządzeniu tylko powiadomienia wybranych banków, nawet przy blokadzie PIN. Domyślnie sprawdzasz każdą transakcję. Dostęp możesz cofnąć w ustawieniach Androida.</string>
+    <string name="bank_push_access">Dostęp do powiadomień</string>
+    <string name="bank_push_select">Wybierz aplikację banku</string>
+    <string name="bank_push_review">Najpierw sprawdź</string>
+    <string name="bank_push_unverified">Niezweryfikowany nadawca. Tylko ręczna weryfikacja.</string>
+    <string name="bank_push_gap">Niektórych powiadomień może brakować. Porównaj z wyciągiem.</string>
+    <string name="bank_push_example">Ustaw na przykładzie</string>
+    <string name="bank_push_text">Przykład bez kodów i danych osobowych</string>
+    <string name="bank_push_learn">Wybierz kwotę i kategorię. Zapiszemy tylko regułę. Automatyczny zapis wymaga zweryfikowanej aplikacji, karty, daty i dwóch potwierdzonych powiadomień z różnymi kwotami.</string>
+    <string name="bank_push_auto">Dodawaj automatycznie</string>
+    <string name="bank_push_live">Ostatnie powiadomienie</string>
+    <string name="bank_push_rule">Kwota po „%1$s”</string>
+    <string name="bank_push_no_match">Nie udało się ustalić kwoty. Spróbuj innego przykładu.</string>
+    <string name="bank_push_forget">Usunąć regułę? Zapisane transakcje pozostaną.</string>
+    <string name="bank_push_disconnect">Odłączyć aplikację i usunąć jej reguły? Zapisane transakcje pozostaną.</string>
+    <string name="bank_push_stop">Wstrzymaj wszystkie źródła</string>
+    <string name="bank_push_empty">Nie znaleziono innych odpowiednich aplikacji bankowych.</string>
+</resources>

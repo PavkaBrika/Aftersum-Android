@@ -1,0 +1,3 @@
+<resources>
+    <string name="bank_restore_warning">Gjenoppretting erstatter kontoer og importlogg. Konfigurer bankvarsler på nytt etterpå.</string>
+</resources>

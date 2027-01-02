@@ -70,7 +70,7 @@ class FinanceCategoryRepositoryImpl(private val financeCategoryStorage: FinanceC
     }
 }
 
-internal fun FinanceCategoryData.toDomain() = FinanceCategory(
+fun FinanceCategoryData.toDomain() = FinanceCategory(
     id = id,
     name = name,
     state = when (state) {

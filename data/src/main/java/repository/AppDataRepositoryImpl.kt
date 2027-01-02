@@ -12,6 +12,10 @@ import com.breckneck.deptbook.domain.repository.AppDataRepository
 import com.breckneck.deptbook.domain.util.normalizeCurrencyCode
 import database.AppDataBase
 import database.ReminderRestoreHook
+import com.breckneck.deptbook.domain.bank.validateBankData
+import entity.BankAccountData
+import entity.BankBatchData
+import entity.BankEntryData
 import entity.Debt
 import entity.toEntity
 import entity.FinanceCategoryData
@@ -33,7 +37,7 @@ class AppDataRepositoryImpl(context: Context) : AppDataRepository {
                 it.toDomain()
             },
             financeCategoryList = dao.getAllFinanceCategories().map(FinanceCategoryData::toDomain),
-            financeList = dao.getAllFinances().map {
+            financeList = dao.backupFinances().map {
                 Finance(id = it.id, sum = it.sum, date = it.date, info = it.info, financeCategoryId = it.financeCategoryId, currency = it.currency, calendarDay = it.calendarDay)
             },
             goalList = dao.getAllGoals().map {
@@ -42,12 +46,16 @@ class AppDataRepositoryImpl(context: Context) : AppDataRepository {
             goalDepositList = dao.getAllGoalDeposits().map(GoalDepositData::toDomain),
             journalEntryList = dao.getAllJournalEntries().map(JournalEntryData::toDomain),
             expenseLimits = dao.expenseLimits().map { it.toDomain() },
+            bankAccounts = dao.backupAccounts().map { it.account },
+            bankBatches = dao.backupBatches().map { it.batch },
+            bankEntries = dao.backupEntries().map { it.entry },
         )
     }
 
     override fun replaceAllAppData(appDataLists: AppDataLists) = synchronized(ReminderRestoreHook.datasetLock) {
         appDataLists.validateJournal()
         appDataLists.validateExpenseLimits()
+        appDataLists.validateBankData()
         db.appDao().replaceAllAppData(
             humans = appDataLists.humanList.map { it.toEntity() },
             debts = appDataLists.debtList.map { debt ->
@@ -68,6 +76,9 @@ class AppDataRepositoryImpl(context: Context) : AppDataRepository {
             goalDeposits = appDataLists.goalDepositList.map(GoalDeposit::toEntity),
             journalEntries = appDataLists.journalEntryList.map { it.toEntity() },
             expenseLimits = appDataLists.expenseLimits.map { it.toEntity() },
+            bankAccounts = appDataLists.bankAccounts.map(::BankAccountData),
+            bankBatches = appDataLists.bankBatches.map(::BankBatchData),
+            bankEntries = appDataLists.bankEntries.map(::BankEntryData),
         )
         ReminderRestoreHook.afterHabitRestore?.invoke()
         ReminderRestoreHook.afterRestore?.invoke()

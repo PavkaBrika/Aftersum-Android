@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_push_title">Банк хабарландырулары</string>
+    <string name="bank_push_consent">Android барлық хабарландыруға рұқсат береді. Aftersum құрылғыда тек таңдалған банктердің хабарландыруларын PIN арқылы құлыптаулы кезде де өңдейді. Алдымен әр операцияны тексересіз. Рұқсатты Android баптауларынан қайтарып алуға болады.</string>
+    <string name="bank_push_access">Хабарландыруларға рұқсат</string>
+    <string name="bank_push_select">Банк қолданбасын таңдау</string>
+    <string name="bank_push_review">Алдымен тексеру</string>
+    <string name="bank_push_unverified">Жіберуші расталмады. Тек қолмен тексеру.</string>
+    <string name="bank_push_gap">Кейбір хабарландырулар келмеуі мүмкін. Үзінді көшірмемен салыстырыңыз.</string>
+    <string name="bank_push_example">Мысал арқылы баптау</string>
+    <string name="bank_push_text">Кодтар мен жеке деректерсіз мысал</string>
+    <string name="bank_push_learn">Сома мен санатты таңдаңыз. Тек ереже сақталады. Автоматты жазу үшін расталған қолданба, карта, күн және сомалары әртүрлі екі расталған хабарландыру қажет.</string>
+    <string name="bank_push_auto">Автоматты қосу</string>
+    <string name="bank_push_live">Соңғы хабарландыру</string>
+    <string name="bank_push_rule">«%1$s» сөзінен кейінгі сома</string>
+    <string name="bank_push_no_match">Сома анықталмады. Басқа мысал келтіріңіз.</string>
+    <string name="bank_push_forget">Ережені жою керек пе? Жазылған операциялар сақталады.</string>
+    <string name="bank_push_disconnect">Қолданбаны ажыратып, ережелерін жою керек пе? Жазылған операциялар сақталады.</string>
+    <string name="bank_push_stop">Барлық көзді кідірту</string>
+    <string name="bank_push_empty">Басқа қолайлы банк қолданбалары табылмады.</string>
+</resources>

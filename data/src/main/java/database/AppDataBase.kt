@@ -6,6 +6,11 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
+import entity.BankAccountData
+import entity.BankBatchData
+import entity.BankEntryData
+import entity.BankEpoch
+import entity.BudgetFinance
 import entity.Debt
 import entity.ExpenseLimitData
 import entity.FinanceCategoryData
@@ -18,13 +23,16 @@ import util.DATA_BASE_NAME
 
 
 @Database(
-    entities = [Human::class, Debt::class, FinanceData::class, FinanceCategoryData::class, GoalData::class, GoalDepositData::class, JournalEntryData::class, ExpenseLimitData::class],
-    version = 26
+    entities = [Human::class, Debt::class, FinanceData::class, FinanceCategoryData::class, GoalData::class, GoalDepositData::class, JournalEntryData::class,
+        ExpenseLimitData::class, BankAccountData::class, BankBatchData::class, BankEntryData::class, BankEpoch::class],
+    views = [BudgetFinance::class],
+    version = 27
 )
 @TypeConverters(Converters::class)
 abstract class AppDataBase : RoomDatabase() {
 
     abstract fun appDao(): AppDao
+    abstract fun bankDao(): BankDao
 
     companion object {
         @Volatile

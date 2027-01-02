@@ -1,0 +1,3 @@
+<resources>
+    <string name="bank_restore_warning">還原會取代帳戶及匯入紀錄。還原後請重新設定銀行通知。</string>
+</resources>

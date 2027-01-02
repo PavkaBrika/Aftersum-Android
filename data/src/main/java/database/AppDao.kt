@@ -11,6 +11,9 @@ import com.breckneck.deptbook.domain.usecase.Debt.RepaymentExceedsRemaining
 import com.breckneck.deptbook.domain.usecase.Goal.GoalCurrencyPrecisionMismatch
 import java.util.UUID
 import androidx.room.*
+import entity.BankAccountData
+import entity.BankBatchData
+import entity.BankEntryData
 import entity.Debt
 import entity.ExpenseLimitData
 import entity.FinanceCategoryData
@@ -34,7 +37,7 @@ interface AppDao {
     @Query("SELECT EXISTS(SELECT 1 FROM human)")
     fun hasDebtPeople(): Boolean
 
-    @Query("SELECT EXISTS(SELECT 1 FROM FinanceData)")
+    @Query("SELECT EXISTS(SELECT 1 FROM BudgetFinance)")
     fun hasFinanceEntries(): Boolean
 
     @Query("SELECT EXISTS(SELECT 1 FROM GoalData)")
@@ -304,11 +307,11 @@ interface AppDao {
     fun updateDebt(debt: Debt)
 
     @Query("""SELECT DISTINCT category.state FROM FinanceCategoryData category
-        JOIN FinanceData entry ON entry.financeCategoryId = category.id""")
+        JOIN BudgetFinance entry ON entry.financeCategoryId = category.id""")
     fun reminderFinanceKinds(): List<FinanceCategoryStateData>
 
     @Query("""SELECT DISTINCT category.state FROM FinanceCategoryData category
-        JOIN FinanceData entry ON entry.financeCategoryId = category.id
+        JOIN BudgetFinance entry ON entry.financeCategoryId = category.id
         WHERE entry.calendarDay = :day OR (entry.calendarDay IS NULL AND entry.date >= :start AND entry.date < :end)""")
     fun reminderFinanceKindsOn(day: String, start: Long, end: Long): List<FinanceCategoryStateData>
 
@@ -317,17 +320,17 @@ interface AppDao {
     fun reminderLatestTopUps(now: Long): List<LatestGoalTopUp>
 
     //Finance
-    @Query("SELECT * from financedata")
+    @Query("SELECT * from BudgetFinance")
     fun getAllFinances(): List<FinanceData>
 
-    @Query("SELECT DISTINCT currency FROM FinanceData ORDER BY currency")
+    @Query("SELECT DISTINCT currency FROM BudgetFinance ORDER BY currency")
     fun financeCurrencies(): List<String>
 
     // Legacy rows have no calendar day. Resolve them in the same local time zone as the feed.
-    @Query("""SELECT * FROM FinanceData WHERE calendarDay BETWEEN :first AND :last OR calendarDay IS NULL""")
+    @Query("""SELECT * FROM BudgetFinance WHERE calendarDay BETWEEN :first AND :last OR calendarDay IS NULL""")
     fun financePeriodRows(first: String, last: String): List<FinanceData>
 
-    @Query("SELECT * from financedata WHERE financeCategoryId = :categoryId ORDER BY date DESC")
+    @Query("SELECT * from BudgetFinance WHERE financeCategoryId = :categoryId ORDER BY date DESC")
     suspend fun getFinanceByCategoryId(categoryId: Int): List<FinanceData>
 
     @Query("DELETE FROM financeData WHERE financeCategoryId = :financeCategoryId")
@@ -402,7 +405,7 @@ interface AppDao {
     // Legacy timestamps have no calendarDay and are resolved in local time, as on the finance feed.
     @Query("""
         SELECT entry.* FROM ExpenseLimitData AS rule
-        JOIN FinanceData AS entry ON entry.financeCategoryId = rule.categoryId AND entry.currency = rule.currency
+        JOIN BudgetFinance AS entry ON entry.financeCategoryId = rule.categoryId AND entry.currency = rule.currency
         WHERE (:categoryId IS NULL OR rule.categoryId = :categoryId)
             AND (:currency IS NULL OR rule.currency = :currency)
             AND (entry.calendarDay BETWEEN :month || '-01' AND :month || '-31' OR entry.calendarDay IS NULL)
@@ -617,6 +620,40 @@ interface AppDao {
     @Update
     fun updateGoalDeposit(goalDepositData: GoalDepositData)
 
+    // Only backup and reconciliation read the original budget rows, including transfers.
+    @Query("SELECT * FROM FinanceData")
+    fun backupFinances(): List<FinanceData>
+
+    @Query("SELECT * FROM BankAccount")
+    fun backupAccounts(): List<BankAccountData>
+
+    @Query("SELECT * FROM BankBatch")
+    fun backupBatches(): List<BankBatchData>
+
+    @Query("SELECT * FROM BankEntry")
+    fun backupEntries(): List<BankEntryData>
+
+    @Query("DELETE FROM BankEntry")
+    fun clearBankEntries()
+
+    @Query("DELETE FROM BankBatch")
+    fun clearBankBatches()
+
+    @Query("DELETE FROM BankAccount")
+    fun clearBankAccounts()
+
+    @Query("DELETE FROM BankEpoch")
+    fun invalidateBankApprovals()
+
+    @Insert
+    fun restoreAccounts(accounts: List<BankAccountData>)
+
+    @Insert
+    fun restoreBatches(batches: List<BankBatchData>)
+
+    @Insert
+    fun restoreEntries(entries: List<BankEntryData>)
+
     // Atomic full-DB restore used by synchronization
     @Transaction
     fun replaceAllAppData(
@@ -628,9 +665,16 @@ interface AppDao {
         goalDeposits: List<GoalDepositData>,
         journalEntries: List<JournalEntryData> = emptyList(),
         expenseLimits: List<ExpenseLimitData> = emptyList(),
+        bankAccounts: List<BankAccountData> = emptyList(),
+        bankBatches: List<BankBatchData> = emptyList(),
+        bankEntries: List<BankEntryData> = emptyList(),
     ) {
         RepaymentPolicy.validate(debts.map { it.toDomain() })
         // Delete children before parents to respect FK constraints
+        invalidateBankApprovals()
+        clearBankEntries()
+        clearBankBatches()
+        clearBankAccounts()
         deleteAllFinances()
         deleteAllGoalDeposits()
         deleteAllDebts()
@@ -646,6 +690,9 @@ interface AppDao {
         insertAllFinances(finances)
         insertAllGoalDeposits(goalDeposits)
         insertExpenseLimits(expenseLimits)
+        restoreAccounts(bankAccounts)
+        restoreBatches(bankBatches)
+        restoreEntries(bankEntries)
     }
 }
 

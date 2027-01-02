@@ -22,6 +22,11 @@ import androidx.compose.material.icons.outlined.PieChartOutline
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import database.AppDataBase
+import database.BankSourceLabel
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Dispatchers
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -120,6 +125,7 @@ internal fun FinanceScreen(
     onCurrencyClick: (String, List<String>) -> Unit,
     onSearch: () -> Unit,
     onImportCsv: () -> Unit,
+    onBanks: () -> Unit,
     claimAddTip: () -> Boolean,
     onPeriodSelected: (FinancePeriod) -> Unit,
     reminderOffer: @Composable (suspend () -> Unit) -> Unit,
@@ -163,6 +169,12 @@ internal fun FinanceScreen(
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { vm.setDirection(filters[it], version) }
     }
+    val databaseContext = LocalContext.current.applicationContext
+    val bankSources by remember(databaseContext) {
+        AppDataBase(databaseContext).bankDao().sourceLabels().map { labels ->
+            labels.associateBy { it.financeId }
+        }.flowOn(Dispatchers.IO)
+    }.collectAsState(emptyMap())
     BubbleScaffold(
         hostInsets = hostInsets,
         // The feed has no text input. Older devices may retain the currency search IME
@@ -200,6 +212,12 @@ internal fun FinanceScreen(
                                 dismiss()
                                 onImportCsv()
                             })
+                            BubbleActionItem(stringResource(R.string.bank_title), Icons.Outlined.AccountBalanceWallet,
+                                modifier = tracking.menuAction(EntryAction.OPEN_BANKS), onClick = {
+                                    dismiss()
+                                    tracking.pressed(EntryAction.OPEN_BANKS)
+                                    onBanks()
+                                })
                             if (shortcut.canPin) {
                                 val context = LocalContext.current
                                 val action = EntryAction.PIN_EXPENSE_MENU
@@ -339,28 +357,30 @@ internal fun FinanceScreen(
             LaunchedEffect(pager.settledPage, list) {
                 if (page != pager.settledPage) list.scrollToItem(0)
             }
-            LazyColumn(
-                Modifier.activeFinancePage(page == pager.currentPage).fillMaxSize()
-                    .testTag("financeFeed-${direction?.name ?: "ALL"}"),
-                state = list,
-                contentPadding = padding,
-            ) {
-                if (state.failed) item {
-                    BubbleOutlinedButton(vm::refresh) { Text(stringResource(R.string.history_retry)) }
-                }
-                when {
-                    state.loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                    empty -> item {
-                        Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
-                            FirstEntryHint(FirstEntrySection.FINANCES, income = direction == FinanceCategoryState.INCOME)
-                        }
+            CompositionLocalProvider(LocalBankSources provides bankSources) {
+                LazyColumn(
+                    Modifier.activeFinancePage(page == pager.currentPage).fillMaxSize()
+                        .testTag("financeFeed-${direction?.name ?: "ALL"}"),
+                    state = list,
+                    contentPadding = padding,
+                ) {
+                    if (state.failed) item {
+                        BubbleOutlinedButton(vm::refresh) { Text(stringResource(R.string.history_retry)) }
                     }
-                    days.isEmpty() -> item { EmptyFinancePeriod() }
-                    else -> financeDays(
-                        days, today, showDates = state.period.interval != FinanceInterval.DAY,
-                        bannerAfter = after,
-                        banner = if (direction == null) banner else null,
-                    ) { actionId = it.entry.id }
+                    when {
+                        state.loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                        empty -> item {
+                            Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
+                                FirstEntryHint(FirstEntrySection.FINANCES, income = direction == FinanceCategoryState.INCOME)
+                            }
+                        }
+                        days.isEmpty() -> item { EmptyFinancePeriod() }
+                        else -> financeDays(
+                            days, today, showDates = state.period.interval != FinanceInterval.DAY,
+                            bannerAfter = after,
+                            banner = if (direction == null) banner else null,
+                        ) { actionId = it.entry.id }
+                    }
                 }
             }
         }
@@ -447,6 +467,8 @@ internal fun FinanceRow.categoryWithArchiveLabel(): String {
     return if (category.archived) "$name · ${stringResource(R.string.csv_archived_category)}" else name
 }
 
+private val LocalBankSources = compositionLocalOf<Map<Int, BankSourceLabel>> { emptyMap() }
+
 @Composable
 private fun FinanceEntryRow(row: FinanceRow, search: String?, inlineDate: String?, onClick: () -> Unit) {
     val colors = bubbleColors()
@@ -478,6 +500,10 @@ private fun FinanceEntryRow(row: FinanceRow, search: String?, inlineDate: String
                 if (inlineDate != null) "${row.entry.currency} · $inlineDate · $category" else category
             } else name
             Text(label, color = colors.muted, style = MaterialTheme.typography.bodySmall)
+        }
+        LocalBankSources.current[row.entry.id]?.let { source ->
+            val suffix = if (source.unverified) " · " + stringResource(R.string.bank_unverified) else ""
+            Text(source.alias + suffix, color = colors.muted, style = MaterialTheme.typography.bodySmall)
         }
         if (stackAmount) amount()
     }

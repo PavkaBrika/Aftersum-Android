@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_push_title">Banknotifikationer</string>
+    <string name="bank_push_consent">Android giver adgang til alle notifikationer. Aftersum behandler kun notifikationer fra valgte banker på enheden, også med PIN-lås. Først tjekker du hver transaktion. Adgangen kan fjernes i Android-indstillingerne.</string>
+    <string name="bank_push_access">Adgang til notifikationer</string>
+    <string name="bank_push_select">Vælg bankapp</string>
+    <string name="bank_push_review">Tjek først</string>
+    <string name="bank_push_unverified">Afsenderen er ikke bekræftet. Kun manuel kontrol.</string>
+    <string name="bank_push_gap">Der kan mangle notifikationer. Sammenlign med et kontoudtog.</string>
+    <string name="bank_push_example">Indstil med eksempel</string>
+    <string name="bank_push_text">Eksempel uden koder eller personlige data</string>
+    <string name="bank_push_learn">Vælg beløb og kategori. Kun reglen gemmes. Automatisk registrering kræver en bekræftet app, kort, dato og to bekræftede notifikationer med forskellige beløb.</string>
+    <string name="bank_push_auto">Tilføj automatisk</string>
+    <string name="bank_push_live">Seneste notifikation</string>
+    <string name="bank_push_rule">Beløb efter ”%1$s”</string>
+    <string name="bank_push_no_match">Beløbet er uklart. Prøv et andet eksempel.</string>
+    <string name="bank_push_forget">Slet reglen? Gemte transaktioner beholdes.</string>
+    <string name="bank_push_disconnect">Frakobl appen og slet dens regler? Gemte transaktioner beholdes.</string>
+    <string name="bank_push_stop">Sæt alle kilder på pause</string>
+    <string name="bank_push_empty">Ingen andre egnede bankapps fundet.</string>
+</resources>

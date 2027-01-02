@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_push_title">Bankaviseringar</string>
+    <string name="bank_push_consent">Android ger åtkomst till alla aviseringar. Aftersum behandlar bara aviseringar från valda banker på enheten, även vid PIN-lås. Först granskar du varje transaktion. Du kan återkalla åtkomsten i Android-inställningarna.</string>
+    <string name="bank_push_access">Åtkomst till aviseringar</string>
+    <string name="bank_push_select">Välj bankapp</string>
+    <string name="bank_push_review">Granska först</string>
+    <string name="bank_push_unverified">Avsändaren är inte verifierad. Endast manuell granskning.</string>
+    <string name="bank_push_gap">Aviseringar kan saknas. Kontrollera mot ett kontoutdrag.</string>
+    <string name="bank_push_example">Ställ in med exempel</string>
+    <string name="bank_push_text">Exempel utan koder eller personuppgifter</string>
+    <string name="bank_push_learn">Välj belopp och kategori. Endast regeln sparas. Automatisk registrering kräver en verifierad app, kort, datum och två bekräftade aviseringar med olika belopp.</string>
+    <string name="bank_push_auto">Lägg till automatiskt</string>
+    <string name="bank_push_live">Senaste avisering</string>
+    <string name="bank_push_rule">Belopp efter ”%1$s”</string>
+    <string name="bank_push_no_match">Beloppet är oklart. Prova ett annat exempel.</string>
+    <string name="bank_push_forget">Ta bort regeln? Sparade transaktioner finns kvar.</string>
+    <string name="bank_push_disconnect">Koppla från appen och ta bort reglerna? Sparade transaktioner finns kvar.</string>
+    <string name="bank_push_stop">Pausa alla källor</string>
+    <string name="bank_push_empty">Inga andra lämpliga bankappar hittades.</string>
+</resources>

@@ -1,0 +1,3 @@
+<resources>
+    <string name="bank_restore_warning">ستحل النسخة الاحتياطية محل الحسابات وسجل الاستيراد. أعد إعداد الإشعارات المصرفية بعد الاستعادة.</string>
+</resources>

@@ -34,7 +34,7 @@ internal fun NavHostController.openExpenseShortcut(activity: MainActivity) {
     // A currency or category picker can be sitting above the unfinished entry.
     fun editing() = navigator.backStack.value.any { entry ->
         with(entry.destination) {
-            isScreen<FinanceForm>() || isScreen<FinanceCategoryForm>() || isScreen<FinanceCsvPreview>() ||
+            isScreen<FinanceForm>() || isScreen<FinanceCategoryForm>() || isScreen<FinanceCsvPreview>() || isScreen<Banks>() ||
                 isScreen<DebtForm>() || isScreen<GoalForm>() || isScreen<EditDebtPerson>() ||
                 isScreen<ReminderEditor>() || entry.savedStateHandle.get<Boolean>(DRAFT_OPEN) == true
         }

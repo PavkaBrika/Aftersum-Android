@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_push_title">Bankmeldingen</string>
+    <string name="bank_push_consent">Android geeft toegang tot alle meldingen. Aftersum verwerkt op dit apparaat alleen meldingen van gekozen banken, ook bij een pincodevergrendeling. Je controleert eerst elke transactie. Trek de toegang in via de Android-instellingen.</string>
+    <string name="bank_push_access">Toegang tot meldingen</string>
+    <string name="bank_push_select">Kies een bankapp</string>
+    <string name="bank_push_review">Eerst controleren</string>
+    <string name="bank_push_unverified">Afzender niet geverifieerd. Alleen handmatige controle.</string>
+    <string name="bank_push_gap">Er kunnen meldingen ontbreken. Vergelijk met een afschrift.</string>
+    <string name="bank_push_example">Instellen met voorbeeld</string>
+    <string name="bank_push_text">Voorbeeld zonder codes of persoonlijke gegevens</string>
+    <string name="bank_push_learn">Kies bedrag en categorie. Alleen de regel wordt opgeslagen. Automatisch boeken vereist een geverifieerde app, kaart, datum en twee bevestigde meldingen met verschillende bedragen.</string>
+    <string name="bank_push_auto">Automatisch toevoegen</string>
+    <string name="bank_push_live">Laatste melding</string>
+    <string name="bank_push_rule">Bedrag na ‘%1$s’</string>
+    <string name="bank_push_no_match">Bedrag niet duidelijk. Probeer een ander voorbeeld.</string>
+    <string name="bank_push_forget">Regel verwijderen? Opgeslagen transacties blijven behouden.</string>
+    <string name="bank_push_disconnect">App loskoppelen en regels verwijderen? Opgeslagen transacties blijven behouden.</string>
+    <string name="bank_push_stop">Alle bronnen pauzeren</string>
+    <string name="bank_push_empty">Geen andere geschikte bankapps gevonden.</string>
+</resources>

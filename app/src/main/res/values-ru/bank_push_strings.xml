@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_push_title">Уведомления банков</string>
+    <string name="bank_push_consent">Android открывает доступ ко всем уведомлениям. Aftersum обрабатывает на устройстве только уведомления выбранных банков, даже при блокировке PIN-кодом. Сначала вы проверяете каждую операцию. Доступ можно отозвать в настройках Android.</string>
+    <string name="bank_push_access">Доступ к уведомлениям</string>
+    <string name="bank_push_select">Выбрать приложение банка</string>
+    <string name="bank_push_review">Сначала проверять</string>
+    <string name="bank_push_unverified">Отправитель не проверен. Только ручная проверка.</string>
+    <string name="bank_push_gap">Некоторые уведомления могли не прийти. Сверьте операции с выпиской.</string>
+    <string name="bank_push_example">Настроить по примеру</string>
+    <string name="bank_push_text">Пример без кодов и личных данных</string>
+    <string name="bank_push_learn">Выберите сумму операции и категорию. Сохранится только правило. Для автозаписи нужны проверенное приложение, карта, дата и два подтверждённых уведомления с разными суммами.</string>
+    <string name="bank_push_auto">Добавлять автоматически</string>
+    <string name="bank_push_live">Последнее уведомление</string>
+    <string name="bank_push_rule">Сумма после «%1$s»</string>
+    <string name="bank_push_no_match">Не удалось надёжно определить сумму. Попробуйте другой пример.</string>
+    <string name="bank_push_forget">Удалить правило? Записанные операции сохранятся.</string>
+    <string name="bank_push_disconnect">Отключить приложение и удалить его правила? Записанные операции сохранятся.</string>
+    <string name="bank_push_stop">Приостановить все источники</string>
+    <string name="bank_push_empty">Других подходящих приложений банков не найдено.</string>
+</resources>

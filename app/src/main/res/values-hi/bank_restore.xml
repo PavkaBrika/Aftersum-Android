@@ -1,0 +1,3 @@
+<resources>
+    <string name="bank_restore_warning">बैकअप बहाल करने से खाते और आयात का इतिहास बदल जाएंगे। इसके बाद बैंक की सूचनाएँ फिर से सेट करें।</string>
+</resources>

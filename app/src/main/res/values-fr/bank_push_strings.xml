@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_push_title">Notifications bancaires</string>
+    <string name="bank_push_consent">Android donne accès à toutes les notifications. Aftersum traite sur cet appareil uniquement celles des banques choisies, même avec le verrouillage par code PIN. Vous vérifiez d’abord chaque opération. Vous pouvez retirer cet accès dans les paramètres Android.</string>
+    <string name="bank_push_access">Accès aux notifications</string>
+    <string name="bank_push_select">Choisir une application bancaire</string>
+    <string name="bank_push_review">Vérifier d’abord</string>
+    <string name="bank_push_unverified">Expéditeur non vérifié. Vérification manuelle uniquement.</string>
+    <string name="bank_push_gap">Des notifications peuvent manquer. Comparez avec un relevé.</string>
+    <string name="bank_push_example">Configurer par l’exemple</string>
+    <string name="bank_push_text">Exemple sans code ni donnée personnelle</string>
+    <string name="bank_push_learn">Choisissez le montant et la catégorie. Seule la règle sera enregistrée. L’ajout automatique nécessite une application vérifiée, une carte, une date et deux notifications confirmées avec des montants différents.</string>
+    <string name="bank_push_auto">Ajouter automatiquement</string>
+    <string name="bank_push_live">Dernière notification</string>
+    <string name="bank_push_rule">Montant après « %1$s »</string>
+    <string name="bank_push_no_match">Montant incertain. Essayez un autre exemple.</string>
+    <string name="bank_push_forget">Supprimer la règle ? Les opérations enregistrées seront conservées.</string>
+    <string name="bank_push_disconnect">Déconnecter l’application et supprimer ses règles ? Les opérations enregistrées seront conservées.</string>
+    <string name="bank_push_stop">Suspendre toutes les sources</string>
+    <string name="bank_push_empty">Aucune autre application bancaire compatible trouvée.</string>
+</resources>

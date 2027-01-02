@@ -1,0 +1,3 @@
+<resources>
+    <string name="bank_restore_warning">Obnovení nahradí účty a historii importu. Potom znovu nastavte bankovní oznámení.</string>
+</resources>

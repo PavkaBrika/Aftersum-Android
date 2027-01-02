@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_push_title">Notificações bancárias</string>
+    <string name="bank_push_consent">O Android dá acesso a todas as notificações. O Aftersum só processa no dispositivo as dos bancos selecionados, mesmo com bloqueio por PIN. No início, tem de rever cada movimento. Pode revogar o acesso nas definições do Android.</string>
+    <string name="bank_push_access">Acesso às notificações</string>
+    <string name="bank_push_select">Escolher a aplicação do banco</string>
+    <string name="bank_push_review">Rever primeiro</string>
+    <string name="bank_push_unverified">Remetente não verificado. Apenas revisão manual.</string>
+    <string name="bank_push_gap">Pode haver notificações em falta. Compare com o extrato.</string>
+    <string name="bank_push_example">Configurar com um exemplo</string>
+    <string name="bank_push_text">Exemplo sem códigos ou dados pessoais</string>
+    <string name="bank_push_learn">Escolha o montante e a categoria. Só a regra é guardada. O registo automático exige uma aplicação verificada, um cartão, a data e duas notificações confirmadas com montantes diferentes.</string>
+    <string name="bank_push_auto">Adicionar automaticamente</string>
+    <string name="bank_push_live">Última notificação</string>
+    <string name="bank_push_rule">Montante após «%1$s»</string>
+    <string name="bank_push_no_match">Montante incerto. Experimente outro exemplo.</string>
+    <string name="bank_push_forget">Eliminar a regra? Os movimentos guardados serão mantidos.</string>
+    <string name="bank_push_disconnect">Desligar a aplicação e eliminar as suas regras? Os movimentos guardados serão mantidos.</string>
+    <string name="bank_push_stop">Suspender todas as fontes</string>
+    <string name="bank_push_empty">Não foram encontradas outras aplicações bancárias adequadas.</string>
+</resources>

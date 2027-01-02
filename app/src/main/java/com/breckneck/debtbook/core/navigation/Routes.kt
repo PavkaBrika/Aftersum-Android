@@ -39,6 +39,7 @@ internal data class FinanceLimits(
 )
 
 @Serializable internal data object Finances
+@Serializable internal data object Banks
 @Serializable internal data object EntrySearch
 @Serializable internal data class FinanceCsvPreview(val uri: String)
 @Serializable internal data object Goals

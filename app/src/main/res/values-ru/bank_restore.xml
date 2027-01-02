@@ -1,0 +1,3 @@
+<resources>
+    <string name="bank_restore_warning">Копия заменит счета и историю импорта. После восстановления заново настройте банковские уведомления.</string>
+</resources>

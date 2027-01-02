@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_push_title">Pankki-ilmoitukset</string>
+    <string name="bank_push_consent">Android antaa pääsyn kaikkiin ilmoituksiin. Aftersum käsittelee laitteella vain valittujen pankkien ilmoituksia myös PIN-lukituksen aikana. Aluksi tarkistat jokaisen tapahtuman. Voit perua luvan Androidin asetuksissa.</string>
+    <string name="bank_push_access">Ilmoitusten käyttöoikeus</string>
+    <string name="bank_push_select">Valitse pankkisovellus</string>
+    <string name="bank_push_review">Tarkista ensin</string>
+    <string name="bank_push_unverified">Lähettäjää ei vahvistettu. Vain manuaalinen tarkistus.</string>
+    <string name="bank_push_gap">Ilmoituksia saattaa puuttua. Vertaa tiliotteeseen.</string>
+    <string name="bank_push_example">Määritä esimerkillä</string>
+    <string name="bank_push_text">Esimerkki ilman koodeja tai henkilötietoja</string>
+    <string name="bank_push_learn">Valitse summa ja luokka. Vain sääntö tallennetaan. Automaattinen kirjaus vaatii vahvistetun sovelluksen, kortin, päivämäärän ja kaksi vahvistettua ilmoitusta eri summilla.</string>
+    <string name="bank_push_auto">Lisää automaattisesti</string>
+    <string name="bank_push_live">Uusin ilmoitus</string>
+    <string name="bank_push_rule">Summa sanan ”%1$s” jälkeen</string>
+    <string name="bank_push_no_match">Summa on epäselvä. Kokeile toista esimerkkiä.</string>
+    <string name="bank_push_forget">Poistetaanko sääntö? Tallennetut tapahtumat säilyvät.</string>
+    <string name="bank_push_disconnect">Katkaistaanko yhteys sovellukseen ja poistetaanko sen säännöt? Tallennetut tapahtumat säilyvät.</string>
+    <string name="bank_push_stop">Keskeytä kaikki lähteet</string>
+    <string name="bank_push_empty">Muita sopivia pankkisovelluksia ei löytynyt.</string>
+</resources>
