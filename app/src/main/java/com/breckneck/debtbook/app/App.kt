@@ -6,7 +6,10 @@ import android.content.IntentFilter
 import androidx.core.content.ContextCompat
 import android.content.res.Configuration
 import com.breckneck.debtbook.common.MoneyRegion
+import android.app.Activity
 import android.app.Application
+import android.os.Bundle
+import com.breckneck.debtbook.finance.bank.hasBankAccess
 import android.content.Context
 import android.util.Log
 import com.breckneck.debtbook.BuildConfig
@@ -41,9 +44,37 @@ class App: Application() {
             override fun onReceive(context: Context, intent: Intent) = MoneyRegion.refresh(context)
         }, IntentFilter(Intent.ACTION_LOCALE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
 
+        // A listener bind can be the sole reason the process exists. Wait for a real
+        // Activity before starting analytics/ads. A reminder receiver starts its own work.
+        if (!hasBankAccess()) {
+            initializeForActivity()
+            return
+        }
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+                unregisterActivityLifecycleCallbacks(this)
+                initializeForActivity()
+            }
+            override fun onActivityStarted(activity: Activity) = Unit
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivityStopped(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
+    }
+
+    private var remindersStarted = false
+
+    internal fun startReminders() {
+        if (remindersStarted) return
+        remindersStarted = true
         com.breckneck.debtbook.debt.reminders.DebtReminders.get(this).start()
         com.breckneck.debtbook.reminders.HabitReminders.get(this).start()
+    }
 
+    private fun initializeForActivity() {
+        startReminders()
         YandexAds.setUserConsent(false)
         YandexAds.setAppAdAnalyticsReporting(false)
         if (BuildConfig.APPMETRICA_API_KEY.isNotEmpty()) {

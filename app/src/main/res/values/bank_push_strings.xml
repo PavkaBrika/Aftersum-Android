@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_push_title">Bank notifications</string>
+    <string name="bank_push_consent">Android grants access to all notifications. Aftersum only reads selected banking apps on this device, even when locked with a PIN. Transactions need review by default. You can turn off access in Android settings.</string>
+    <string name="bank_push_access">Notification access</string>
+    <string name="bank_push_select">Choose a banking app</string>
+    <string name="bank_push_review">Review first</string>
+    <string name="bank_push_unverified">Unverified sender. Review only.</string>
+    <string name="bank_push_gap">Some alerts may be missing. Check against a statement.</string>
+    <string name="bank_push_example">Teach by example</string>
+    <string name="bank_push_text">Example without codes or personal data</string>
+    <string name="bank_push_learn">Choose the transaction amount and category. Only the rule is saved. Automatic entry requires a verified app, card, date and two confirmed notifications with different amounts.</string>
+    <string name="bank_push_auto">Add automatically</string>
+    <string name="bank_push_live">Latest notification</string>
+    <string name="bank_push_rule">Amount after “%1$s”</string>
+    <string name="bank_push_no_match">Cannot identify a safe amount. Try a different example.</string>
+    <string name="bank_push_forget">Remove the rule? Saved transactions will stay.</string>
+    <string name="bank_push_disconnect">Disconnect the app and remove its rules? Saved transactions will stay.</string>
+    <string name="bank_push_stop">Pause all sources</string>
+</resources>

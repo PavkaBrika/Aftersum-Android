@@ -6,6 +6,7 @@ import android.content.Intent
 
 class DebtReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        (context.applicationContext as? com.breckneck.debtbook.app.App)?.startReminders()
         val pending = goAsync()
         val reminders = DebtReminders.get(context)
         if (intent.action == DebtReminders.SNOOZE || intent.action == DebtReminders.REPEAT) {

@@ -1,0 +1,34 @@
+package com.breckneck.bankfixture;
+
+import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.os.Build;
+import android.os.Bundle;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+public final class Example extends Activity {
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        Notification.Builder builder;
+        if (Build.VERSION.SDK_INT >= 26) {
+            manager.createNotificationChannel(new NotificationChannel(
+                "ledger", "Synthetic alert", NotificationManager.IMPORTANCE_LOW));
+            builder = new Notification.Builder(this, "ledger");
+        } else {
+            builder = new Notification.Builder(this);
+        }
+        int amount = getIntent().getIntExtra("amount", 360);
+        String day = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date());
+        String body = "Карта ••8600 Списано " + amount + " ₽. Кафе. Остаток 92 640 ₽. " + day;
+        if (amount == 0) body = "Код подтверждения покупки 360 ₽";
+        manager.notify(getIntent().getIntExtra("id", 1), builder
+            .setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("Aftersum Test Bank")
+            .setContentText(body).setStyle(new Notification.BigTextStyle().bigText(body)).build());
+        finish();
+    }
+}
