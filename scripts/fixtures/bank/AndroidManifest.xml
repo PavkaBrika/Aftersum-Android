@@ -2,6 +2,7 @@
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="36"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application android:label="Aftersum Test Bank" android:allowBackup="false">
+        <receiver android:name=".Example$Publish" android:permission="android.permission.DUMP" android:exported="true" />
         <provider android:name=".Statement" android:authorities="com.breckneck.bankfixture.documents"
             android:exported="false" android:grantUriPermissions="true" />
         <activity android:name=".Example" android:exported="true">

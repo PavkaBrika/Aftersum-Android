@@ -24,9 +24,8 @@ class BankAlertJourneyTest {
         assumeTrue(InstrumentationRegistry.getArguments().getString("bankPushJourney") == "fixture")
         val context = ApplicationProvider.getApplicationContext<Context>()
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        fun shell(command: String) {
-            ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.readBytes() }
-        }
+        fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command))
+            .bufferedReader().use { it.readText() }
         val component = "com.breckneck.debtbook/com.breckneck.debtbook.finance.bank.BankAlertService"
         val original = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
         fun access(enabled: Boolean) {
@@ -55,7 +54,9 @@ class BankAlertJourneyTest {
             val category = dao.categories().first { !it.archived && it.state == FinanceCategoryStateData.EXPENSE }.id
             check(PushSources.load(context, epoch).sources.isEmpty())
             suspend fun send(amount: Int, id: Int) {
-                shell("am start -n com.breckneck.bankfixture/.Example --ei amount $amount --ei id $id --ez draft $draft")
+                val reply = shell("am broadcast -f 0x20 -n 'com.breckneck.bankfixture/.Example\$Publish' " +
+                    "--ei amount $amount --ei id $id --ez draft $draft")
+                check("result=-1" in reply) { "Test notification was not posted" }
                 delay(900)
             }
             suspend fun awaitCount(count: Int) {
