@@ -1,5 +1,8 @@
 package com.breckneck.deptbook.domain.model
 
+import com.breckneck.deptbook.domain.bank.BankAccount
+import com.breckneck.deptbook.domain.bank.BankBatch
+import com.breckneck.deptbook.domain.bank.BankEntry
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.normalizeCurrencyCode
 
@@ -12,7 +15,12 @@ data class AppDataLists(
     val goalDepositList: List<GoalDeposit>,
     val journalEntryList: List<JournalEntry> = emptyList(),
     val expenseLimits: List<ExpenseLimit> = emptyList(),
+    val bankAccounts: List<BankAccount> = emptyList(),
+    val bankBatches: List<BankBatch> = emptyList(),
+    val bankEntries: List<BankEntry> = emptyList(),
 ) {
+    val hasBankData: Boolean get() = bankAccounts.isNotEmpty() || bankBatches.isNotEmpty() || bankEntries.isNotEmpty()
+
     fun validateExpenseLimits() {
         if (expenseLimits.isEmpty()) return
         val categories = financeCategoryList.associateBy { it.id }

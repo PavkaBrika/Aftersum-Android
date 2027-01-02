@@ -8,6 +8,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.breckneck.debtbook.settings.synchronization.BackupFiles
 import com.breckneck.debtbook.settings.synchronization.BackupTransfer
 import com.breckneck.deptbook.domain.backup.BackupCodec
+import com.breckneck.deptbook.domain.bank.BankAccount
+import com.breckneck.deptbook.domain.bank.BankBatch
+import com.breckneck.deptbook.domain.bank.BankEntry
+import database.AppDataBase
 import com.breckneck.deptbook.domain.model.*
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.google.gson.JsonParser
@@ -32,6 +36,49 @@ class BackupRoomTest {
         listOf(Goal(id, "Portable photo", "100.01".toBigDecimal(), "20.21".toBigDecimal(), "JPY", photo, Date(1794700800123L), Date(1794787200123L), "20.01".toBigDecimal(), "2026-11-16")),
         listOf(GoalDeposit(id, "0.2".toBigDecimal(), Date(1794700800123L), id, isInitial = true)),
     )
+    @Test fun bankEvidenceAndExcludedBudgetRowsSurviveRestoreAndUndo() = runBlocking {
+        val repo = repository
+        val original = repo.getAllAppData()
+        var previous = ""
+        val transfer = BackupTransfer(repo::getAllAppData, repo::replaceAllAppData, { previous = it })
+        val old = snapshot(900031)
+        val modern = old.copy(
+            bankAccounts = listOf(BankAccount("a", "bank", "Main", "EUR"), BankAccount("b", "bank", "Card", "EUR")),
+            bankBatches = listOf(BankBatch("x", "a", "a".repeat(64), "push", 1), BankBatch("y", "b", "b".repeat(64), "file", 2)),
+            bankEntries = listOf(
+                BankEntry("A", "x", "a", "2026-11-15", "0.01".toBigDecimal(), "EUR", true,
+                    financeId = 900031, state = "transfer", pairId = "B"),
+                BankEntry("B", "y", "b", "2026-11-14", "0.01".toBigDecimal(), "EUR", false,
+                    state = "transfer", pairId = "A"),
+            ),
+        )
+        val db = AppDataBase(context)
+        val bank = db.bankDao()
+        try {
+            repo.replaceAllAppData(modern)
+            val token = bank.epoch()
+            assertTrue(db.appDao().getAllFinances().isEmpty())
+            var content = ""
+            transfer.upload { content = it }
+            assertFalse(content.contains(token))
+            assertEquals(modern, transfer.preview(content).data)
+            val invalid = content.replace("\"pairId\":\"B\"", "\"pairId\":\"X\"")
+            try { transfer.restore { invalid }; fail("Broken transfer accepted") } catch (_: IllegalArgumentException) { }
+            assertEquals("", previous)
+            assertEquals(token, bank.epoch())
+            transfer.restore { codec.encode(old) }
+            val replaced = bank.epoch()
+            assertNotEquals(token, replaced)
+            assertEquals(old, repo.getAllAppData())
+            assertEquals(900031, db.appDao().getAllFinances().single().id)
+            transfer.restore { previous }
+            assertNotEquals(replaced, bank.epoch())
+            assertEquals(modern, repo.getAllAppData())
+            assertTrue(db.appDao().getAllFinances().isEmpty())
+            assertTrue(bank.hasDigest("b".repeat(64)))
+        } finally { repo.replaceAllAppData(original) }
+    }
+
     @Test fun restoreThenUploadUsesRestoredRoomDataAndRejectsMalformedBackup() = runBlocking {
         val repo = repository; val original = repo.getAllAppData()
         var previous = ""

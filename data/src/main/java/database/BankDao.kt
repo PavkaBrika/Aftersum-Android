@@ -6,6 +6,8 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import com.breckneck.deptbook.domain.backup.BackupCodec
+import com.breckneck.deptbook.domain.bank.validate
 import com.breckneck.deptbook.domain.bank.BankAccount
 import com.breckneck.deptbook.domain.bank.BankBatch
 import com.breckneck.deptbook.domain.bank.BankEntry
@@ -38,7 +40,8 @@ abstract class BankDao {
     protected abstract fun insertCsvBatchData(row: BankBatchData)
 
     fun insertCsvBatch(batch: BankBatch) {
-        require(batch.source == "csv" && batch.accountId == null)
+        batch.validate()
+        require(batch.source == "csv")
         insertCsvBatchData(BankBatchData(batch))
     }
 
@@ -95,11 +98,63 @@ abstract class BankDao {
     @Query("DELETE FROM BankBatch WHERE id = :id")
     abstract suspend fun deleteBatch(id: String)
 
-    suspend fun insertAccount(account: BankAccount) = insertAccountData(BankAccountData(account))
-    suspend fun updateAccount(account: BankAccount) = check(updateAccountData(BankAccountData(account)) == 1)
-    suspend fun insertBatch(batch: BankBatch) = insertBatchData(BankBatchData(batch))
-    suspend fun updateBatch(batch: BankBatch) = check(updateBatchData(BankBatchData(batch)) == 1)
-    suspend fun insertEntry(entry: BankEntry) = insertEntryData(listOf(BankEntryData(entry)))
-    suspend fun insertEntries(entries: List<BankEntry>) = insertEntryData(entries.map(::BankEntryData))
-    suspend fun updateEntry(entry: BankEntry) = check(updateEntryData(BankEntryData(entry)) == 1)
+    suspend fun insertAccount(account: BankAccount) = insertAccountData(BankAccountData(account.apply { validate() }))
+    suspend fun updateAccount(account: BankAccount) = check(updateAccountData(BankAccountData(account.apply { validate() })) == 1)
+    suspend fun insertBatch(batch: BankBatch) = insertBatchData(BankBatchData(batch.apply { validate() }))
+    suspend fun updateBatch(batch: BankBatch) = check(updateBatchData(BankBatchData(batch.apply { validate() })) == 1)
+    suspend fun insertEntry(entry: BankEntry) = insertEntries(listOf(entry))
+    suspend fun insertEntries(entries: List<BankEntry>) = insertEntryData(entries.map { BankEntryData(it.apply { validate() }) })
+    suspend fun updateEntry(entry: BankEntry) = check(updateEntryData(BankEntryData(entry.apply { validate() })) == 1)
+
+    // Guard a prospective import inside its transaction. SQL computes conservative
+    // upper bounds for JSON keys, scalar fields and escaped free text without
+    // materializing another copy of the book. Six characters cover a JSON escape.
+    // Merchant labels reject control characters, so even a quoted slash or
+    // line separator uses at most twice its UTF-8 byte length.
+    @Query("""
+        SELECT COUNT(*) AS rowsCount, SUM(112 + 6 * LENGTH(CAST(name || currency AS BLOB))
+            + LENGTH(sumDebt) + LENGTH(openingAdjustment) + IFNULL(LENGTH(photo), 0) + 64) AS chars FROM Human
+        UNION ALL SELECT COUNT(*), SUM(400 + LENGTH(sum) + 6 * LENGTH(CAST(date || IFNULL(info, '')
+            || IFNULL(legacyDate, '') || IFNULL(operationId, '') || IFNULL(reminderToken, '') AS BLOB))) FROM Debt
+        UNION ALL SELECT COUNT(*), SUM(136 + LENGTH(sum) + 6 * LENGTH(CAST(IFNULL(info, '') AS BLOB))
+            + CASE WHEN currency GLOB '[A-Z][A-Z][A-Z]' THEN 3 ELSE 6 * LENGTH(CAST(currency AS BLOB)) END) FROM FinanceData
+        UNION ALL SELECT COUNT(*), SUM(180 + 6 * LENGTH(CAST(name AS BLOB))) FROM FinanceCategoryData
+        UNION ALL SELECT COUNT(*), SUM(256 + LENGTH(sum) + LENGTH(savedSum) + LENGTH(openingAdjustment)
+            + 6 * LENGTH(CAST(name || currency AS BLOB))) FROM GoalData
+        UNION ALL SELECT COUNT(*), SUM(128 + LENGTH(sum)) FROM GoalDepositData
+        UNION ALL SELECT COUNT(*), SUM(160 + LENGTH(amount)
+            + 6 * LENGTH(CAST(IFNULL(comment, '') || requestId AS BLOB))) FROM JournalEntry
+        UNION ALL SELECT COUNT(*), SUM(96 + LENGTH(amount) + 6 * LENGTH(CAST(currency AS BLOB))) FROM ExpenseLimitData
+        UNION ALL SELECT COUNT(*), SUM(336 + 6 * LENGTH(CAST(bank || alias AS BLOB))) FROM BankAccount
+        UNION ALL SELECT COUNT(*), SUM(180 + LENGTH(id) + IFNULL(LENGTH(accountId), 0)) FROM BankBatch
+        UNION ALL SELECT COUNT(*), SUM(174 + LENGTH(id || batchId || accountId || amount)
+            + 2 * LENGTH(CAST(merchant AS BLOB))
+            + CASE WHEN externalId IS NULL THEN 0 ELSE 80 END
+            + CASE WHEN transferRef IS NULL THEN 0 ELSE 81 END
+            + CASE WHEN originalAmount IS NULL THEN 0 ELSE 48 + LENGTH(originalAmount) END
+            + CASE WHEN financeId IS NULL THEN 0 ELSE 24 END
+            + CASE WHEN snapshot IS NULL THEN 0 ELSE 78 END
+            + IFNULL(14 + LENGTH(parentId), 0) + IFNULL(12 + LENGTH(pairId), 0)) FROM BankEntry
+    """)
+    protected abstract fun backupSizes(): List<BackupSize>
+
+    @Query("SELECT photoPath FROM GoalData WHERE photoPath IS NOT NULL")
+    protected abstract fun photoPaths(): List<String>
+
+    fun ensureCsvCapacity() {
+        val sizes = backupSizes()
+        require(sizes.all { it.rowsCount <= BackupCodec.MAX_RECORDS })
+        var chars = 1024L + sizes.sumOf { it.chars ?: 0L }
+        for (path in photoPaths()) {
+            val bytes = java.io.File(path).length()
+            val encodedLength = ((bytes + 2) / 3) * 4
+            require(encodedLength <= BackupCodec.MAX_PHOTO_CHARACTERS)
+            chars += encodedLength
+        }
+        require(chars <= BackupCodec.MAX_CHARACTERS) { "Import exceeds backup capacity" }
+    }
+
+    fun ensureCapacity() = ensureCsvCapacity()
 }
+
+data class BackupSize(val rowsCount: Int, val chars: Long?)

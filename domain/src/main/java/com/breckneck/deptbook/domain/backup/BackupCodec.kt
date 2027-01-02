@@ -1,5 +1,9 @@
 package com.breckneck.deptbook.domain.backup
 
+import com.breckneck.deptbook.domain.bank.BankAccount
+import com.breckneck.deptbook.domain.bank.BankBatch
+import com.breckneck.deptbook.domain.bank.BankEntry
+import com.breckneck.deptbook.domain.bank.validateBankData
 import com.breckneck.deptbook.domain.model.*
 import com.breckneck.deptbook.domain.util.FinanceCategoryState
 import com.breckneck.deptbook.domain.util.LedgerDate
@@ -7,6 +11,7 @@ import com.breckneck.deptbook.domain.util.MoneyPolicy
 import com.breckneck.deptbook.domain.util.RepaymentPolicy
 import com.breckneck.deptbook.domain.util.DebtReminderPolicy
 import com.google.gson.*
+import java.io.StringWriter
 import java.math.BigDecimal
 import java.text.ParsePosition
 import java.text.SimpleDateFormat
@@ -36,29 +41,88 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
         createdAt: Long = System.currentTimeMillis(),
         firstEntries: FirstEntryHistory = FirstEntryHistory(),
     ): String {
-        val root = JsonObject().apply {
-            addProperty("format", FORMAT)
-            addProperty("formatVersion", if (data.expenseLimits.isEmpty()) BASE_VERSION else VERSION)
-            addProperty("createdAt", createdAt)
-            addProperty("recordCount", count(data))
-            add("data", gson.toJsonTree(data).asJsonObject.apply {
-                if (data.expenseLimits.isEmpty()) remove("expenseLimits")
-            })
-            add("photos", JsonObject().apply { photos.forEach { (id, content) -> addProperty(id.toString(), content) } })
-            if (firstEntries.hasAny) {
-                add("firstEntries", JsonObject().apply {
-                    addProperty("finances", firstEntries.finances)
-                    addProperty("debts", firstEntries.debts)
-                    addProperty("goals", firstEntries.goals)
-                })
-            }
+        val version = when {
+            data.hasBankData -> VERSION
+            data.expenseLimits.isNotEmpty() -> LIMIT_VERSION
+            else -> BASE_VERSION
         }
-        return gson.toJson(root).also { decode(it) } // Exports must meet the same contract as imports.
+        // Stream each table directly. Large statements otherwise hold a Gson
+        // object tree for every observation while verifying the output again.
+        val buffer = StringWriter()
+        gson.newJsonWriter(buffer).use { writer ->
+            writer.beginObject()
+            writer.name("format").value(FORMAT)
+            writer.name("formatVersion").value(version)
+            writer.name("createdAt").value(createdAt)
+            writer.name("recordCount").value(count(data))
+            writer.name("data").beginObject()
+            fun table(name: String, rows: List<*>) {
+                require(rows.size <= MAX_RECORDS)
+                writer.name(name).beginArray()
+                rows.forEach { row ->
+                    gson.toJson(row, requireNotNull(row).javaClass, writer)
+                    require(buffer.buffer.length <= MAX_CHARACTERS) { "Backup too large" }
+                }
+                writer.endArray()
+            }
+            table("humanList", data.humanList)
+            table("debtList", data.debtList)
+            table("financeList", data.financeList)
+            table("financeCategoryList", data.financeCategoryList)
+            table("goalList", data.goalList)
+            table("goalDepositList", data.goalDepositList)
+            table("journalEntryList", data.journalEntryList)
+            if (version >= LIMIT_VERSION) table("expenseLimits", data.expenseLimits)
+            if (version == VERSION) {
+                table("bankAccounts", data.bankAccounts)
+                table("bankBatches", data.bankBatches)
+                table("bankEntries", data.bankEntries)
+            }
+            writer.endObject()
+            writer.name("photos").beginObject()
+            photos.forEach { (id, content) -> writer.name(id.toString()).value(content) }
+            writer.endObject()
+            if (firstEntries.hasAny) {
+                writer.name("firstEntries").beginObject()
+                writer.name("finances").value(firstEntries.finances)
+                writer.name("debts").value(firstEntries.debts)
+                writer.name("goals").value(firstEntries.goals)
+                writer.endObject()
+            }
+            writer.endObject()
+        }
+        return buffer.toString().also { decode(it) } // Exports must meet the same contract as imports.
     }
 
     fun decode(content: String): Document {
         require(content.length <= MAX_CHARACTERS) { "Backup too large" }
-        val root = parseStrict(content).let { require(it.isJsonObject); it.asJsonObject }
+        val accounts = mutableListOf<BankAccount>()
+        val batches = mutableListOf<BankBatch>()
+        val entries = mutableListOf<BankEntry>()
+        val versionedFinances = mutableListOf<Finance>()
+        val root = parseStrict(content, mapOf(
+            "financeList" to { row -> versionedFinances.add(row.finance(false)) },
+            "bankAccounts" to { row ->
+                accounts.add(BankAccount(row.string("id"), row.string("bank"), row.string("alias"),
+                    row.string("currency"), row.string("mask"), row.boolean("hidden")))
+            },
+            "bankBatches" to { row ->
+                batches.add(BankBatch(row.string("id"), row.optionalString("accountId"), row.string("digest"),
+                    row.string("source"), row.long("created")))
+            },
+            "bankEntries" to { row ->
+                entries.add(BankEntry(
+                    row.string("id"), row.string("batchId"), row.string("accountId"), row.string("day"),
+                    row.money("amount", false), row.string("currency"), row.boolean("income"),
+                    row.string("merchant"), row.optionalString("externalId"), row.string("kind"),
+                    row.optionalString("transferRef"),
+                    if (row.has("originalAmount")) row.money("originalAmount", false) else null,
+                    row.optionalString("originalCurrency"), row.string("state"),
+                    if (row.has("financeId")) row.integer("financeId") else null, row.boolean("createdFinance"),
+                    row.optionalString("snapshot"), row.optionalString("parentId"), row.optionalString("pairId"),
+                ))
+            },
+        )).let { require(it.isJsonObject); it.asJsonObject }
         val legacy = !root.has("format") && !root.has("formatVersion")
         val version = if (legacy) 0 else root.integer("formatVersion")
         val payload: JsonObject
@@ -104,8 +168,12 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
                 archived = row.has("archived") && row.boolean("archived"),
                 preset = row.has("preset") && row.boolean("preset"))
         }
-        val finances = payload.rows("financeList").map { row ->
-            Finance(row.id(), row.money("sum", legacy), row.date("date", legacy)!!, row.optionalString("info"), row.integer("financeCategoryId"), if (legacy) legacyFinanceCurrency else row.string("currency"), row.optionalDay("calendarDay"))
+        val finances = if (legacy) {
+            require(!root.has("data")) { "Unexpected nested payload" }
+            payload.rows("financeList").map { it.finance(true) }
+        } else {
+            require(payload.has("financeList")) { "Missing finance table" }
+            versionedFinances
         }
         val goals = payload.rows("goalList").map { row ->
             Goal(row.id(), row.string("name"), row.money("sum", legacy), row.money("savedSum", legacy),
@@ -122,9 +190,14 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
             JournalEntry(row.id(), row.integer("humanId"), row.money("amount", false), row.string("day"),
                 row.optionalString("comment"), row.string("requestId"))
         } else emptyList()
-        val limits = if (version >= 8) {
+        if (version < VERSION) {
+            require(BANK_TABLES.all { !payload.has(it) || (legacy && payload.rows(it).isEmpty()) }) {
+                "Bank data requires backup v9"
+            }
+        }
+        val limits = if (version >= LIMIT_VERSION) {
             // A separate development build used v8 for a larger set of tables. Never drop them on restore.
-            require(payload.keySet() == LIMIT_TABLES) { "Incompatible backup tables" }
+            require(payload.keySet() == (if (version == VERSION) LIMIT_TABLES + BANK_TABLES else LIMIT_TABLES)) { "Incompatible backup tables" }
             payload.rows("expenseLimits").map { row ->
                 ExpenseLimit(row.integer("categoryId"), row.string("currency"), row.money("amount", false))
             }
@@ -165,7 +238,9 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
             require(opening.size <= 1 && opening.all { it.sum.signum() > 0 && it.date == goal.creationDate }) { "Invalid opening savings" }
         }
         val history = if (oldOpeningIds.isEmpty()) deposits else deposits.map { it.copy(isInitial = it.id in oldOpeningIds) }
-        val data = AppDataLists(humans, debts, finances, categories, goals, history, journalEntries, limits)
+        val data = AppDataLists(humans, debts, finances, categories, goals, history, journalEntries, limits,
+            accounts, batches, entries)
+        data.validateBankData()
         data.validateJournal()
         data.validateExpenseLimits()
         val photos = mutableMapOf<Int, String>()
@@ -192,9 +267,13 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
         return Document(data, created, photos, legacy, firstEntries)
     }
 
-    private fun parseStrict(content: String): JsonElement {
+    private fun JsonObject.finance(legacy: Boolean) = Finance(id(), money("sum", legacy), date("date", legacy)!!,
+        optionalString("info"), integer("financeCategoryId"), if (legacy) legacyFinanceCurrency else string("currency"),
+        optionalDay("calendarDay"))
+
+    private fun parseStrict(content: String, streamed: Map<String, (JsonObject) -> Unit>): JsonElement {
         val reader = com.google.gson.stream.JsonReader(content.reader()).apply { isLenient = false }
-        fun read(depth: Int): JsonElement {
+        fun read(depth: Int, payload: Boolean = false): JsonElement {
             require(depth <= 30) { "Backup nesting too deep" }
             return when (reader.peek()) {
                 com.google.gson.stream.JsonToken.BEGIN_OBJECT -> JsonObject().apply {
@@ -202,7 +281,22 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
                     while (reader.hasNext()) {
                         val name = reader.nextName()
                         require(!has(name)) { "Duplicate JSON field" }
-                        add(name, read(depth + 1))
+                        val consume = if (payload) streamed[name] else null
+                        if (consume == null) {
+                            add(name, read(depth + 1, depth == 0 && name == "data"))
+                        } else {
+                            require(reader.peek() == com.google.gson.stream.JsonToken.BEGIN_ARRAY) { "Invalid table" }
+                            reader.beginArray()
+                            var size = 0
+                            while (reader.hasNext()) {
+                                require(++size <= MAX_RECORDS)
+                                val row = read(depth + 2)
+                                require(row.isJsonObject)
+                                consume(row.asJsonObject)
+                            }
+                            reader.endArray()
+                            add(name, JsonArray()) // Retain the key for schema and duplicate-field checks.
+                        }
                     }
                     reader.endObject()
                 }
@@ -264,7 +358,8 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
             require(it.time in -62135596800000L..253402300799999L)
         }
         require(legacy && value.asJsonPrimitive.isString) { "Invalid date representation" }
-        val text = value.asString
+        // CLDR can use a narrow non-breaking space before AM/PM.
+        val text = value.asString.replace('\u202f', ' ')
         require(text.length <= 100)
         val candidates = mutableSetOf<Long>()
         val patterns = listOf("MMM d, yyyy, h:mm:ss a", "MMM d, yyyy h:mm:ss a", "MMM d, yyyy HH:mm:ss", "dd.MM.yyyy, HH:mm:ss", "d MMM yyyy, HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "yyyy-MM-dd'T'HH:mm:ss'Z'")
@@ -285,7 +380,9 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
     }
     companion object {
         const val BASE_VERSION = 7
-        const val VERSION = 8
+        private const val LIMIT_VERSION = 8
+        const val VERSION = 9
+        private val BANK_TABLES = setOf("bankAccounts", "bankBatches", "bankEntries")
         private val LIMIT_TABLES = setOf(
             "humanList", "debtList", "financeCategoryList", "financeList",
             "goalList", "goalDepositList", "journalEntryList", "expenseLimits",
@@ -295,8 +392,9 @@ class BackupCodec(private val legacyFinanceCurrency: String = "USD") {
         const val MAX_PHOTO_CHARACTERS = 8 * 1024 * 1024
         const val MAX_PERSON_PHOTO_CHARACTERS = 64 * 1024
         private const val MAX_FIELD_CHARACTERS = MAX_PERSON_PHOTO_CHARACTERS
-        private const val MAX_RECORDS = 100_000
+        const val MAX_RECORDS = 100_000
         private val PHOTO_BASE64 = Regex("[A-Za-z0-9+/]*={0,2}")
-        fun count(data: AppDataLists): Int = data.humanList.size + data.debtList.size + data.financeList.size + data.financeCategoryList.size + data.goalList.size + data.goalDepositList.size + data.journalEntryList.size + data.expenseLimits.size
+        fun count(data: AppDataLists): Int = data.humanList.size + data.debtList.size + data.financeList.size + data.financeCategoryList.size + data.goalList.size + data.goalDepositList.size + data.journalEntryList.size + data.expenseLimits.size +
+            data.bankAccounts.size + data.bankBatches.size + data.bankEntries.size
     }
 }
