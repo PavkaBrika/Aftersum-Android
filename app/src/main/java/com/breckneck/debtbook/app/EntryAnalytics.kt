@@ -6,6 +6,8 @@ import io.appmetrica.analytics.AppMetrica
 import javax.inject.Inject
 import javax.inject.Singleton
 
+private val BANK_KEY = Regex("[a-z_]{2,48}")
+
 internal enum class EntryType(val eventValue: String) {
     EXPENSE("expense"),
     INCOME("income"),
@@ -37,6 +39,7 @@ internal enum class EntryScreen(val eventValue: String) {
 }
 
 internal enum class EntryAction(val eventValue: String, val screen: EntryScreen = EntryScreen.QUICK_ENTRY) {
+    OPEN_BANKS("open_banks", EntryScreen.FINANCES),
     OPEN_SEARCH("open_search", EntryScreen.FINANCES),
     CLOSE_SEARCH("close", EntryScreen.FINANCE_SEARCH),
     CLEAR_SEARCH("clear_search", EntryScreen.FINANCE_SEARCH),
@@ -150,6 +153,14 @@ internal class EntryAnalytics(
         "expense_shortcut_opened",
         mapOf("screen" to EntryScreen.FINANCES.eventValue, "mode" to if (continued) "continue" else "new"),
     )
+
+    fun bankEvent(screen: String, action: String? = null, pressed: Boolean = false) {
+        if (!screen.matches(BANK_KEY) || action != null && !action.matches(BANK_KEY)) return
+        if (action == null) report("screen_shown", mapOf("screen" to screen))
+        else report(if (pressed) "action_pressed" else "action_shown", mapOf("screen" to screen, "action" to action))
+    }
+
+    fun bankImportSaved() = report("bank_import_saved", mapOf("screen" to "statement_preview"))
 
     fun limitSaved() = report("limit_saved", EntryAction.SAVE_LIMIT.parameters)
 

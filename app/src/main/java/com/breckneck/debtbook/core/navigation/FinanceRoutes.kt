@@ -1,6 +1,7 @@
 package com.breckneck.debtbook.core.navigation
 
 import android.widget.Toast
+import kotlinx.coroutines.flow.drop
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -124,6 +125,11 @@ internal fun NavGraphBuilder.financeDestinations(
             val request = entry.savedStateHandle.remove<FeedRequest>(OVERVIEW_RANGE)
             if (request != null) vm.showOverview(request.currency, request.range) else vm.refresh()
         }
+        WhileResumed {
+            database.AppDataBase(activity).bankDao().observeChanges().drop(1).collect {
+                if (isCurrent) vm.refresh()
+            }
+        }
         HandleExpenseShortcut(activity, vm, quick)
         WhileResumed {
             // Notification resolution can finish after this tab has already resumed.
@@ -171,6 +177,7 @@ internal fun NavGraphBuilder.financeDestinations(
                     openFromUser(EntrySearch, activity)
                 }
             },
+            onBanks = { openFromUser(Banks, activity) },
             onImportCsv = { choosingCsv = true },
             reminderOffer = { reveal ->
                 FinanceReminderOffer(activity, isResumed(), visit, reveal) { configuringReminder = true }
@@ -201,6 +208,17 @@ internal fun NavGraphBuilder.financeDestinations(
         EntrySearchScreen(vm, insets(), activity.entryAnalytics, active, ::back) { row, action ->
             openFromUser(row.entry.form(row.category.state, action), activity)
         }
+    }
+
+    destination<Banks>(nav) {
+        val vm = androidx.lifecycle.viewmodel.compose.viewModel<com.breckneck.debtbook.finance.bank.BankViewModel>(entry)
+        Result<String>(CURRENCY_RESULT, vm::chooseCurrency)
+        com.breckneck.debtbook.finance.bank.BanksScreen(
+            vm, insets(), activity.entryAnalytics, isResumed() && activity.canAccessApp(),
+            activity.statementRequest, { activity.statementRequest = null }, ::back,
+            chooseCurrency = { openFromUser(Currencies(it), activity) },
+            period = { returnResult(CSV_IMPORT_RESULT, it) },
+        )
     }
 
     destination<FinanceCsvPreview>(nav) {

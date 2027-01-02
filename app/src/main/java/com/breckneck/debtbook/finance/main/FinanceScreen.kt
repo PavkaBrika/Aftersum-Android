@@ -120,6 +120,7 @@ internal fun FinanceScreen(
     onCurrencyClick: (String, List<String>) -> Unit,
     onSearch: () -> Unit,
     onImportCsv: () -> Unit,
+    onBanks: () -> Unit,
     claimAddTip: () -> Boolean,
     onPeriodSelected: (FinancePeriod) -> Unit,
     reminderOffer: @Composable (suspend () -> Unit) -> Unit,
@@ -200,6 +201,12 @@ internal fun FinanceScreen(
                                 dismiss()
                                 onImportCsv()
                             })
+                            BubbleActionItem(stringResource(R.string.bank_title), Icons.Outlined.AccountBalanceWallet,
+                                modifier = tracking.menuAction(EntryAction.OPEN_BANKS), onClick = {
+                                    dismiss()
+                                    tracking.pressed(EntryAction.OPEN_BANKS)
+                                    onBanks()
+                                })
                             if (shortcut.canPin) {
                                 val context = LocalContext.current
                                 val action = EntryAction.PIN_EXPENSE_MENU
