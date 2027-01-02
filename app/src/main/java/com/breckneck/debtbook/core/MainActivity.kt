@@ -290,7 +290,7 @@ class MainActivity : AppCompatActivity() {
                 replayOnboarding
             }
             val launchTab = if (showOnboarding || restoreNavigation) null else when (intent.action) {
-                ExpenseShortcut.ACTION -> MainTab.FINANCES
+                Intent.ACTION_SEND, ExpenseShortcut.ACTION -> MainTab.FINANCES
                 DebtReminders.ACTION_OPEN -> MainTab.DEBTS
                 HabitReminders.OPEN -> when (intent.reminderKind()) {
                     ReminderKind.DEBT_REVIEW -> MainTab.DEBTS

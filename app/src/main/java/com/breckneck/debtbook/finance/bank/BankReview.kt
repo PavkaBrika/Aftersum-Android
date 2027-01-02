@@ -1,6 +1,9 @@
 package com.breckneck.debtbook.finance.bank
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.animation.AnimatedVisibility
+import com.breckneck.deptbook.domain.util.MoneyPolicy
+import com.breckneck.deptbook.domain.util.LedgerDate
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -60,14 +63,16 @@ internal fun BankLine(book: BankBook, row: BankEntry, message: String, onClick: 
         else -> name
     }
     val extra = if (peer != null || name == title) message else "$name · $message"
-    BankOption(title, "inspect", extra, row.signed(), leading = category?.let { { CategoryBadge(it.toDomain()) } }, onClick = onClick)
+    val actual = book.payments[row.financeId]?.takeIf { row.state == "budget" }
+    val amount = actual?.let { (if (row.income) it.sum else -it.sum).financeMoney(it.currency, signed = true) } ?: row.signed()
+    BankOption(title, "inspect", extra, amount, leading = category?.let { { CategoryBadge(it.toDomain()) } }, onClick = onClick)
 }
 
-private fun LazyListScope.categories(book: BankBook, income: Boolean, onSelected: (Int) -> Unit) {
+private fun LazyListScope.categories(book: BankBook, income: Boolean, action: String = "select_category", onSelected: (Int) -> Unit) {
     val categories = book.categories.filterNot { it.archived }.map { it.toDomain() }
         .filter { (it.state == FinanceCategoryState.INCOME) == income }
     items(categories) { category ->
-        BankOption(category.localizedName(), "select_category", leading = { CategoryBadge(category) }) { onSelected(category.id) }
+        BankOption(category.localizedName(), action, leading = { CategoryBadge(category) }) { onSelected(category.id) }
     }
 }
 
@@ -76,10 +81,11 @@ internal fun StatementPreview(vm: BankViewModel, data: StatementReview, commit: 
     val rows = data.rows
     val currency = rows.first().currency
     val book = data.book
-    val groups = remember(data) { rows.indices.groupBy { data.matches[it].reason } }
+    val groups = remember(data) { data.matches.indices.groupBy { data.matches[it].reason } }
     var bulk by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val fresh = groups[BankReason.NEW].orEmpty()
-    val chosen = vm.decisions.values.count { it is BankChoice.Record }
+    val decisions = vm.decisions.toMap()
+    val chosen = remember(decisions) { decisions.values.count { it is BankChoice.Record } }
     BankPage(stringResource(R.string.bank_file), "statement_preview", vm::back) {
         item {
             BubbleGroup {
@@ -89,8 +95,12 @@ internal fun StatementPreview(vm: BankViewModel, data: StatementReview, commit: 
             }
         }
         if (data.existing != null) {
-            item { BubbleNoticeCard(stringResource(R.string.bank_repeated), stringResource(R.string.bank_pending)) }
-            item { BankButton(stringResource(R.string.bank_review), "review") { vm.open(Page.PENDING) } }
+            item { BubbleNoticeCard(stringResource(R.string.bank_repeated),
+                stringResource(R.string.bank_review) + " · " + rows.count { it.state == "review" }) }
+            item { BankButton(stringResource(R.string.bank_review), "review") {
+                vm.open(Page.HOME)
+                vm.open(Page.PENDING)
+            } }
             return@BankPage
         }
         for (income in listOf(false,true)) {
@@ -104,7 +114,7 @@ internal fun StatementPreview(vm: BankViewModel, data: StatementReview, commit: 
                 }
             }
             if (bulk == income) categories(book, income) { category ->
-                new.forEach { vm.decisions[it] = BankChoice.Record(category) }
+                vm.assign(new, category)
                 bulk = null
             }
         }
@@ -118,12 +128,20 @@ internal fun StatementPreview(vm: BankViewModel, data: StatementReview, commit: 
             val label = when {
                 chosen > 0 -> stringResource(R.string.bank_apply, chosen)
                 groups.keys.all { it == BankReason.REPEAT } -> stringResource(R.string.bank_matched)
+                groups[BankReason.OWN] != null || decisions.values.any { it != BankChoice.Defer } -> stringResource(R.string.confirm)
                 else -> stringResource(R.string.bank_queue)
             }
             BankButton(label, "save", onClick = commit)
         }
         groups.forEach { (_, indexes) ->
-            item { BubbleSectionTitle("${stringResource(data.matches[indexes.first()].label)} · ${indexes.size}") }
+            item {
+                BubbleSectionTitle("${stringResource(data.matches[indexes.first()].label)} · ${indexes.size}")
+                for (income in listOf(false, true)) {
+                    val sum = remember(indexes, income) { indexes.filter { rows[it].income == income }.sumOf { rows[it].amount } }
+                    if (sum.signum() != 0) Text((if (income) sum else -sum).financeMoney(currency, signed = true),
+                        color = bubbleColors().muted)
+                }
+            }
             items(indexes, key = { rows[it].id }) { index ->
                 val row = rows[index]
                 val status = when (val decision = vm.decisions[index]) {
@@ -134,7 +152,9 @@ internal fun StatementPreview(vm: BankViewModel, data: StatementReview, commit: 
                     BankChoice.Defer -> stringResource(R.string.bank_pending)
                     null -> stringResource(data.matches[index].label)
                 }
-                BankLine(book, row, "${row.day} · $status") { vm.inspect(book, row, index) }
+                val choice = decisions[index] as? BankChoice.Record
+                val shown = row.copy(day = choice?.day ?: row.day, amount = choice?.amount ?: row.amount, income = choice?.income ?: row.income)
+                BankLine(book, shown, "${shown.day} · $status") { vm.inspect(book, row, index) }
             }
         }
     }
@@ -144,10 +164,16 @@ internal fun StatementPreview(vm: BankViewModel, data: StatementReview, commit: 
 internal fun BankDetails(vm: BankViewModel, book: BankBook, row: BankEntry, match: BankMatch) {
     val preview = vm.rowIndex >= 0
     val occupied = vm.decisions.filterKeys { it != vm.rowIndex }.values
+    val previous = vm.decisions[vm.rowIndex] as? BankChoice.Record
+    var correcting by remember(row.id) { mutableStateOf(previous?.amount != null) }
+    var day by remember(row.id) { mutableStateOf(previous?.day ?: row.day) }
+    var amount by remember(row.id) { mutableStateOf((previous?.amount ?: row.amount).toPlainString()) }
+    var income by remember(row.id) { mutableStateOf(previous?.income ?: row.income) }
     val current = book.byId[row.id]
     val live = preview || row == current
     val category = book.payments[row.financeId]?.financeCategoryId
     var pairing by rememberSaveable(row.id) { mutableStateOf(false) }
+    var expanded by remember(row.id) { mutableStateOf(false) }
     val peers = remember(book, row, pairing) {
         if (pairing) book.entries.filter { it.canPair(row) } else match.opposite
     }
@@ -168,8 +194,8 @@ internal fun BankDetails(vm: BankViewModel, book: BankBook, row: BankEntry, matc
             return@BankPage
         }
         item { Text(if (row.state == "review" && match.reason != BankReason.NEW) stringResource(match.label) else row.status(book)) }
-        if (row.state == "transfer") {
-            book.byId[row.pairId]?.let { peer ->
+        if (row.state == "transfer" || match.reason == BankReason.OWN) {
+            book.byId[row.pairId ?: match.target]?.let { peer ->
                 item { BubbleGroup { BubbleValueRow("${book.accountNames[peer.accountId]} · ${peer.day}", peer.signed()) } }
             }
         }
@@ -181,7 +207,14 @@ internal fun BankDetails(vm: BankViewModel, book: BankBook, row: BankEntry, matc
             return@BankPage
         }
         if (row.state == "review") {
+            if (!expanded && (match.same.size == 40 || match.manual.size == 40)) item {
+                BankOption(stringResource(R.string.show_all), "show_more") {
+                    expanded = true
+                    vm.expandMatches(book, row)
+                }
+            }
             val targets = match.same.filter {
+                row.id !in book.evidence &&
                 it.income == row.income && it.batchId != row.batchId && BankChoice.Link(it.id) !in occupied &&
                     book.evidence[it.id].orEmpty().none { evidence -> evidence.batchId == row.batchId }
             }
@@ -217,8 +250,32 @@ internal fun BankDetails(vm: BankViewModel, book: BankBook, row: BankEntry, matc
             if (preview) item { BankOption(stringResource(R.string.bank_defer), "defer") { vm.decide(book, row, BankChoice.Defer) } }
             if (row.kind in setOf("hold","reversal")) item { Text(stringResource(R.string.bank_hold)) }
             else {
+                val parsed = MoneyPolicy.parse(amount, row.currency)?.takeIf { it.signum() > 0 }
+                val valid = day.length == 10 && LedgerDate.canonical(day) == day && parsed != null
+                item {
+                    BankOption(stringResource(if (correcting) R.string.cancel else R.string.edit), "edit_fields") {
+                        correcting = !correcting
+                    }
+                }
+                item {
+                    AnimatedVisibility(correcting, enter = inlineEnter(), exit = inlineExit) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(amount, { amount = it.take(26) }, Modifier.fillMaxWidth(),
+                                singleLine = true, isError = parsed == null, label = { Text(stringResource(R.string.sum) + " · " + row.currency) })
+                            OutlinedTextField(day, { day = it.take(10) }, Modifier.fillMaxWidth(),
+                                singleLine = true, isError = day.length != 10 || LedgerDate.canonical(day) != day,
+                                label = { Text(stringResource(R.string.date) + " · YYYY-MM-DD") })
+                            if (row.id !in book.evidence) BankOption(stringResource(if (income) R.string.revenues else R.string.expenses), "change_direction",
+                                value = "⇄") { income = !income }
+                        }
+                    }
+                }
                 item { BubbleSectionTitle(stringResource(R.string.bank_budget)) }
-                categories(book, row.income) { vm.decide(book, row, BankChoice.Record(it)) }
+                if (!correcting || valid) categories(book, if (correcting) income else row.income,
+                    if (correcting) "apply_correction" else "select_category") {
+                    val choice = if (correcting) BankChoice.Record(it, parsed, day, income) else BankChoice.Record(it)
+                    vm.decide(book, row, choice)
+                }
             }
         }
     }
@@ -235,6 +292,11 @@ internal fun BankHistory(vm: BankViewModel, book: BankBook, pending: Boolean) {
             (if (filter == null) it.pairId == null || !it.income else it.accountId == filter) &&
                 (if (state == null) it.state in setOf("budget","transfer") else state == it.state)
         }.sortedByDescending { it.day }
+    }
+    val days = remember(book, rows) {
+        rows.groupBy { row ->
+            if (row.state == "budget") book.payments[row.financeId]?.calendarDay ?: row.day else row.day
+        }.toSortedMap(reverseOrder())
     }
     val expenses = remember(book, rows) {
         rows.filter { !it.income && it.state == "budget" }.mapNotNull { book.payments[it.financeId] }
@@ -275,7 +337,7 @@ internal fun BankHistory(vm: BankViewModel, book: BankBook, pending: Boolean) {
             }
         }
         if (rows.isEmpty()) item { Text(stringResource(R.string.bank_empty)) }
-        rows.groupBy { it.day }.forEach { (day, group) ->
+        days.forEach { (day, group) ->
             item { BubbleSectionTitle(com.breckneck.deptbook.domain.util.LedgerDate.display(day)) }
             items(group, key = { it.id }) { row -> BankLine(book, row, row.status(book)) { vm.inspect(book, row) } }
         }

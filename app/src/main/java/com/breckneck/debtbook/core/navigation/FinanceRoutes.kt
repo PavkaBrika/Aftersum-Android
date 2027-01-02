@@ -233,7 +233,7 @@ internal fun NavGraphBuilder.financeDestinations(
                 ) }
             }
         }
-        FinanceCsvScreen(vm, insets(), ::back) { returnResult(CSV_IMPORT_RESULT, it) }
+        FinanceCsvScreen(vm, insets(), ::back, analytics = activity.entryAnalytics) { returnResult(CSV_IMPORT_RESULT, it) }
     }
 
     destination<FinanceComparison>(nav) {

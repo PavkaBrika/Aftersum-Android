@@ -48,6 +48,14 @@ internal fun BanksScreen(
     }
     RouteBackHandler(vm.page != Page.HOME || vm.busy, vm::back)
     val data = book
+    LaunchedEffect(data?.epoch) {
+        val epoch = data?.epoch ?: return@LaunchedEffect
+        val expected = vm.review?.book?.epoch ?: vm.inspected?.epoch
+        if (expected != null && expected != epoch) {
+            vm.open(Page.HOME)
+            vm.error = R.string.bank_changed
+        }
+    }
     if (data == null) {
         Text(stringResource(if (vm.error == 0) R.string.loading else vm.error), Modifier.padding(insets).padding(24.dp))
         return
@@ -110,7 +118,7 @@ internal fun BanksScreen(
                     }
                 }
                 Page.ITEM -> vm.selected?.let { row ->
-                    vm.match?.let { match -> BankDetails(vm, vm.review?.book ?: data, row, match) }
+                    vm.match?.let { match -> BankDetails(vm, vm.inspected ?: data, row, match) }
                 }
                 Page.HISTORY, Page.PENDING -> BankHistory(vm, data, page == Page.PENDING)
                 Page.JOURNAL -> BankPage(stringResource(R.string.bank_journal), "bank_journal", vm::back) {
@@ -152,7 +160,7 @@ internal fun BanksScreen(
 
 @Composable
 private fun BankAccount.description(): String = listOfNotNull(
-    bankCatalog.find { it.id == bank }?.name ?: stringResource(R.string.bank_other),
+    (bankCatalog.find { it.id == bank }?.name ?: stringResource(R.string.bank_other)).takeUnless { it == alias },
     mask.takeIf { it.isNotBlank() }?.split(',')?.joinToString { "••$it" },
     stringResource(R.string.bank_hidden).takeIf { hidden },
 ).joinToString(" · ")
@@ -162,14 +170,14 @@ private fun ChooseBank(vm: BankViewModel) {
     var query by rememberSaveable { mutableStateOf("") }
     val other = stringResource(R.string.bank_other)
     val results = bankCatalog.filter {
-        it.name.contains(query, true) || it.id.contains(query, true) || Locale("", it.market).displayCountry.contains(query, true)
+        it.name.contains(query, true) || it.id.contains(query, true) || Locale.Builder().setRegion(it.market).build().displayCountry.contains(query, true)
     }
     BankPage(stringResource(R.string.bank_choose), "bank_catalog", vm::back) {
         item { OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.enter_your_query)) }, singleLine = true) }
         item { Text(stringResource(R.string.bank_candidate), color = bubbleColors().muted) }
         item { BankOption(other, "other") { vm.addAccount(BankCandidate("other", "", "", "")) } }
         items(results, key = { it.id }) { candidate ->
-            BankOption(candidate.name, "select_bank", Locale("", candidate.market).displayCountry) { vm.addAccount(candidate) }
+            BankOption(candidate.name, "select_bank", Locale.Builder().setRegion(candidate.market).build().displayCountry) { vm.addAccount(candidate) }
         }
     }
 }
@@ -196,7 +204,9 @@ private fun AccountEditor(vm: BankViewModel, data: BankBook, chooseCurrency: (St
         }
         if (vm.editing) item {
             BankOption(stringResource(if (account.hidden) R.string.bank_show else R.string.bank_hide), "toggle_account") {
-                vm.save(data, data.accounts.single { it.id == account.id }.copy(hidden = !account.hidden))
+                val current = data.accounts.find { it.id == account.id }
+                if (current != null) vm.save(data, current.copy(hidden = !account.hidden))
+                else vm.error = R.string.bank_changed
             }
         }
     }

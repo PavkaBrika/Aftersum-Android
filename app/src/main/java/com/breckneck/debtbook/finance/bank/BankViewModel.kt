@@ -37,6 +37,7 @@ internal class BankViewModel(application: Application) : AndroidViewModel(applic
     var selected by mutableStateOf<BankEntry?>(null)
     var match by mutableStateOf<BankMatch?>(null)
     var batch by mutableStateOf<BankBatch?>(null)
+    var inspected: BankBook? = null
     var rowIndex = -1
     private var parent = Page.HOME
     var period: CsvImportedPeriod? = null
@@ -53,6 +54,7 @@ internal class BankViewModel(application: Application) : AndroidViewModel(applic
             bytes = null
             review = null
             decisions.clear()
+            inspected = null
             selected = null
             match = null
             filter = null
@@ -144,11 +146,23 @@ internal class BankViewModel(application: Application) : AndroidViewModel(applic
         val result = withContext(Dispatchers.Default) {
             if (i < 0) book.index.match(row) else requireNotNull(review).matches[i]
         }
+        inspected = book
         selected = row
         match = result
         rowIndex = i
         parent = page
         open(Page.ITEM)
+    }
+
+    fun expandMatches(book: BankBook, row: BankEntry) = work {
+        val full = withContext(Dispatchers.Default) { book.index.match(row, limit = Int.MAX_VALUE) }
+        match = requireNotNull(match).copy(same = full.same, manual = full.manual)
+    }
+
+    fun assign(indices: List<Int>, category: Int) = work {
+        val choice = BankChoice.Record(category)
+        val changes = withContext(Dispatchers.Default) { indices.filter { val prior = decisions[it]; prior == null || prior is BankChoice.Record && prior.amount == null }.associateWith { choice } }
+        decisions.putAll(changes)
     }
 
     fun decide(book: BankBook, row: BankEntry, choice: BankChoice) = work {
@@ -164,12 +178,13 @@ internal class BankViewModel(application: Application) : AndroidViewModel(applic
     }
 
     fun commit(data: StatementReview, reported: () -> Unit) = work {
-        val choices = decisions.toMap()
+        val choices = withContext(Dispatchers.Default) { decisions.toMap() }
         val inserted = store.commit(data, choices)
         if (inserted) reported()
         val rows = data.rows
         duplicate = !inserted
         saved = if (inserted) choices.values.count { it is BankChoice.Record } else 0
+        decisions.clear()
         period = CsvImportedPeriod(rows.first().currency, rows.minOf { it.day }, rows.maxOf { it.day },
             if (rows.any { !it.income }) FinanceCategoryState.EXPENSE else FinanceCategoryState.INCOME)
         bytes = null

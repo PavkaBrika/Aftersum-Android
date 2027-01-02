@@ -34,7 +34,7 @@
     <string name="bank_undo_desc">Remove %1$d transactions and forget this statement. Keep %2$d edited or manual records. The file can be imported again.</string>
     <string name="bank_blocked">This statement is linked to other sources or transfers. Review those links first.</string>
     <string name="bank_reopen">Undo decision</string>
-    <string name="bank_apply">Add %1$d transactions</string>
+    <string name="bank_apply">Add transactions · %1$d</string>
     <string name="bank_queue">Save for review</string>
     <string name="bank_repeated">Statement already imported</string>
     <string name="bank_repeat_csv">Import another copy</string>

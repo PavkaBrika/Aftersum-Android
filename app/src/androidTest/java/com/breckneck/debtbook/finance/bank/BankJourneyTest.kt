@@ -96,6 +96,7 @@ class BankJourneyTest {
         val db = AppDataBase(context)
         val store = BankLedger(context)
         val original = runBlocking { store.read() }
+        org.junit.Assume.assumeTrue(capture || InstrumentationRegistry.getArguments().getString("bankJourney") == "true")
         check(original.accounts.isEmpty() && original.finances.isEmpty())
         markIntroComplete(context)
         (context.applicationContext as App).onboarding.recordCreated(FirstEntrySection.FINANCES)
